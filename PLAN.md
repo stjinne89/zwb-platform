@@ -14407,6 +14407,43 @@ migratie.**
 > - De vermogensdata van een DQ-renner gaat mee weg uit het advies. Bij
 >   "Unusual Style" of "Sticky Watts" is die toch verdacht.
 
+### Gemeten — ZWBieb na zes weken
+
+> **2026-11-26 — meting, geen code.** Commit: de commit die dit blok toevoegt.
+> Geen migratie. Rapport:
+> [`docs/kennis-van-leden-meting-2026-11-26.md`](docs/kennis-van-leden-meting-2026-11-26.md),
+> gelinkt vanuit §6 van `docs/kennis-van-leden.md`. Geplande taak, alleen
+> lezend via de REST-API van productie, alleen tellingen. Er zijn geen namen,
+> id's of teksten vastgelegd.
+>
+> **Kerncijfers (2026-10-15 t/m 2026-11-26).**
+> - 2 leden gaven toestemming en kozen een onderwerp (14 koppelingen, 12 kennis
+>   en 2 spullen), allemaal in week 1. Beiden hebben een bestuurs- of
+>   moderatierol. 10 van de 22 actieve onderwerpen hebben geen kenner, en leden
+>   voegden 0 onderwerpen zelf toe.
+> - 0 gesprekken en 0 berichten. Een mediane antwoordtijd is er dus niet.
+> - 15 tips, allemaal `bron` (de Zwift Insider-racetips van `0284`). 0 `lid`, 0
+>   `gesprek`, 0 `import`, 0 bij een event of col.
+> - Bij 3 van de 22 rijen in `notification_preferences` staat
+>   `on_knowledge_message` uit.
+> - Ter vergelijking: 57 goedgekeurde accounts, waaronder mogelijk één
+>   beheerders- of testaccount. 32 leden hadden een eigen actie in de laatste
+>   30 dagen, 47 als je de event-aanmeldingen meetelt (zie het rapport voor de
+>   telling).
+>
+> **Conclusie en advies.** Onder een handvol: minder dan 5 leden met een
+> onderwerp en 0 tips van leden. De bron-tips tellen niet mee, omdat §6 kennis
+> van leden meet. Dus geen C (wie reed dit al) en geen D (delen bij wat je
+> maakt). E (een vraag aan alle kenners) en F (AI met clubkennis) ook niet:
+> die hebben kenners en tips nodig. Eerst één import uit de groepsapp via
+> `/beheer/citaten`. Die is gebouwd maar nog nooit gebruikt. Zes weken daarna
+> opnieuw meten.
+>
+> **Niet te meten.** Paginabezoek (wordt niet bijgehouden, dus lezen in ZWBieb
+> of de Leeszaal is onbekend), inloggen, aflevering van pushmeldingen, en
+> waarom leden niet meedoen. "Eigen actie" is een benadering: per tabel is niet
+> altijd te zien of het lid de rij zelf schreef.
+
 ### Gebouwd — zMAP van de Club Ladder in de Ladderpuzzel
 
 > **2026-11-25 — gebouwd, lokaal getest (unit en migraties op PGlite), niet in
@@ -42085,7 +42122,8 @@ aan één kenner).
   sleutel (onderdeel en fietstype), pro-bronnen met bronlink en seeddata, en leden
   plaatsen er niets zelf. De WhatsApp-parser wordt wel gedeeld.
 - **Een vraag aan alle kenners van een onderwerp tegelijk.** Eerst zien of
-  één-op-één gebruikt wordt.
+  één-op-één gebruikt wordt. *Gemeten op 2026-11-26: 0 gesprekken in zes
+  weken, dus nog steeds niet bouwen (ronde "Gemeten — ZWBieb na zes weken").*
 - **Realtime in een gesprek.** De pagina ververst na versturen en bij openen.
 - **Blokkeren of melden.** Sluiten kan wel. Bij 35 leden loopt een probleem via
   het bestuur.

@@ -114,6 +114,12 @@ Meet na zes weken met alleen geaggregeerde tellingen, zoals bij de gebruiksanaly
 Blijft het onder een handvol, dan C en D niet bouwen. Kijk dan eerst of de import
 uit de groepsapp de kennis beter vangt dan zelf schrijven.
 
+**Gemeten op 2026-11-26** ([rapport](kennis-van-leden-meting-2026-11-26.md)):
+2 leden met een onderwerp (allebei met een bestuurs- of moderatierol), 0
+gesprekken, 0 tips van leden (alleen 15 Zwift Insider-tips van de moderatie).
+Dat is onder een handvol, dus geen C, D, E of F. Eerst de import uit de
+groepsapp proberen; die is nog nooit gebruikt.
+
 ## 7. Uitbreiding 2026-10-16: eigen onderwerpen, spullen en de naam ZWBieb
 
 - **Leden voegen zelf onderwerpen toe.** De vaste lijst bleek te krap. Onderwerpen
