@@ -100,9 +100,11 @@ gaat stabiliteit voor nieuwe features.
    toegepast.** Een Zwift-groepstraining komt in het schema
    met de duur en zwaarte van zijn eigen workout, ververst elk uur, en een
    clubevent vlak voor een race geldt als warming-up. Aanleiding: de gezamenlijke
-   warming-up vóór ZRL R2 W3 (1 december). Open: na de deploy de warming-up op
-   de kalender zetten (link plakken) en het eventblok bij een lid nakijken. Zie
-   de ronde met dezelfde naam.
+   warming-up vóór ZRL R2 W3 (1 december). De warming-up en cooldown stonden al
+   vanzelf op de kalender (clubevent-sync, net als de Monday Ride); hun
+   categorie is met de hand van ZRL naar Zwift gezet. Open: nakijken dat de
+   trainingscron na de deploy `zwift_workout` van de warming-up vult, en het
+   eventblok bij een lid. Zie de ronde met dezelfde naam.
 
 0. **Gebouwd — TV koppelen met een code (2026-11-26): commit `2e4b9dff`, op 2026-11-26 gepusht
    naar `main` (eigenaar: "Toepassen en push"). Migratie `0374_tv_devices`
@@ -13979,6 +13981,15 @@ kwam: "Ja, bouwen".
 >   geworden. Nu geeft `guessEventType` bij `GROUP_RIDE`/`GROUP_WORKOUT` altijd
 >   `zwift`, en `zwiftRaceKind` geeft null als Zwift groepsrit of
 >   groepstraining zegt, ook in een racecategorie.
+> - Na de push bleek dat de clubevent-sync (`publishClubEvents`, elk uur in
+>   `/api/zwift/events/sync`) de warming-up en de cooldown om 10:00 al op de
+>   kalender had gezet, net als de Monday Ride, maar nog met de oude code en dus
+>   als `zrl`. Een `zrl`-event zonder team en zonder bovenliggend event geldt als
+>   ZRL-raceweek (eventpagina, ZRL-beheer, freeze-cron). Op 2026-11-27 op
+>   verzoek van de eigenaar ("Ja, op Zwift zetten") op productie omgezet naar
+>   `zwift`, alleen die twee rijen (1 RSVP, 0 eventblokken, 0 sub-events). Geen
+>   andere events met een racecategorie en een Zwift-groepstype. De link plakken
+>   is dus niet nodig: de sync zet ook komende warming-ups vanzelf neer.
 > - Warming-up bij een race (`clubWarmupFor` in `race-warmup.ts`): een gepland
 >   clubevent dat geen race is en binnen 30 minuten vóór de start eindigt, geldt
 >   als warming-up. De keuze uit de bibliotheek verdwijnt dan; er staat "<titel>
