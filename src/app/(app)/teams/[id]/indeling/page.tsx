@@ -26,6 +26,7 @@ import {
 import { zrlCategoryFromTeamName } from "@/lib/events/zwift-route";
 import { racepassFor, type RacepassRow } from "@/lib/events/race-links";
 import { amsterdamDateKey } from "@/lib/birthdays";
+import { racedPerTeam, zrlSeasonOfTitle, type RacedCount, type RacedWtrlRace } from "@/lib/teams/zrl-raced";
 import {
   ZrlRankingTable,
   type RankingAvailabilityEntry,
@@ -42,6 +43,10 @@ import {
 // Buiten de component zodat de purity-lint Date.now() niet als impure-in-render markeert.
 function upcomingEventsCutoffIso() {
   return new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString();
+}
+
+function nowIso() {
+  return new Date().toISOString();
 }
 
 type Status = RankingAvailabilityEntry["status"];
@@ -389,6 +394,77 @@ export default async function TeamIndelingPage({ params }: { params: Promise<{ i
     }
   }
 
+  // Gereden dit seizoen: per renner per subteam (zie lib/teams/zrl-raced.ts).
+  const rankingTeamIds = rankingTeams.map((row) => row.id);
+  const [{ data: pastRaceRows }, { data: wtrlTeamRows }, { data: wtrlSeasonRows }] = await Promise.all([
+    supabase
+      .from("events")
+      .select("id, team_id, title, start_at, zwift_event_id")
+      .eq("type", "zrl")
+      .in("team_id", rankingTeamIds)
+      .lt("start_at", nowIso())
+      .order("start_at", { ascending: false })
+      .limit(200),
+    supabase.from("wtrl_teams").select("name, team_id").in("team_id", rankingTeamIds),
+    supabase.from("zrl_wtrl_results").select("season").order("season", { ascending: false }).limit(1),
+  ]);
+  const pastRaces = (pastRaceRows ?? []) as Array<{
+    id: string;
+    team_id: string;
+    title: string;
+    start_at: string;
+    zwift_event_id: number | string | null;
+  }>;
+  const season = (weeks[0] ? zrlSeasonOfTitle(weeks[0].title) : null) ?? (pastRaces[0] ? zrlSeasonOfTitle(pastRaces[0].title) : null);
+  const seasonRaces = season ? pastRaces.filter((race) => zrlSeasonOfTitle(race.title) === season) : [];
+  const seasonZwiftIds = [
+    ...new Set(seasonRaces.flatMap((race) => (race.zwift_event_id != null ? [String(race.zwift_event_id)] : []))),
+  ];
+  const wtrlSeason = (wtrlSeasonRows ?? [])[0] as { season: number } | undefined;
+  const [{ data: snapshotRows }, { data: wtrlResultRows }] = await Promise.all([
+    seasonZwiftIds.length > 0
+      ? admin.from("zrl_race_snapshots").select("zwift_event_id, subgroups:data->subgroups").in("zwift_event_id", seasonZwiftIds)
+      : Promise.resolve({ data: [] }),
+    seasonRaces.length > 0 && wtrlSeason
+      ? supabase.from("zrl_wtrl_results").select("race, imported_at, teams").eq("season", wtrlSeason.season)
+      : Promise.resolve({ data: [] }),
+  ]);
+  const snapshots = new Map(
+    (
+      (snapshotRows ?? []) as unknown as Array<{
+        zwift_event_id: string;
+        subgroups: Array<{ results?: Array<{ profileId?: number | string | null }> }> | null;
+      }>
+    ).map((row) => [
+      String(row.zwift_event_id),
+      (row.subgroups ?? []).flatMap((group) =>
+        (group.results ?? []).flatMap((result) => (result.profileId != null ? [String(result.profileId)] : [])),
+      ),
+    ]),
+  );
+  const racedByZwiftId = racedPerTeam({
+    races: seasonRaces.map((race) => ({
+      eventId: race.id,
+      teamId: race.team_id,
+      title: race.title,
+      startAt: race.start_at,
+      zwiftEventId: race.zwift_event_id != null ? String(race.zwift_event_id) : null,
+    })),
+    snapshots,
+    wtrl: ((wtrlResultRows ?? []) as Array<{ race: number; imported_at: string; teams: RacedWtrlRace["teams"] }>).map(
+      (row) => ({ race: row.race, importedAt: row.imported_at, teams: row.teams ?? [] }),
+    ),
+    wtrlTeamOf: new Map(
+      ((wtrlTeamRows ?? []) as Array<{ name: string; team_id: string }>).map((row) => [row.name, row.team_id]),
+    ),
+  });
+  const raced: Record<string, Record<string, RacedCount>> = {};
+  for (const rider of riders) {
+    const zwiftId = zwiftIdOf.get(rider.key);
+    const counts = zwiftId ? racedByZwiftId.get(zwiftId) : undefined;
+    if (counts) raced[rider.key] = counts;
+  }
+
   const rankingLineups: RankingLineup[] = lineups.map((row) => ({
     id: row.id,
     eventId: row.event_id,
@@ -410,6 +486,7 @@ export default async function TeamIndelingPage({ params }: { params: Promise<{ i
         lineups={rankingLineups}
         racefit={racefit}
         racepasses={racepasses}
+        raced={raced}
         teamId={team.id}
         // Sinds 0352 ook bij een team zonder subteams, op zijn eigen races.
         canEditAvailability={canManageRoster || captainOf.size > 0}

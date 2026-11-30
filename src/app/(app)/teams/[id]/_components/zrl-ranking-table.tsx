@@ -24,6 +24,7 @@ import {
   type ZValue,
   zValueSourceLabel,
 } from "@/lib/teams/zrl-ranking";
+import type { RacedCount } from "@/lib/teams/zrl-raced";
 import { cn } from "@/lib/utils";
 import { moveZrlLineup, setRiderAvailability, setZrlWeekLineups, type LineupRider } from "../_actions";
 
@@ -69,6 +70,16 @@ const PHONE_HIDDEN = new Set<RankingSortKey>(["m1", "m5", "m20"]);
 const RACEFIT_COLUMN: { key: RankingSortKey; label: string } = { key: "racefit", label: "Racefit" };
 
 const SOURCE_LABEL: Record<PowerSource, string> = { zwiftracing: "ZwiftRacing", intervals: "intervals.icu" };
+
+type View = "values" | "raced";
+
+const VIEWS: Array<{ value: View; label: string }> = [
+  { value: "values", label: "Waarden" },
+  { value: "raced", label: "Gereden" },
+];
+
+/** Kolommen van de stand Gereden: per subteam, en het totaal als er meer zijn. */
+type RacedColumn = { id: string; label: string };
 
 function courseLabel(course: { name: string; laps: number; borrowedFrom?: string | null }) {
   const label = course.laps > 1 ? `${course.name} · ${course.laps} rondes` : course.name;
@@ -161,6 +172,7 @@ export function ZrlRankingTable({
   lineups,
   racefit,
   racepasses,
+  raced,
   teamId,
   canEditAvailability,
   canAssign,
@@ -178,6 +190,8 @@ export function ZrlRankingTable({
   racefit: Record<string, RankingRacefit>;
   /** Per raceweek: subteam → URL van de WTRL-racepass. */
   racepasses: Record<string, Record<string, string>>;
+  /** Gereden dit seizoen: rider.key → team-id → telling. */
+  raced: Record<string, Record<string, RacedCount>>;
   /** Het hoofdteam waar beschikbaarheid en opstelling bij horen. */
   teamId: string;
   canEditAvailability: boolean;
@@ -189,7 +203,10 @@ export function ZrlRankingTable({
   showDev: boolean;
 }) {
   const [sortKey, setSortKey] = useState<RankingSortKey>("zftp");
-  const [eventId, setEventId] = useState("");
+  const [view, setView] = useState<View>("values");
+  // Zonder "Alle renners" (eigenaar, 2026-11-30): de eerstvolgende race. Alleen
+  // zonder races blijft de lijst op de sortering staan.
+  const [eventId, setEventId] = useState(events[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const ordered = useMemo(() => orderRankingTeams(teams), [teams]);
@@ -322,27 +339,57 @@ export function ZrlRankingTable({
 
   const assignable = canAssign && eventId !== "";
   const editAvailability = eventId !== "" && canEditAvailability;
-  const colSpan = columns.length + (showDev ? 2 : 1);
+  const racedColumns: RacedColumn[] | null =
+    view === "raced"
+      ? [
+          ...ordered.map((team) => ({ id: team.id, label: team.name })),
+          ...(ordered.length > 1 ? [{ id: "total", label: "Totaal" }] : []),
+        ]
+      : null;
+  const showDevColumn = showDev && !racedColumns;
+  const colSpan = (racedColumns ?? columns).length + (showDevColumn ? 2 : 1);
+  const rowProps = (rider: RankedRider) => ({
+    showDev: showDevColumn,
+    raced: racedColumns ? { columns: racedColumns, counts: raced[rider.key] ?? {} } : undefined,
+  });
 
   return (
     <section className="space-y-3 rounded-lg border bg-card p-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Teamindeling</h1>
-        {events.length > 0 && (
-          <select
-            value={eventId}
-            onChange={(event) => setEventId(event.target.value)}
-            className="min-h-11 max-w-full rounded-md border bg-background px-2 py-1 text-sm sm:min-h-9"
-            aria-label="Wedstrijd"
-          >
-            <option value="">Alle renners</option>
-            {events.map((event) => (
-              <option key={event.id} value={event.id}>
-                {eventLabel(event)}
-              </option>
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="radiogroup" aria-label="Kolommen" className="inline-flex rounded-md border bg-background p-0.5">
+            {VIEWS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                role="radio"
+                aria-checked={view === option.value}
+                onClick={() => setView(option.value)}
+                className={cn(
+                  "rounded px-2.5 py-1 text-xs font-medium transition",
+                  view === option.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {option.label}
+              </button>
             ))}
-          </select>
-        )}
+          </div>
+          {events.length > 0 && (
+            <select
+              value={eventId}
+              onChange={(event) => setEventId(event.target.value)}
+              className="min-h-11 max-w-full rounded-md border bg-background px-2 py-1 text-sm sm:min-h-9"
+              aria-label="Wedstrijd"
+            >
+              {events.map((event) => (
+                <option key={event.id} value={event.id}>
+                  {eventLabel(event)}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
       </header>
       {eventId && (canAssignWeek || shareText) && (
         <div className="flex flex-wrap items-center gap-2">
@@ -372,7 +419,12 @@ export function ZrlRankingTable({
         <thead className="text-muted-foreground">
           <tr className="border-b">
             <th className="py-1 pr-2 text-left font-medium">Renner</th>
-            {columns.map((column) => (
+            {racedColumns?.map((column) => (
+              <th key={column.id} className="px-[3px] py-1 text-right font-medium sm:px-2">
+                {column.label}
+              </th>
+            ))}
+            {!racedColumns && columns.map((column) => (
               <th
                 key={column.key}
                 className={cn(
@@ -397,7 +449,7 @@ export function ZrlRankingTable({
                 </button>
               </th>
             ))}
-            {showDev && <th className="py-1 pl-1 text-center font-medium sm:pl-2">Dev</th>}
+            {showDevColumn && <th className="py-1 pl-1 text-center font-medium sm:pl-2">Dev</th>}
           </tr>
         </thead>
 
@@ -420,7 +472,7 @@ export function ZrlRankingTable({
                       position={index + 1}
                       level={riderLevel(rider, block.team.dev)}
                       inDevTeam={block.team.dev}
-                      showDev={showDev}
+                      {...rowProps(rider)}
                       availability={entryOf(rider)}
                       onCycle={editAvailability ? () => cycle(rider) : undefined}
                       teams={assignable ? ordered : undefined}
@@ -448,7 +500,7 @@ export function ZrlRankingTable({
                     position={block.first + index + 1}
                     level={riderLevel(rider, block.team?.dev ?? false)}
                     inDevTeam={block.team?.dev ?? false}
-                    showDev={showDev}
+                    {...rowProps(rider)}
                     availability={null}
                   />
                 ))}
@@ -465,7 +517,7 @@ export function ZrlRankingTable({
                 position={null}
                 level="ok"
                 inDevTeam={false}
-                showDev={showDev}
+                {...rowProps(rider)}
                 availability={entryOf(rider)}
                 onCycle={editAvailability ? () => cycle(rider) : undefined}
                 teams={assignable ? ordered : undefined}
@@ -486,7 +538,7 @@ export function ZrlRankingTable({
                 position={null}
                 level="ok"
                 inDevTeam={false}
-                showDev={showDev}
+                {...rowProps(rider)}
                 availability={entryOf(rider)}
                 onCycle={editAvailability ? () => cycle(rider) : undefined}
                 teams={assignable ? ordered : undefined}
@@ -562,6 +614,7 @@ function RiderRow({
   teamId = null,
   onMove,
   racefit,
+  raced,
   muted = false,
 }: {
   rider: RankedRider;
@@ -578,6 +631,8 @@ function RiderRow({
   onMove?: (teamId: string | null) => void;
   /** Gezet (ook null): de kolom Racefit staat erbij. */
   racefit?: number | null;
+  /** Gezet: de stand Gereden, in plaats van de waarden. */
+  raced?: { columns: RacedColumn[]; counts: Record<string, RacedCount> };
   muted?: boolean;
 }) {
   const mark = availability ? AVAILABILITY[availability.status] : null;
@@ -637,25 +692,61 @@ function RiderRow({
         </MemberLink>
         {!rider.profileId && <span className="ml-1 hidden text-muted-foreground sm:inline">· geen account</span>}
       </td>
-      <td className="px-[3px] py-1 text-right sm:px-2">{rider.zrs != null ? Math.round(rider.zrs) : "-"}</td>
-      <ZCell value={rider.zftp} status={rider.category} />
-      <ZCell value={rider.zmap} status={rider.category} />
-      {(["m1", "m5", "m20"] as const).map((key) => (
-        <td
-          key={key}
-          className={cn("px-[3px] py-1 text-right sm:px-2", racefit !== undefined && "hidden sm:table-cell")}
-          title={rider.powerSource?.[key] ? SOURCE_LABEL[rider.powerSource[key]!] : undefined}
-        >
-          {wkg(rider.power?.[key])}
-        </td>
-      ))}
-      {racefit !== undefined && <td className="px-[3px] py-1 text-right font-medium sm:px-2">{wkg(racefit)}</td>}
+      {raced ? (
+        raced.columns.map((column) => (
+          <RacedCell
+            key={column.id}
+            count={column.id === "total" ? racedTotal(raced.counts) : (raced.counts[column.id] ?? null)}
+            strong={column.id === "total"}
+          />
+        ))
+      ) : (
+        <>
+          <td className="px-[3px] py-1 text-right sm:px-2">{rider.zrs != null ? Math.round(rider.zrs) : "-"}</td>
+          <ZCell value={rider.zftp} status={rider.category} />
+          <ZCell value={rider.zmap} status={rider.category} />
+          {(["m1", "m5", "m20"] as const).map((key) => (
+            <td
+              key={key}
+              className={cn("px-[3px] py-1 text-right sm:px-2", racefit !== undefined && "hidden sm:table-cell")}
+              title={rider.powerSource?.[key] ? SOURCE_LABEL[rider.powerSource[key]!] : undefined}
+            >
+              {wkg(rider.power?.[key])}
+            </td>
+          ))}
+          {racefit !== undefined && <td className="px-[3px] py-1 text-right font-medium sm:px-2">{wkg(racefit)}</td>}
+        </>
+      )}
       {showDev && (
         <td className="py-1 pl-1 text-center sm:pl-2">
           <DevMark status={rider.dev} emphasize={inDevTeam} />
         </td>
       )}
     </tr>
+  );
+}
+
+function racedTotal(counts: Record<string, RacedCount>): RacedCount | null {
+  const values = Object.values(counts);
+  if (values.length === 0) return null;
+  return values.reduce((sum, count) => ({ races: sum.races + count.races, wtrl: sum.wtrl + count.wtrl }), { races: 0, wtrl: 0 });
+}
+
+/** Schuin als een deel uit de WTRL-uitslag komt, zoals een WTRL-waarde bij zFTP. */
+function RacedCell({ count, strong }: { count: RacedCount | null; strong: boolean }) {
+  return (
+    <td className={cn("px-[3px] py-1 text-right sm:px-2", strong && "font-medium")}>
+      {count && count.races > 0 ? (
+        <span
+          className={cn(count.wtrl > 0 && "italic text-muted-foreground")}
+          title={count.wtrl === 0 ? undefined : count.wtrl === count.races ? "WTRL" : `${count.wtrl} uit WTRL`}
+        >
+          {count.races}
+        </span>
+      ) : (
+        "-"
+      )}
+    </td>
   );
 }
 

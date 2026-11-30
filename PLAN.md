@@ -7,6 +7,12 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — Teamindeling: stand Gereden, zonder Alle renners (2026-11-30):
+   de commit die dit blok toevoegt, niet gepusht. Geen migratie.** Een keuze
+   Waarden | Gereden toont per subteam hoe vaak een renner dit seizoen voor dat
+   team reed; de pagina opent op de eerstvolgende race. Open: ingelogd bekijken
+   bij ZRL A, B en Zwiftladies. Zie de ronde met dezelfde naam.
+
 0. **Hersteld — ZRL A1 en A2: opstelling vóór de race komt toch in het schema
    (2026-11-30): commit `fa0f9232`,
    op 2026-11-30 gepusht naar `main` (eigenaar: "Ja, push"). Geen migratie.** Productie: WTRL-teams aan A1 en A2
@@ -13156,6 +13162,59 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Gebouwd — Teamindeling: stand Gereden, zonder Alle renners
+
+**2026-11-30, commit: de commit die dit blok toevoegt, niet gepusht. Geen
+migratie.** De eigenaar vroeg om "een toggle aan kolommen ... met voor welk
+team hoeveel is uitgekomen door een renner". Op het voorstel: "Ja, per
+seizoen". Tijdens het bouwen: "Er is bij teamindeling ook een tabel zonder dat
+ie aan een race gekoppeld is maar dat is eigenlijk niet nodig, kun je
+weghalen?"
+
+- **Waarom.** Een captain ziet zo bij het indelen wie al voor welk subteam
+  uitkwam, zonder de uitslagen na te lopen.
+- **Wat.**
+  - Keuze **Waarden | Gereden** boven de tabel (lokale stand, niet
+    onthouden). Bij Gereden staan in plaats van ZRS, zFTP, zMAP, 1m, 5m, 20m,
+    Racefit en Dev één kolom per subteam en Totaal (alleen bij meer dan één
+    subteam). Sortering, blokken en kleuren blijven die van Waarden.
+  - `racedPerTeam` in `lib/teams/zrl-raced.ts` (puur): per teamrace van dit
+    ZRL-seizoen (seizoen uit de titel, "ZRL 2026/27", van de eerstvolgende
+    raceweek of anders de laatste race) de renners met een plek in de
+    bevroren Zwift-uitslag (`zrl_race_snapshots`, 0197). Rijden twee ZWB-teams
+    in hetzelfde Zwift-event, dan telt die uitslag niet, want Zwift kent geen
+    team.
+  - Zonder bruikbare Zwift-uitslag de WTRL-uitslag (`zrl_wtrl_results`, 0363,
+    laatste seizoen): de renners met een Zwift-ID onder de WTRL-naam van het
+    team (`wtrl_teams.name`). Op Zwift-event als beide dat hebben, anders op
+    weeknummer, maar alleen in de laatste ronde en alleen voor races die vóór
+    de import startten. Zo'n telling staat schuin, met "WTRL" in de tooltip.
+  - "Alle renners" uit de keuze van de raceweek: de pagina opent op de
+    eerstvolgende race. Alleen zonder komende races blijft de ranglijst op de
+    sortering staan, anders zou de pagina leeg zijn.
+  - /hulp (Teamindeling) bijgewerkt.
+- **Dekking** (SQL op productie, alleen lezend, 2026-11-30). Sinds 22
+  september 55 teamraces, 40 met een Zwift-uitslag. Zonder: o.a. A1 en A2 op
+  17 en 24 november (geen Zwift-event gekoppeld). A1 komt uit WTRL ("ZWB
+  Cycling A" staat in de import); A2 niet, want zijn divisie staat niet in de
+  import. Een paar races van Zwiftladies, C en B2 in ronde 1 blijven ontbreken. Bij
+  ZRL B: 23 van de 26 races, 21 renners, 7 reden voor meer dan één subteam.
+- **Bewust niet.**
+  - De opstelling (`team_event_lineups`) als bron: die bestaat pas sinds
+    2026-11-16 (7 races) en zegt wie er stond, niet wie reed; 10 keer reed
+    iemand die er niet in stond.
+  - Races voor teams buiten dit hoofdteam (een B-renner die bij C reed).
+  - Entrants zonder plek in de uitslag (DNF) tellen niet: alleen wie een plek
+    kreeg.
+  - De keuze Waarden/Gereden onthouden.
+- **Getest.** `tsc` schoon (los hiervan mist `uqr` in de lokale
+  `node_modules`, van TV koppelen), ESLint op de gewijzigde bestanden,
+  `zrl-raced.test.ts` (nieuw), `zrl-ranking.test.ts` en `zrl-racefit.test.ts`
+  groen.
+- **Niet geverifieerd.** De pagina in de browser (geen `.env.local` in deze
+  werkmap), dus ook niet of de getallen op de pagina gelijk zijn aan de
+  SQL-telling, en de breedte op 375px.
+
 ### Hersteld — ZRL A1 en A2: opstelling vóór de race komt toch in het schema
 
 **2026-11-30, commit `fa0f9232` ("ZRL-import: bestaande opstelling naar het
@@ -19285,8 +19344,9 @@ op productie.
   het hoofdteam of een subteam); de rest gaat terug naar de teampagina, een
   subteam naar de pagina van zijn hoofdteam. De teampagina heeft bij Subteams
   alleen nog de knop "Teamindeling".
-  - Bij "Alle renners" blijft het een ranglijst met blokken van 5 op de
-    sortering; daar wordt niets opgeslagen.
+  - Bij "Alle renners" bleef het een ranglijst met blokken van 5 op de
+    sortering, zonder opslaan. Sinds 2026-11-30 weg (eigenaar: "niet nodig");
+    zie de ronde "Teamindeling: stand Gereden, zonder Alle renners".
   - Kies je een raceweek, dan komen de blokken uit `team_event_lineups` van
     die week: dezelfde regels als de captain-selectie op de teampagina en het
     racebriefje. Per team: aantal (meer dan 5 oranje), niveau-pill, nummering
@@ -19315,7 +19375,8 @@ op productie.
   De knop noemt nu de gekozen sortering ("Neem 5m-sortering over"), en
   "Wis opstelling" maakt de week leeg (`setZrlWeekLineups` met een lege lijst,
   met confirm; wie eruit gaat, verliest ook de ja op zijn race). Geen preview
-  van de nieuwe blokken naast de echte: "Alle renners" laat die al zien.
+  van de nieuwe blokken naast de echte: "Alle renners" liet die toen al zien
+(weg sinds 2026-11-30).
 - **Bewust niet.** Geen nieuw datamodel en geen migratie: de opstelling bestond
   al. Geen eigen "concept"-indeling naast de opstelling: wat je hier zet, is de
   selectie. Geen vastzetten per ronde als apart begrip; kopiëren naar de
