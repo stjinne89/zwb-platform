@@ -8,6 +8,11 @@ vi.mock("@/lib/training/events", () => ({
   })),
 }));
 vi.mock("@/lib/training/replan", () => ({ requestReplan: vi.fn(async () => ({ started: false })) }));
+// Geen echte Zwift-verzoeken: zonder eigen stub kent Zwift het event niet.
+vi.mock("@/lib/events/zwift-route", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/events/zwift-route")>()),
+  fetchZwiftPublicEvent: vi.fn(async () => ({ ok: false, error: "test" })),
+}));
 
 import {
   activeLadderTeamIds,
@@ -18,6 +23,7 @@ import {
 } from "@/lib/club-ladder/fixture-events";
 import { LadderLoginError, parseLadderFixturePage } from "@/lib/club-ladder/fixture-page";
 import { ladderRaceLinks } from "@/lib/events/race-links";
+import type { ZwiftEventInfo } from "@/lib/events/zwift-route";
 import { syncLadderFixtures } from "@/lib/club-ladder/fixture-sync";
 import { parseClubLadderSummary, type ClubLadderFixture, type ClubLadderSummary } from "@/lib/club-ladder/summary";
 import { clubLadderResultFromSummary } from "@/lib/team-results/sync";
@@ -35,6 +41,9 @@ import {
 
 const stay = { cls: "staticMove" } as const;
 const MUCKLE_YIN = 3662705581;
+const INNSBRUCKRING = 2592027600;
+
+const zwiftEvent = (laps: number, routeId: number) => ({ eventId: 5821766, laps, routeId, subgroups: [] }) as unknown as ZwiftEventInfo;
 
 function fixture(overrides: Partial<ClubLadderFixture> = {}): ClubLadderFixture {
   return {
@@ -154,6 +163,20 @@ describe("wedstrijd naar event", () => {
     expect(ladderOpponentFromTitle("Club Ladder: ZWBullets – ZWBeasts", "ZWBeasts")).toBe("ZWBullets");
     expect(ladderOpponentFromTitle("Club Ladder: A – B", "ZWBeasts")).toBeNull();
     expect(ladderEventFields(match, page([]))).toMatchObject({ laps: 1, distance_km: 23.57, zwift_event_id: 5772909 });
+  });
+
+  it("neemt de rondes van het Zwift-event en gokt ze niet", () => {
+    const [match] = ladderFixtureMatches([fixture({ route: "Innsbruckring" })], teams);
+    // Zonder wedstrijdpagina geen rondes: het kleinste rondental binnen de regel (2) was fout.
+    expect(ladderEventFields(match, null)).toMatchObject({ zwift_route_id: INNSBRUCKRING, laps: null, distance_km: null, elevation_m: null });
+    const innsbruck = parseLadderFixturePage(fixturePage({ route: "Innsbruckring", laps: 2, km: 17.8, home: [], away: [] }));
+    expect(ladderEventFields(match, innsbruck)).toMatchObject({ laps: 2, distance_km: 17.8 });
+    // Het Zwift-event wordt gereden en gaat voor; de afstand van de pagina hoort dan niet meer.
+    const fields = ladderEventFields(match, innsbruck, zwiftEvent(3, INNSBRUCKRING));
+    expect(fields.laps).toBe(3);
+    expect(fields.distance_km).toBeGreaterThan(25);
+    // Een Zwift-event op een andere route telt niet.
+    expect(ladderEventFields(match, innsbruck, zwiftEvent(3, MUCKLE_YIN)).laps).toBe(2);
   });
 
   it("geeft een ladderrace de wedstrijd op de ladder en de route op ZwiftInsider", () => {
@@ -396,6 +419,36 @@ describe("syncLadderFixtures", () => {
     // Zonder cookie meldt de sync dat de aanmeldingen niet gelezen zijn.
     const noCookie = await syncLadderFixtures(db, summary([fixture()]), { ...options, cookie: null });
     expect(noCookie.lineupError).toMatch(/Geen ladder-sessie/);
+  });
+
+  it("haalt de rondes van het bekende Zwift-event, ook zonder sessie", async () => {
+    db.tables.zwift_routes.push({ route_id: INNSBRUCKRING });
+    db.tables.events.push({
+      id: "bullets-race",
+      club_ladder_fixture_id: 17729,
+      team_id: "beasts",
+      start_at: "2026-11-06T18:30:00Z",
+      zwift_route_id: INNSBRUCKRING,
+      zwift_event_id: 5821766,
+      laps: 2,
+      distance_km: 17.8,
+      elevation_m: 155,
+    });
+    const asked: number[] = [];
+    const result = await syncLadderFixtures(db, summary([fixture({ route: "Innsbruckring" })]), {
+      cookie: null,
+      now,
+      fetchTeamResults: async () => [],
+      fetchZwiftEvent: async (id) => {
+        asked.push(id);
+        return { ok: true, event: zwiftEvent(3, INNSBRUCKRING) };
+      },
+    });
+    expect(asked).toEqual([5821766]);
+    expect(result.updated).toBe(1);
+    const event = db.tables.events.find((row) => row.id === "bullets-race")!;
+    expect(event).toMatchObject({ laps: 3, zwift_event_id: 5821766 });
+    expect(Number(event.distance_km)).toBeGreaterThan(25);
   });
 
   it("logt één keer opnieuw in als de sessie verlopen is", async () => {

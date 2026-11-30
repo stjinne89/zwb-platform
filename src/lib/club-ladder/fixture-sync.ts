@@ -1,4 +1,5 @@
 import { normalizeCommunityRoles } from "@/lib/community-roles";
+import { fetchZwiftPublicEvent, type ZwiftEventInfo } from "@/lib/events/zwift-route";
 import { syncEventWorkout } from "@/lib/training/events";
 import { requestReplan } from "@/lib/training/replan";
 import {
@@ -203,6 +204,7 @@ export async function syncLadderFixtures(
     renewCookie?: (stale: string | null) => Promise<string>;
     now?: Date;
     fetchPage?: typeof fetchLadderFixturePage;
+    fetchZwiftEvent?: typeof fetchZwiftPublicEvent;
     fetchTeamResults?: typeof fetchLadderTeamResults;
   } = {},
 ): Promise<LadderFixtureSyncResult> {
@@ -223,6 +225,7 @@ export async function syncLadderFixtures(
   }
   const now = options.now ?? new Date();
   const fetchPage = options.fetchPage ?? fetchLadderFixturePage;
+  const fetchZwiftEvent = options.fetchZwiftEvent ?? fetchZwiftPublicEvent;
 
   const { data: teamRows, error: teamError } = await admin.from("teams").select("id, name, is_graveyard").eq("type", "ladder");
   if (teamError) throw new Error(teamError.message);
@@ -298,6 +301,16 @@ export async function syncLadderFixtures(
     pages.set(id, page);
     return page;
   }
+  // Het Zwift-event van de ladder is openbaar en geeft de rondes die echt gereden worden.
+  const zwiftEvents = new Map<number, ZwiftEventInfo | null>();
+  async function zwiftEventFor(match: LadderFixtureMatch, zwiftEventId: number | null) {
+    if (!zwiftEventId || Date.parse(match.fixture.startsAt) <= now.getTime()) return null;
+    if (!zwiftEvents.has(zwiftEventId)) {
+      const found = await fetchZwiftEvent(zwiftEventId);
+      zwiftEvents.set(zwiftEventId, found.ok ? found.event : null);
+    }
+    return zwiftEvents.get(zwiftEventId) ?? null;
+  }
 
   // Alleen routes die in de routebibliotheek staan (foreign key).
   const routeIds = [...new Set(matches.map((match) => ladderEventFields(match, null).zwift_route_id).filter((id): id is number => id !== null))];
@@ -320,13 +333,14 @@ export async function syncLadderFixtures(
         result.warnings.push(`Aanmeldingen ${match.fixture.fixtureId}: ${err instanceof Error ? err.message : "niet opgeslagen"}`);
       }
     }
-    const fields = ladderEventFields(match, page);
+    let row = existing.get(key);
+    const zwift = await zwiftEventFor(match, page?.zwiftEventId ?? (row?.zwift_event_id ? Number(row.zwift_event_id) : null));
+    const fields = ladderEventFields(match, page, zwift);
     if (fields.zwift_route_id !== null && !known.has(fields.zwift_route_id)) fields.zwift_route_id = null;
 
-    let row = existing.get(key);
-    // Zonder wedstrijdpagina (geen of verlopen cookie) blijven rondes en afstand
-    // van een eerdere lezing staan, zolang de route dezelfde is.
-    if (!page && row && Number(row.zwift_route_id) === fields.zwift_route_id) {
+    // Zonder wedstrijdpagina en Zwift-event (geen of verlopen cookie) blijven
+    // rondes en afstand van een eerdere lezing staan, zolang de route dezelfde is.
+    if (!page && !zwift && row && Number(row.zwift_route_id) === fields.zwift_route_id) {
       delete (fields as Partial<LadderEventFields>).laps;
       delete (fields as Partial<LadderEventFields>).distance_km;
       delete (fields as Partial<LadderEventFields>).elevation_m;

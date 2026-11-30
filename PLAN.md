@@ -7,6 +7,12 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Hersteld — Ladderrace: rondes van het Zwift-event, niet gegokt
+   (2026-11-30): nog niet gepusht. Geen migratie.** De rondes komen eerst van
+   het openbare Zwift-event, dan van de wedstrijdpagina. Zonder beide geen gok
+   meer. Open: na de deploy nakijken of ZWBullets op 3 december 3 rondes heeft.
+   Zie de ronde met dezelfde naam.
+
 0. **Gebouwd — Teamindeling: Gereden volgens WTRL (2026-11-30): commit
    `8d644320`, op 2026-11-30 gepusht naar `main` (eigenaar: "Toepassen en
    push"). Migratie `0377_wtrl_rider_appearances` vóór de push op productie
@@ -13171,6 +13177,55 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Hersteld — Ladderrace: rondes van het Zwift-event, niet gegokt
+
+> **2026-11-30 — hersteld, lokaal getest (unit), niet op productie
+> nagekeken.** Commit: de commit die dit blok toevoegt, nog niet gepusht. Geen
+> migratie.
+
+**Aanleiding.** De eigenaar zag dat de app soms het aantal rondes van een
+ladderrace verkeerd overneemt. Laatste geval: The Watt Squad 2 – ZWBullets
+(wedstrijd 18245, 3 december, Innsbruckring). Dat zijn 3 rondes, maar de app
+zei 2.
+
+**Oorzaak.** De ladder-sessie was van 29 november 01:00 tot 30 november 15:00
+verlopen. Het event is op 30 november aangemaakt zonder wedstrijdpagina. Dan
+vulde `ladderEventFields` het kleinste rondental in dat binnen de ladderregel
+past (2 op de Innsbruckring). De openbare stand noemt alleen de route. Ook
+nadat de eigenaar de sessie had vernieuwd en de sync had gedraaid, bleef het
+2. Het Zwift-event (5821766) en de aanmeldingen kwamen wel binnen, en de
+afstand bleef de berekende 17,8 km. Kennelijk gaf de wedstrijdpagina geen
+rondes (of 2). Het openbare Zwift-event zegt 3.
+
+**Wat er veranderde.**
+- `ladderEventFields` (`fixture-events.ts`) neemt de rondes eerst van het
+  Zwift-event van de ladder, als dat op dezelfde route rijdt. Dat event wordt
+  gereden. Daarna komen ze van de wedstrijdpagina. De afstand van de pagina
+  geldt alleen als de rondes van de pagina gelden.
+- Zonder beide alleen een rondental als er maar één binnen de ladderregel past
+  (bijvoorbeeld The Muckle Yin). Anders blijven rondes, afstand en
+  hoogtemeters leeg.
+- `syncLadderFixtures` haalt het openbare Zwift-event op (`fetchZwiftPublicEvent`,
+  één keer per event per run, alleen voor wedstrijden die nog moeten beginnen).
+  Het event-ID komt van de wedstrijdpagina of anders van het bestaande event, dus
+  dit werkt ook als de ladder-sessie verlopen is.
+
+**Bewust niet.**
+- Geen schatting met een label "schatting": de eigenaar koos voor leeg laten.
+- Niet uitgezocht waarom de wedstrijdpagina van 18245 geen 3 gaf. Chrome was
+  niet ingelogd op de ladder, en met het Zwift-event als eerste bron maakt het
+  voor de rondes niet meer uit. Als de opmaak van `.card-img-overlay .h3`
+  veranderd is, mist de parser ook de afstand van de pagina.
+
+**Getest.** `tests/unit/club-ladder-fixtures.test.ts`: geen gok zonder pagina,
+Zwift-event gaat voor de pagina, een Zwift-event op een andere route telt niet,
+en de sync zonder sessie zet 2 rondes om naar 3 via het bekende Zwift-event.
+Typecheck en lint schoon. De volle unit-suite heeft twee fouten die hier los van
+staan: `omnium-live` (geen `.env.local` in deze worktree) en
+`club-texts-render` (hulptekst noemt ZWB). **Niet geverifieerd:** de sync
+tegen productie en de Zwift-API vanaf Netlify. Na de deploy staat 18245 binnen
+het uur op 3 rondes.
 
 ### Gebouwd — Teamindeling: Gereden volgens WTRL (0377)
 
@@ -29533,7 +29588,9 @@ links had dan een ZRL-race, en wilde vanuit Komende matchups direct naar het eve
   een ZRL-race. Alleen met `LADDER_COOKIE`.
 - Zonder wedstrijdpagina (geen of verlopen cookie) laat de sync het Zwift-event
   en de gelezen rondes en afstand staan, in plaats van ze terug te zetten naar de
-  schatting uit de stand.
+  schatting uit de stand. *(Bijgesteld 2026-11-30: er is geen schatting meer, en
+  met een bekend Zwift-event komen de rondes daarvandaan; zie "Ladderrace:
+  rondes van het Zwift-event, niet gegokt".)*
 - **Links op de eventpagina** (`ladderRaceLinks` in `race-links.ts`): de
   wedstrijd op de ladder (Club Ladder) en de route op ZwiftInsider (uit
   `zwift-data`; een eigen ZwiftInsider-link van de beheerder gaat voor).
@@ -29663,6 +29720,7 @@ ladderteams stonden in ZWB op het kerkhof, waardoor de sync ze stil oversloeg.
   zoals bij een ZRL-opstelling; wie eruit gaat, verliest die weer. De ladder is
   de bron: een opstelling die in ZWB met de hand is aangepast, wordt bij de
   volgende run teruggezet. Rondes en afstand komen dan ook van die pagina.
+  *(Sinds 2026-11-30 gaan de rondes van het Zwift-event voor.)*
   Zonder cookie, of met een verlopen cookie (doorverwijzing naar /signin), komen
   de events er wel, zonder opstelling, met `lineupError` in het antwoord van de
   cron.

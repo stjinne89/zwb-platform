@@ -2,6 +2,7 @@ import { routes as zwiftRoutes } from "zwift-data";
 import { normalizeTeamName } from "@/lib/ladder";
 import type { LadderFixturePage, LadderSignup } from "./fixture-page";
 import { CLUB_LADDER_FIXTURE_URL } from "./fixture-page";
+import type { ZwiftEventInfo } from "@/lib/events/zwift-route";
 import { findLadderRouteSlug, ladderRouteBySlug, worldLabel } from "./routes";
 import type { ClubLadderFixture, ClubLadderStanding } from "./summary";
 
@@ -66,19 +67,37 @@ function powerupLabel(name: string) {
   return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 }
 
+/** Rondes van het Zwift-event zelf, als dat op dezelfde route rijdt. */
+function zwiftLaps(zwift: ZwiftEventInfo | null, routeId: number | undefined) {
+  if (!zwift) return null;
+  if (routeId !== undefined && zwift.routeId !== null && zwift.routeId !== routeId) return null;
+  return zwift.laps ?? zwift.subgroups.find((group) => group.laps)?.laps ?? null;
+}
+
 /**
- * De velden van het event. Route, rondes en het Zwift-event komen van de
- * wedstrijdpagina als die gelezen is; anders het kleinste rondental dat binnen
- * de ladderregel past, en geen Zwift-event.
+ * De velden van het event. Route en het Zwift-event komen van de wedstrijdpagina
+ * als die gelezen is. De rondes komen van het Zwift-event van de ladder (dat
+ * wordt gereden), dan van de wedstrijdpagina. Zonder beide alleen als er maar
+ * één rondental binnen de ladderregel past; anders blijven rondes, afstand en
+ * hoogtemeters leeg. De stand noemt geen rondes, en het kleinste rondental
+ * binnen de regel bleek vaak fout.
  */
-export function ladderEventFields(match: LadderFixtureMatch, page: LadderFixturePage | null): LadderEventFields {
+export function ladderEventFields(
+  match: LadderFixtureMatch,
+  page: LadderFixturePage | null,
+  zwift: ZwiftEventInfo | null = null,
+): LadderEventFields {
   const { fixture } = match;
   const routeName = page?.routeName ?? fixture.route;
   const slug = findLadderRouteSlug(routeName);
   const route = slug ? zwiftRoutes.find((item) => item.slug === slug) : undefined;
-  const laps = page?.laps ?? (slug ? ladderRouteBySlug(slug)?.laps[0]?.laps : undefined) ?? (route ? 1 : null);
+  const allowed = slug ? (ladderRouteBySlug(slug)?.laps ?? []) : [];
+  const onlyOption = allowed.length === 1 ? allowed[0].laps : route && !route.lap ? 1 : null;
+  const laps = zwiftLaps(zwift, route?.id) ?? page?.laps ?? onlyOption;
   const distance = route && laps ? round1((route.leadInDistance ?? 0) + laps * route.distance) : null;
   const elevation = route && laps ? Math.round((route.leadInElevation ?? 0) + laps * route.elevation) : null;
+  // De afstand van de pagina hoort bij de rondes van de pagina.
+  const pageKm = page?.km != null && (page.laps === null || page.laps === laps) ? page.km : null;
 
   return {
     ...(page?.zwiftEventId ? { zwift_event_id: page.zwiftEventId } : {}),
@@ -89,7 +108,7 @@ export function ladderEventFields(match: LadderFixtureMatch, page: LadderFixture
     external_url: `${CLUB_LADDER_FIXTURE_URL}${fixture.fixtureId}`,
     zwift_route_id: route?.id ?? null,
     laps,
-    distance_km: page?.km ?? distance,
+    distance_km: pageKm ?? distance,
     elevation_m: elevation,
     club_ladder_opponent: match.side === "home" ? fixture.away : fixture.home,
   };
