@@ -15,7 +15,7 @@ import { scheduleEventsFilter, teamIdsForRaces, TEAM_RACE_TYPES } from "@/lib/ev
 import { routeFromZwiftId } from "@/lib/events/zwift-route";
 import { activeBasePlan } from "@/lib/training/active-plan";
 import { clearHardSessionsForEvent, pushWorkoutToIntervals } from "@/lib/training/publish";
-import { removeRaceWarmup } from "@/lib/training/race-warmup";
+import { raceWarmupExternalId, removeRaceWarmup, warmupStart } from "@/lib/training/race-warmup";
 import { zwiftRaceModelMinutes, type ZwiftRaceKind } from "@/lib/training/race-model";
 import {
   intensityFromPct,
@@ -803,17 +803,22 @@ export async function applyEventBlock(
   // weigeren. Wél alsnog doorzetten als hij nooit in intervals.icu is beland;
   // zo repareert een tweede keer 'ja' een blok dat in ZWB stond maar niet op de
   // fietscomputer.
-  if (existing) {
-    if (existing.intervals_event_id) return unchanged;
-    const { ok } = await pushWorkoutToIntervals(admin, existing.id).catch(() => ({ ok: false }));
-    return { inserted: false, removed: false, pushed: ok };
-  }
-
   const { data: row } = await admin
     .from("events")
     .select(EVENT_COLUMNS)
     .eq("id", eventId)
     .maybeSingle();
+
+  if (existing) {
+    const parentId = (row as ClubEventRow | null)?.parent_event_id;
+    const yielded = parentId
+      ? await yieldParentEventBlock(admin, profileId, parentId, existing.id).catch(() => false)
+      : false;
+    if (existing.intervals_event_id) return { ...unchanged, removed: yielded };
+    const { ok } = await pushWorkoutToIntervals(admin, existing.id).catch(() => ({ ok: false }));
+    return { inserted: false, removed: yielded, pushed: ok };
+  }
+
   if (!row) return unchanged;
   const [event] = await withEventRoutes(admin, [row as ClubEventRow]);
 
@@ -862,6 +867,12 @@ export async function applyEventBlock(
     keepWorkoutId: created.id,
   }).catch(() => 0);
 
+  if (event.parent_event_id) {
+    await yieldParentEventBlock(admin, profileId, event.parent_event_id, created.id).catch(
+      () => false,
+    );
+  }
+
   // Meteen doorzetten naar intervals.icu. Zonder dit bleef het blok op
   // 'pending' staan: het hangt aan het lópende basisplan, terwijl de herziening
   // die erna draait een níéuw afgeleid plan publiceert en alleen díens workouts
@@ -869,6 +880,75 @@ export async function applyEventBlock(
   // op de fietscomputer.
   const { ok } = await pushWorkoutToIntervals(admin, created.id).catch(() => ({ ok: false }));
   return { inserted: true, removed: false, pushed: ok };
+}
+
+/**
+ * Een blok op een hoofdevent wijkt voor het blok op een race eronder: het is
+ * dezelfde race. Alleen een blok dat nog op `planned` staat; een gereden blok
+ * is geschiedenis. Een warming-up bij het hoofdblok verhuist naar de race, als
+ * die er nog geen heeft. Geeft true als er een blok weg is.
+ *
+ * Waarom (2026-11-30): bij de SRC staat de zondag als hoofdevent in de kalender
+ * zodra de maand er is, en de heren- en damesrace komen er pas een week vooraf
+ * onder. Karen zei ja op de zondag zelf, toen er nog geen race onder hing; toen
+ * de damesrace kwam, kreeg ze die er via haar beschikbaarheid bij en stond de
+ * finale twee keer in haar schema, met haar warming-up aan het hoofdblok.
+ */
+export async function yieldParentEventBlock(
+  admin: Admin,
+  profileId: string,
+  parentEventId: string,
+  childWorkoutId: string,
+): Promise<boolean> {
+  const { data: parent } = await admin
+    .from("training_workouts")
+    .select("id, status")
+    .eq("profile_id", profileId)
+    .eq("event_id", parentEventId)
+    .is("superseded_at", null)
+    .maybeSingle();
+  if (!parent || parent.status !== "planned" || parent.id === childWorkoutId) return false;
+
+  const [{ data: parentWarmups }, { data: childWarmups }, { data: child }] = await Promise.all([
+    admin
+      .from("training_workouts")
+      .select("id, scheduled_at, duration_minutes, intervals_event_id")
+      .eq("profile_id", profileId)
+      .eq("intervals_external_id", raceWarmupExternalId(parent.id))
+      .eq("status", "planned")
+      .is("superseded_at", null),
+    admin
+      .from("training_workouts")
+      .select("id")
+      .eq("profile_id", profileId)
+      .eq("intervals_external_id", raceWarmupExternalId(childWorkoutId))
+      .limit(1),
+    admin.from("training_workouts").select("scheduled_at").eq("id", childWorkoutId).maybeSingle(),
+  ]);
+  const warmup = (parentWarmups ?? [])[0];
+  if (warmup && child && (childWarmups ?? []).length === 0) {
+    const scheduledAt = warmupStart(
+      String(child.scheduled_at),
+      Number(warmup.duration_minutes) || 0,
+    );
+    const moved = scheduledAt !== new Date(String(warmup.scheduled_at)).toISOString();
+    const { error } = await admin
+      .from("training_workouts")
+      .update({
+        intervals_external_id: raceWarmupExternalId(childWorkoutId),
+        scheduled_at: scheduledAt,
+        ...(moved && warmup.intervals_event_id ? { publish_status: "pending" } : {}),
+      })
+      .eq("id", warmup.id);
+    if (!error && moved && warmup.intervals_event_id) {
+      await pushWorkoutToIntervals(admin, warmup.id).catch(() => null);
+    }
+  }
+
+  // Haalt het hoofdblok weg, ook uit intervals.icu, met wat er nog aan
+  // warming-ups aan hangt.
+  const { removed } = await applyEventBlock(admin, profileId, parentEventId, false);
+  return removed;
 }
 
 /** De omschrijving die een eventblok bij het aanmaken krijgt. */
@@ -895,6 +975,40 @@ export function eventWorkoutTextUpdate(
 }
 
 export type EventWorkoutRefresh = { updated: number; pushed: number; failed: number };
+
+/**
+ * Per lid de blokken op een hoofdevent waar ook een blok op een race eronder
+ * staat. Puur; zie yieldParentEventBlock.
+ */
+export function parentBlocksToYield(
+  workouts: ReadonlyArray<{ id: unknown; profile_id: unknown; event_id: unknown }>,
+  eventsById: ReadonlyMap<string, Pick<ClubEventRow, "parent_event_id">>,
+): Array<{
+  profileId: string;
+  parentEventId: string;
+  parentWorkoutId: string;
+  childWorkoutId: string;
+}> {
+  const blockOf = new Map(
+    workouts.map((workout) => [`${workout.profile_id}:${workout.event_id}`, String(workout.id)]),
+  );
+  const pairs: ReturnType<typeof parentBlocksToYield> = [];
+  const seen = new Set<string>();
+  for (const workout of workouts) {
+    const parentEventId = eventsById.get(String(workout.event_id))?.parent_event_id;
+    if (!parentEventId) continue;
+    const parentWorkoutId = blockOf.get(`${workout.profile_id}:${parentEventId}`);
+    if (!parentWorkoutId || seen.has(parentWorkoutId)) continue;
+    seen.add(parentWorkoutId);
+    pairs.push({
+      profileId: String(workout.profile_id),
+      parentEventId,
+      parentWorkoutId,
+      childWorkoutId: String(workout.id),
+    });
+  }
+  return pairs;
+}
 
 /**
  * Rekent de nog niet gereden eventblokken opnieuw uit en zet de gewijzigde door
@@ -945,8 +1059,9 @@ export async function refreshEventWorkouts(
     .not("event_id", "is", null)
     .gte("scheduled_at", now.toISOString().slice(0, 10));
   if (eventFilter) query = query.in("event_id", eventFilter);
-  const { data: workouts } = await query;
-  if (!workouts || workouts.length === 0) return result;
+  const { data: workoutRows } = await query;
+  let workouts = workoutRows ?? [];
+  if (workouts.length === 0) return result;
 
   const { data: rows } = await admin
     .from("events")
@@ -954,6 +1069,20 @@ export async function refreshEventWorkouts(
     .in("id", [...new Set(workouts.map((w) => w.event_id as string))]);
   const events = await withEventRoutes(admin, (rows ?? []) as ClubEventRow[]);
   const byId = new Map(events.map((event) => [event.id, event]));
+
+  // Een blok op een hoofdevent naast een blok op de race eronder: van vóór
+  // yieldParentEventBlock, of omdat dat toen mislukte. Het hoofdblok gaat weg.
+  const yielded = new Set<string>();
+  for (const pair of parentBlocksToYield(workouts, byId)) {
+    const removed = await yieldParentEventBlock(
+      admin,
+      pair.profileId,
+      pair.parentEventId,
+      pair.childWorkoutId,
+    ).catch(() => false);
+    if (removed) yielded.add(pair.parentWorkoutId);
+  }
+  workouts = workouts.filter((workout) => !yielded.has(workout.id as string));
 
   // Eén factor per lid, alleen voor wie een Zwift-race in de lijst heeft.
   const raceEventsByProfile = new Map<string, ClubEventRow[]>();

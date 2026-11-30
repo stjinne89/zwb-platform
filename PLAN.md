@@ -13150,6 +13150,66 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Hersteld — Race-rit aan de race, SRC niet meer dubbel
+
+> **2026-11-30 — bugfix.** Commit: de commit die dit blok toevoegt. Geen
+> migratie. Melding van de eigenaar over Karen: de SRC-finale van 29 november
+> stond twee keer in haar schema, en haar race werd aan de warming-up gekoppeld.
+>
+> **Wat er misging (productie, alleen lezend).**
+> - *Dubbel.* Karen zei op 2 november ja op de SRC-zondag "SRC november ·
+>   Finale" zelf: de damesrace eronder bestond nog niet, dus het schemapaneel
+>   toonde het hoofdevent als gewoon event. Op 22 november maakte de sync de
+>   damesrace aan en zette `rsvpNewSrcRaces` haar beschikbaarheid om in een ja.
+>   Dat gaf een tweede blok; het blok op de zondag ruimde niemand op. Bij haar
+>   staan zo ook kwalificatie 1 en 2 en de finale van december dubbel, met de
+>   warming-up aan het hoofdblok. Andere leden hebben dit niet (query op
+>   blokken van hoofdevent én race eronder).
+> - *Warming-up.* Ze reed op 29 november eerst een warming-up (21 min) en dan de
+>   race (61 min). De race-rit hangt nu als stuk (`part_of_activity_id`, 0306)
+>   onder de warming-up-rit, zodat de warming-up de hele race kreeg (TSS 112) en
+>   beide SRC-blokken op gepland staan. `reassignCandidates` liet een clubevent
+>   nooit toe als keuze bij **Hoort bij**; de enige keuze voor de race-rit was
+>   "Samenvoegen met" de warming-up. Waarom de detectie de race-rit niet zelf
+>   aan een SRC-blok hing, is achteraf niet te zien (de rapportage van de
+>   warming-up is op 30 november opnieuw aangemaakt).
+>
+> **Wat er veranderde.**
+> - `reassignCandidates` (completion.ts): een clubevent is een keuze voor een
+>   rit van dezelfde Amsterdamse dag, nooit van een andere dag. Een race schuift
+>   niet, maar een rit van die dag kan wel de race zijn. Dezelfde functie toetst
+>   ook in `relinkRide` en de handmatige rit; `manualRideWindow` laat events nog
+>   steeds buiten **Rit invoeren**.
+> - `yieldParentEventBlock` (events.ts): een blok op een hoofdevent wijkt voor
+>   het blok op een race eronder, alleen zolang het op `planned` staat. Een
+>   warming-up aan het hoofdblok verhuist naar de race (nieuw
+>   `intervals_external_id`, starttijd opnieuw, doorgezet), als die er nog geen
+>   heeft. `applyEventBlock` roept het aan bij een ja op een race met een
+>   hoofdevent (nieuw of al bestaand blok). Geldt voor SRC, FRR-slots en de ZRL;
+>   bij de ZRL haalde `syncZrlReservation` de reservering al weg, nu gaat de
+>   warming-up daarbij mee in plaats van verloren.
+> - `refreshEventWorkouts` (dagelijkse cron) ruimt bestaande dubbele komende
+>   blokken op via de pure `parentBlocksToYield`. Karens drie decemberblokken
+>   gaan zo bij de eerste cron na de deploy weg.
+> - `/hulp/schema#rit-koppelen`: een clubevent kies je bij een rit van die dag;
+>   na een warming-up hang je de race-rit aan de race.
+> - Tests: `shifted-workout.test.ts` (event op dezelfde dag wel, andere dag
+>   niet) en `event-workout-refresh.test.ts` (`parentBlocksToYield`).
+>
+> **Bewust niet gebouwd.**
+> - *Ja op het hoofdevent weigeren.* Zolang er nog geen race onder hangt, is het
+>   hoofdevent het enige om ja op te zeggen; die ja moet een blok geven.
+> - *29 november automatisch herstellen.* Dat blok ligt in het verleden en de
+>   cron kijkt alleen vooruit. Karens rit, warming-up en het hoofdblok zijn
+>   met de hand te herstellen: race-rit losmaken, aan "SRC november · Finale ·
+>   Dames" hangen; het hoofdblok "SRC november · Finale" kan weg.
+>
+> **Niet lokaal te verifiëren.** De opruiming in de cron en het verhuizen van de
+> warming-up raken productie en intervals.icu; lokaal alleen met unit-tests en
+> stubs gedraaid. De volledige testrun heeft drie losse fouten die hier niet bij
+> horen: `omnium-live` (geen `.env.local` in deze worktree), een time-out in
+> `admin-areas` (los geslaagd) en `club-texts-render` ("beheer noemt ZWB niet").
+
 ### Gebouwd — Teamindeling: kolom ZRS
 
 **2026-11-30, commit: de commit die dit blok toevoegt, op 2026-11-30 gepusht
@@ -44866,7 +44926,8 @@ hangen kon niet.
   `detectCompletedWorkouts` is gehaald. Doelen blijven `reassignCandidates`: open,
   geen rust of clubevent, in de week tot en met de ritdag. *Sinds 2026-11-05 ook
   tot een week ná de ritdag; zie de ronde "Vooruit koppelen en losse ritten bij
-  de trainer".*
+  de trainer". Sinds 2026-11-30 mag een clubevent wel, voor een rit van die dag
+  zelf; zie de ronde "Race-rit aan de race, SRC niet meer dubbel".*
 - Loskoppelen zet `training_excluded_at` vóór het loslaten; weer koppelen haalt de
   markering weg. `pickRideForWorkout` slaat gemarkeerde ritten over. Daarmee slaan
   `pairWorkoutsWithRides` (detectie en naleving) en `unplannedRides` ze ook over; die

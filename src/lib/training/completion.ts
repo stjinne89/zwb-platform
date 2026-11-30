@@ -712,7 +712,7 @@ export function manualRideWindow(
 
 /**
  * Welke andere trainingen deze rit kan zijn geweest: nog niet gereden, niet
- * als rustdag afgeschreven, geen rust en geen clubevent, en gepland in de week
+ * als rustdag afgeschreven, geen rust, geen clubevent van een andere dag, en gepland in de week
  * vóór de ritdag tot een week erna. Vooruit (sinds 2026-11-05): een lid dat
  * vroeg klaar was en de training van vrijdag al op donderdag reed. Tot dan viel
  * een latere training af, omdat afvinken hem stilletjes uit het schema zou halen;
@@ -721,6 +721,13 @@ export function manualRideWindow(
  * Dichtstbij eerst, bij gelijke afstand de eerdere: de training van gisteren is
  * waarschijnlijker dan die van vorige week, en een gemiste training waarschijnlijker
  * dan een die nog komt.
+ *
+ * Een clubevent alleen op zijn eigen dag (sinds 2026-11-30): een race schuift
+ * niet naar een andere dag, maar een rit van die dag kan wel de race zijn. Tot
+ * dan viel een event altijd af. Karen reed op 29 november eerst een warming-up
+ * en daarna de SRC-finale. Om de race-rit aan de race te hangen bood "Hoort bij"
+ * alleen "Samenvoegen met" de warming-up; die koos ze, en de warming-up kreeg
+ * de hele race.
  */
 export function reassignCandidates(
   workouts: CandidateWorkout[],
@@ -739,7 +746,7 @@ export function reassignCandidates(
         workout.id !== currentWorkoutId &&
         workout.status === "planned" &&
         workout.intensity !== "rest" &&
-        workout.origin !== "event" &&
+        (workout.origin !== "event" || dayKey === rideDayKey) &&
         !pairedWorkoutIds.has(workout.id) &&
         dayKey >= earliestKey &&
         dayKey <= latestKey,

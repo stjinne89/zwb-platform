@@ -815,7 +815,9 @@ export function SchemaHelp() {
               het was. Dat kan bij een gereden training en bij een rit die als niet
               gepland in de kalender staat, ook nadat je al bevestigd hebt. Je kunt
               kiezen uit trainingen die nog open staan, van een week vóór de ritdag
-              tot een week erna. Reed je de training van vrijdag al op donderdag,
+              tot een week erna. Een clubevent kies je alleen bij een rit van die
+              dag zelf; reed je eerst een warming-up, hang de rit van de race dan
+              aan de race. Reed je de training van vrijdag al op donderdag,
               kies dan vrijdag: die staat daarna als gereden en <ClubShortName /> vraagt meteen
               naar je RPE en gevoel. Je RPE, gevoel en opmerking verhuizen mee, de
               training waar de rit eerst aan hing telt weer als niet gereden. Kies

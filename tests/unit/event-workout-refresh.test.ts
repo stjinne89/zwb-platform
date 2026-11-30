@@ -15,6 +15,7 @@ vi.mock("@/lib/training/publish", () => ({
 import {
   eventWorkoutBlocks,
   eventWorkoutDefaults,
+  parentBlocksToYield,
   refreshEventWorkouts,
   type ClubEventRow,
 } from "@/lib/training/events";
@@ -260,5 +261,48 @@ describe("refreshEventWorkouts", () => {
     const result = await refreshEventWorkouts(admin, { deadline: Date.now() - 1 });
     expect(result).toEqual({ updated: 1, pushed: 0, failed: 0 });
     expect(updates[0].values.publish_status).toBe("pending");
+  });
+});
+
+// Karen, november 2026: ja op de SRC-zondag voordat de damesrace eronder
+// stond, daarna de damesrace via haar beschikbaarheid. De finale stond twee keer
+// in haar schema.
+describe("parentBlocksToYield", () => {
+  const events = new Map([
+    ["zondag", { parent_event_id: null }],
+    ["dames", { parent_event_id: "zondag" }],
+    ["heren", { parent_event_id: "zondag" }],
+  ]);
+
+  it("laat het blok op de zondag wijken voor de race eronder, per lid", () => {
+    const pairs = parentBlocksToYield(
+      [
+        { id: "k-zondag", profile_id: "karen", event_id: "zondag" },
+        { id: "k-dames", profile_id: "karen", event_id: "dames" },
+        { id: "j-zondag", profile_id: "jan", event_id: "zondag" },
+        { id: "m-heren", profile_id: "mark", event_id: "heren" },
+      ],
+      events,
+    );
+    expect(pairs).toEqual([
+      {
+        profileId: "karen",
+        parentEventId: "zondag",
+        parentWorkoutId: "k-zondag",
+        childWorkoutId: "k-dames",
+      },
+    ]);
+  });
+
+  it("noemt een hoofdblok één keer, ook met twee races eronder", () => {
+    const pairs = parentBlocksToYield(
+      [
+        { id: "k-zondag", profile_id: "karen", event_id: "zondag" },
+        { id: "k-dames", profile_id: "karen", event_id: "dames" },
+        { id: "k-heren", profile_id: "karen", event_id: "heren" },
+      ],
+      events,
+    );
+    expect(pairs.map((pair) => pair.parentWorkoutId)).toEqual(["k-zondag"]);
   });
 });

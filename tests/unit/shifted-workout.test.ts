@@ -153,6 +153,16 @@ describe("reassignCandidates", () => {
     expect(candidates.map((candidate) => candidate.id)).toEqual(["vr-duur", "over-7"]);
   });
 
+  // Karen, 29 november 2026: warming-up en daarna de SRC-finale. De race-rit kon
+  // niet aan de race, alleen "samenvoegen met" de warming-up.
+  it("biedt een clubevent aan voor een rit van dezelfde dag, niet van een andere", () => {
+    const race = { ...donderdag, id: "src-finale", intensity: "race", origin: "event" };
+    const sameDay = reassignCandidates([race], "2026-09-10", "", new Set());
+    const nextDay = reassignCandidates([race], "2026-09-11", "", new Set());
+    expect(sameDay.map((candidate) => candidate.id)).toEqual(["src-finale"]);
+    expect(nextDay).toEqual([]);
+  });
+
   it("zet bij gelijke afstand de gemiste training voor die nog komt", () => {
     const woensdag = { ...donderdag, id: "wo-sweetspot", scheduled_at: "2026-09-09T16:00:00Z" };
     const candidates = reassignCandidates(
