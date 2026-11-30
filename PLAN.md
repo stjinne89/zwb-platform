@@ -8,7 +8,7 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 gaat stabiliteit voor nieuwe features.
 
 0. **Hersteld — ZRL A1 en A2: opstelling vóór de race komt toch in het schema
-   (2026-11-30): de commit "ZRL-import: bestaande opstelling naar het schema",
+   (2026-11-30): commit `fa0f9232`,
    op 2026-11-30 gepusht naar `main` (eigenaar: "Ja, push"). Geen migratie.** Productie: WTRL-teams aan A1 en A2
    gekoppeld, 8 losse ZRL A-blokken weg. Open: ronde 2
    importeren voor A1 en A2 (W3 is 2026-12-01). Zie de ronde met dezelfde naam.
@@ -13158,8 +13158,8 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Hersteld — ZRL A1 en A2: opstelling vóór de race komt toch in het schema
 
-**2026-11-30, de commit "ZRL-import: bestaande opstelling naar het schema".
-Op 2026-11-30 gepusht naar `main` (eigenaar: "Ja, push"). Geen migratie.**
+**2026-11-30, commit `fa0f9232` ("ZRL-import: bestaande opstelling naar het
+schema"). Op 2026-11-30 gepusht naar `main` (eigenaar: "Ja, push"). Geen migratie.**
 
 - **De vraag.** De eigenaar zag de races van ZRL A niet meer, en de volgorde
   klopte niet meer: eerst beschikbaar voor A, dan zet de captain je in de
