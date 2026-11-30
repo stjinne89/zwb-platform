@@ -7,15 +7,17 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
-0. **Gebouwd — Teamindeling: Gereden volgens WTRL (2026-11-30): de commit die
-   dit blok toevoegt, niet gepusht. Migratie `0377_wtrl_rider_appearances` nog
-   niet toegepast.** Gereden toont het aantal optredens dat WTRL zelf telt,
-   bewaard door het WTRL-script. Open: 0377 toepassen vóór de push, daarna
-   `npm run wtrl` draaien en de getallen van B1 naast WTRL leggen. Zie de ronde
+0. **Gebouwd — Teamindeling: Gereden volgens WTRL (2026-11-30): commit
+   `8d644320`, op 2026-11-30 gepusht naar `main` (eigenaar: "Toepassen en
+   push"). Migratie `0377_wtrl_rider_appearances` vóór de push op productie
+   toegepast.** Gereden toont het aantal optredens dat WTRL zelf telt,
+   bewaard door het WTRL-script. Open: `npm run wtrl` draaien en de getallen
+   van B1 naast WTRL leggen. Zie de ronde
    met dezelfde naam.
 
 0. **Gebouwd — Teamindeling: stand Gereden, zonder Alle renners (2026-11-30):
-   de commit die dit blok toevoegt, niet gepusht. Geen migratie.** Een keuze
+   commit `9a8b6292`, op 2026-11-30 gepusht naar `main` (eigenaar: "Toepassen
+   en push"). Geen migratie.** Een keuze
    Waarden | Gereden toont per subteam hoe vaak een renner dit seizoen voor dat
    team reed; de pagina opent op de eerstvolgende race. Open: ingelogd bekijken
    bij ZRL A, B en Zwiftladies. Zie de ronde met dezelfde naam.
@@ -1944,7 +1946,7 @@ genummerd. Ze raken elkaar inhoudelijk niet, dus de volgorde maakt niet uit.
 Hernummeren is bewust niet gedaan: de ZRL-paren zijn al met de hand op
 productie toegepast, en PLAN.md verwijst op veel plekken naar de nummers. Noem
 een migratie daarom met zijn volledige bestandsnaam. De volgende vrije is `0378`
-(`0377_wtrl_rider_appearances` is van de WTRL-optredens in de stand Gereden van de teamindeling, 2026-11-30, nog niet toegepast;
+(`0377_wtrl_rider_appearances` is van de WTRL-optredens in de stand Gereden van de teamindeling, 2026-11-30, toegepast op 2026-11-30;
 `0376_event_zwift_workout` is van de workout van een Zwift-groepstraining, 2026-11-27, eerst als `0375` geschreven en hernummerd omdat `0375` intussen op main stond, toegepast op 2026-11-27;
 `0375_materiaal_eigen` is van eigen materiaal in de materiaalrekenaar, toegepast op 2026-11-27;
 `0374_tv_devices` is van TV koppelen met een code, toegepast op 2026-11-26;
@@ -13172,8 +13174,10 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Gebouwd — Teamindeling: Gereden volgens WTRL (0377)
 
-**2026-11-30, commit: de commit die dit blok toevoegt, niet gepusht. Migratie
-`0377_wtrl_rider_appearances`, nog niet toegepast.** De eigenaar vroeg of het
+**2026-11-30, commit `8d644320`, op 2026-11-30 gepusht naar `main` (eigenaar:
+"Toepassen en push"). Migratie `0377_wtrl_rider_appearances` vóór de push op
+productie toegepast via de Supabase-connector; de twee kolommen staan er
+(`information_schema`).** De eigenaar vroeg of het
 aantal ZRL-deelnames verder terug kon via de WTRL-site. Na het onderzoek: "Ja,
 voorstel uitwerken", en op het voorstel "Ja, bouwen".
 
@@ -13219,14 +13223,15 @@ voorstel uitwerken", en op het voorstel "Ja, bouwen".
   gewijzigde bestanden, `zrl-raced.test.ts` (nieuw: het WTRL-aantal plus races
   na de import, en de terugval), `wtrl-import.test.ts` (de optredens),
   `wtrl-roster`, `wtrl-membership` en `zrl-ranking` groen.
-- **Niet geverifieerd.** De migratie (geen Docker of Supabase-config hier), de
-  import met de nieuwe kolommen, en de pagina in de browser. Tot de eerste
+- **Niet geverifieerd.** De migratie lokaal (geen Docker of Supabase-config
+  hier; op productie wel toegepast), de import met de nieuwe kolommen, en de
+  pagina in de browser. Tot de eerste
   `npm run wtrl` na 0377 zijn de kolommen leeg en geldt de eigen telling.
 
 ### Gebouwd — Teamindeling: stand Gereden, zonder Alle renners
 
-**2026-11-30, commit: de commit die dit blok toevoegt, niet gepusht. Geen
-migratie.** De eigenaar vroeg om "een toggle aan kolommen ... met voor welk
+**2026-11-30, commit `9a8b6292`, op 2026-11-30 gepusht naar `main` (eigenaar:
+"Toepassen en push"). Geen migratie.** De eigenaar vroeg om "een toggle aan kolommen ... met voor welk
 team hoeveel is uitgekomen door een renner". Op het voorstel: "Ja, per
 seizoen". Tijdens het bouwen: "Er is bij teamindeling ook een tabel zonder dat
 ie aan een race gekoppeld is maar dat is eigenlijk niet nodig, kun je
