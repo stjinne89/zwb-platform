@@ -1,5 +1,5 @@
 import "server-only";
-import { routes as zwiftRoutes } from "zwift-data";
+import { routes as zwiftRoutes } from "@/lib/zwift/routes";
 import { accentsForRoute } from "@/lib/events/zwift-route";
 import { zrlFormatFromTitle } from "@/lib/events/zrl-format";
 import type { RouteProfile } from "@/lib/events/zwift-route-streams";

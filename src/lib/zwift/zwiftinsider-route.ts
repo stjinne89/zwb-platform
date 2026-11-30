@@ -4,7 +4,8 @@
 // naar zwiftinsider.com/route/<slug>. Die slug is dus een sleutel in de
 // catalogus die we al meeleveren.
 
-import { routes, worlds } from "zwift-data";
+import { worlds } from "zwift-data";
+import { routes } from "@/lib/zwift/routes";
 
 export type ZwiftInsiderRoute = {
   name: string;

@@ -9,7 +9,8 @@
 // `scanZwiftEvents` in external-scan.ts praat al met dezelfde host voor de
 // kalenderscan; het rij-type wordt daar hergebruikt.
 
-import { routes, segments } from "zwift-data";
+import { segments } from "zwift-data";
+import { routes } from "@/lib/zwift/routes";
 import { safeFetch } from "@/lib/net/safe-fetch";
 import { isZwiftWorkoutUrl, summarizeZwo, type ZwoSummary } from "@/lib/zwift/zwo";
 import {

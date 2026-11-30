@@ -9,7 +9,7 @@
 // Vermogen, gewicht en lengte kunnen niet mee in de link: de routepagina leest
 // die alleen uit de localStorage van de bezoeker.
 
-import { routes } from "zwift-data";
+import { routes } from "@/lib/zwift/routes";
 import type { RaceLink } from "@/lib/events/race-links";
 
 const ZWIFTERBIKES_BASE = "https://zwifterbikes.web.app";

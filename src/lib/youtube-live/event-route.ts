@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { routes as zwiftRoutes } from "zwift-data";
+import { routes as zwiftRoutes } from "@/lib/zwift/routes";
 import type { RouteProfile } from "@/lib/events/zwift-route-streams";
 import { streamRouteFacts, type StreamRoute } from "./route-facts";
 

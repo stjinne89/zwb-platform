@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { routes as zwiftRoutes } from "zwift-data";
+import { routes as zwiftRoutes } from "@/lib/zwift/routes";
 import { getCurrentUserAccess } from "@/lib/auth/permissions";
 import { getClub } from "@/lib/club";
 import { createAdminClient } from "@/lib/supabase/admin";

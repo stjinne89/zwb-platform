@@ -1,4 +1,4 @@
-import { routes as zwiftRoutes } from "zwift-data";
+import { routes as zwiftRoutes } from "@/lib/zwift/routes";
 import { normalizeTeamName } from "@/lib/ladder";
 import type { LadderFixturePage, LadderSignup } from "./fixture-page";
 import { CLUB_LADDER_FIXTURE_URL } from "./fixture-page";

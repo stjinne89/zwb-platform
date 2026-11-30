@@ -1,6 +1,6 @@
 import "server-only";
 
-import { routes as zwiftRoutes } from "zwift-data";
+import { routes as zwiftRoutes } from "@/lib/zwift/routes";
 import { accentsForRoute } from "@/lib/events/zwift-route";
 import type { RouteProfile } from "@/lib/events/zwift-route-streams";
 import { pacingRouteFromZwift, type PacingAccent, type PacingSegment } from "@/lib/pacing/route-profile";

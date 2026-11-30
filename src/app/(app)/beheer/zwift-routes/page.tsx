@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { routes as zwiftRoutes } from "zwift-data";
+import { routes as zwiftRoutes } from "@/lib/zwift/routes";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PageHeader } from "@/components/app-ui";
 import { manualSegments, syncableRoutes } from "@/lib/events/zwift-route-sync";

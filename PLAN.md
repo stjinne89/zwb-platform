@@ -7,6 +7,15 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Hersteld — Nieuwe Zwift-routes naast zwift-data (2026-11-30): de commit
+   die dit blok toevoegt, op 2026-11-30 gepusht naar `main` (eigenaar: "Ja,
+   push"). Geen migratie.** Een ladderrace op
+   Crit Cross (SZR G-force – ZWBandits, 2 december) hield het parcoursadvies
+   open, omdat `zwift-data` die route niet kent. Een aanvullijst uit Zwifts
+   GameDictionary vult nu 25 fietsroutes aan. Open: na de deploy een
+   ladder-sync draaien en kijken of het advies op dat event weg is. Zie de
+   ronde met dezelfde naam.
+
 0. **Hersteld — Ladderrace: rondes van het Zwift-event, niet gegokt
    (2026-11-30): commit `bd209298`, op 2026-11-30 gepusht naar `main` (eigenaar: "Ja, push"). Geen migratie.** De rondes komen eerst van
    het openbare Zwift-event, dan van de wedstrijdpagina. Zonder beide geen gok
@@ -480,8 +489,10 @@ gaat stabiliteit voor nieuwe features.
 0. **Ingevuld — ZRL R2: routes vooraf uit Zwift Insider (2026-11-19): alleen
    data in productie, geen code en geen migratie.** Routes van W2, W3, W4 en
    W6 in de teamraces gezet, zodat Racefit er nu al is; W4 heeft " — Race of
-   Truth" in de titel en telt als tijdrit. Open: W5 (Miles of Isles) mist in
-   `zwift-data`.
+   Truth" in de titel en telt als tijdrit. W5 (Miles of Isles) miste in
+   `zwift-data`; sinds de ronde "Nieuwe Zwift-routes naast zwift-data"
+   (2026-11-30) staat hij in de aanvullijst. Daar zitten wel geen klim- of
+   sprintsegmenten bij.
    Zie de ronde "Ingevuld — ZRL R2: routes vooraf uit Zwift Insider".
 
 0. **Ingericht — Club Ladder-sessie warm houden (2026-11-19): geplande taak
@@ -13178,6 +13189,59 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Hersteld — Nieuwe Zwift-routes naast zwift-data
+
+> **2026-11-30 — hersteld, lokaal getest (unit, typecheck, lint), niet in de
+> browser gezien.** Commit: de commit die dit blok toevoegt, op 2026-11-30
+> gepusht naar `main` (eigenaar: "Ja, push"). Geen migratie.
+>
+> **Aanleiding.** Op het event SZR G-force – ZWBandits (2 december) stond nog
+> parcoursadvies, terwijl het parcours al gekozen was. Het Zwift-event
+> (5825887) rijdt route-id 3464446734, 2 rondes. Dat is Crit Cross (Watopia,
+> 13,5 km, 35 hm), uitgebracht op 2026-10-20. `zwift-data` kent die route niet,
+> ook 2.1.2 niet (de nieuwste op npm). `ladderEventFields` vond dus geen route.
+> De advieskaart verdwijnt pas als `events.zwift_route_id` gevuld is
+> (`loadLadderEventRouteAdvice`), dus het advies bleef staan.
+>
+> **Wat er veranderd is.**
+> - `scripts/zwift-route-supplement.mjs` leest Zwifts GameDictionary
+>   (`cdn.zwift.com/gameassets/GameDictionary.xml`) en schrijft
+>   `src/lib/zwift/route-supplement.ts`. Daarin staan de fietsroutes in een
+>   wereld die `zwift-data` kent, maar die de package zelf niet heeft. Nu zijn
+>   dat er 25: 22 in Watopia (vooral de update van 2026-10-20, waaronder Crit
+>   Cross, Seafoam Circuit, Caldera Coaster, California Roll en Miles of Isles),
+>   plus Sacré Trois! in Parijs en twee Sgurry-routes in Schotland. De
+>   Lightning Laps van 2026-12-07 zitten er ook al in. Gravel Mountain valt
+>   eruit, omdat `zwift-data` die wereld niet kent.
+> - `src/lib/zwift/routes.ts` voegt `zwift-data` en de aanvullijst samen; een id
+>   dat `zwift-data` later wel heeft, gaat voor. Alle code die `routes` uit
+>   `zwift-data` haalde, importeert nu hier vandaan (ladder, eventlinks,
+>   routebibliotheek, livestream, ZWBgame, ZwifterBikes, Zwift Insider).
+> - De ladder-sync (`syncLadderFixtures`) gooide een route weg die nog geen rij
+>   in `zwift_routes` had (foreign key). Hij registreert nu de identificatie,
+>   zoals `registerZwiftRoute` bij de ZRL al deed. Dat gold ook voor bestaande
+>   `zwift-data`-routes zonder Strava-segment.
+> - Test: een bestaand event op Crit Cross zonder route (zoals 2 december)
+>   krijgt route, Watopia, 2 rondes van het Zwift-event en 28,8 km, en een rij
+>   in `zwift_routes`. Werkt samen met "Ladderrace: rondes van het Zwift-event".
+>
+> **Gevolgen.** De nieuwe routes staan ook in het ladderadvies en in
+> `/beheer/zwift-routes`, waar een beheerder er een Strava-segment bij kan
+> invullen voor het profiel. Ze hebben geen klim- of sprintsegmenten, dus het
+> ladderadvies deelt ze alleen in op hoogtemeters per km. Het pacingplan heeft
+> geen accenten.
+>
+> **Bewust niet.** Klimmen en sprints zelf aanvullen: die ligging staat niet
+> in de GameDictionary, en raden geeft een vals advies. Een migratie: de
+> ladder-sync zet de `zwift_routes`-rij zelf, net als de ZRL-sync.
+>
+> **Niet lokaal te controleren.** Of de Club Ladder de route precies "Crit
+> Cross" noemt (de naam moet matchen; anders blijft het event zonder route).
+> Het event van 2 december wordt pas na een deploy en de volgende ladder-sync
+> bijgewerkt. Drie unit-tests faalden los hiervan: `omnium-live` (geen
+> `.env.local` in de worktree), een time-out in `admin-areas`, en
+> `club-texts-render` over de bestaande hulptekst "ZWB TTT-plan".
+
 ### Hersteld — Ladderrace: rondes van het Zwift-event, niet gegokt
 
 > **2026-11-30 — hersteld, lokaal getest (unit), niet op productie
@@ -17358,8 +17422,10 @@ invullen").
   tegen. De route van het Zwift-event overschrijft de ingevulde; een fout in
   het overzicht van Zwift Insider wordt zo vanzelf rechtgezet.
 - **Bewust niet.**
-  - W5 (Miles of Isles): die route staat nog niet in `zwift-data`, dus Racefit
-    kan er niets mee.
+  - W5 (Miles of Isles): die route stond nog niet in `zwift-data`, dus Racefit
+    kon er niets mee. Sinds 2026-11-30 staat hij in
+    `src/lib/zwift/route-supplement.ts` (zie "Nieuwe Zwift-routes naast
+    zwift-data"), zonder klim- en sprintsegmenten.
   - Zwift Insider automatisch uitlezen: het is een gewone webpagina zonder vaste
     opbouw en zo'n scraper breekt snel. Eén keer per ronde met de hand invullen
     is genoeg.

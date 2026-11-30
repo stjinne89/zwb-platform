@@ -526,6 +526,32 @@ describe("syncLadderFixtures", () => {
     expect(db.tables.team_event_lineups.map((row) => [row.profile_id, row.slot])).toEqual([["bart", 1]]);
   });
 
+  it("zet een route die zwift-data nog niet kent op het event (Crit Cross, 2026-11-30)", async () => {
+    const CRIT_CROSS = 3464446734;
+    // Zoals in productie: het event staat er al, met Zwift-event maar zonder route.
+    db.tables.events.push({
+      id: "bandits-race",
+      club_ladder_fixture_id: 17729,
+      team_id: "beasts",
+      start_at: "2026-11-06T18:30:00Z",
+      zwift_route_id: null,
+      zwift_event_id: 5825887,
+      laps: null,
+    });
+    const result = await syncLadderFixtures(db, summary([fixture({ route: "Crit Cross" })]), {
+      now,
+      fetchTeamResults: async () => [],
+      fetchZwiftEvent: async () => ({ ok: true, event: zwiftEvent(2, CRIT_CROSS) }),
+    });
+    expect(result.warnings).toEqual([]);
+    const event = db.tables.events.find((row) => row.id === "bandits-race")!;
+    // Zonder route bleef het parcoursadvies op het event staan.
+    expect(event).toMatchObject({ zwift_route_id: CRIT_CROSS, location: "Zwift · Watopia", laps: 2, distance_km: 28.8 });
+    expect(db.tables.zwift_routes).toContainEqual(
+      expect.objectContaining({ route_id: CRIT_CROSS, slug: "crit-cross", name: "Crit Cross", world: "watopia" }),
+    );
+  });
+
   it("doet niets met een stand die niet gelezen is", async () => {
     const result = await syncLadderFixtures(db, { ...summary([]), standings: [] }, { now });
     expect(result.warnings).toHaveLength(1);

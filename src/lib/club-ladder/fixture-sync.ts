@@ -1,5 +1,5 @@
 import { normalizeCommunityRoles } from "@/lib/community-roles";
-import { fetchZwiftPublicEvent, type ZwiftEventInfo } from "@/lib/events/zwift-route";
+import { fetchZwiftPublicEvent, routeFromZwiftId, type ZwiftEventInfo } from "@/lib/events/zwift-route";
 import { syncEventWorkout } from "@/lib/training/events";
 import { requestReplan } from "@/lib/training/replan";
 import {
@@ -312,12 +312,32 @@ export async function syncLadderFixtures(
     return zwiftEvents.get(zwiftEventId) ?? null;
   }
 
-  // Alleen routes die in de routebibliotheek staan (foreign key).
+  // De foreign key vraagt een rij in de routebibliotheek. Een route zonder profiel
+  // (geen Strava-segment, of nieuwer dan zwift-data) krijgt alleen de
+  // identificatie, zoals registerZwiftRoute bij de ZRL; anders bleef het event
+  // zonder parcours en het parcoursadvies open (2026-11-30, Crit Cross).
   const routeIds = [...new Set(matches.map((match) => ladderEventFields(match, null).zwift_route_id).filter((id): id is number => id !== null))];
   const { data: knownRoutes } = routeIds.length
     ? await admin.from("zwift_routes").select("route_id").in("route_id", routeIds)
     : { data: [] };
   const known = new Set(((knownRoutes ?? []) as Array<{ route_id: number }>).map((row) => Number(row.route_id)));
+  async function ensureRoute(routeId: number) {
+    if (known.has(routeId)) return true;
+    const route = routeFromZwiftId(routeId);
+    if (!route) return false;
+    const { error } = await admin
+      .from("zwift_routes")
+      .upsert(
+        { route_id: route.routeId, slug: route.slug, name: route.name, world: route.world, strava_segment_id: route.stravaSegmentId },
+        { onConflict: "route_id", ignoreDuplicates: true },
+      );
+    if (error) {
+      result.warnings.push(`Route ${route.name}: ${error.message}`);
+      return false;
+    }
+    known.add(routeId);
+    return true;
+  }
 
   const seen = new Set<string>();
   const signupsSaved = new Set<number>();
@@ -336,7 +356,7 @@ export async function syncLadderFixtures(
     let row = existing.get(key);
     const zwift = await zwiftEventFor(match, page?.zwiftEventId ?? (row?.zwift_event_id ? Number(row.zwift_event_id) : null));
     const fields = ladderEventFields(match, page, zwift);
-    if (fields.zwift_route_id !== null && !known.has(fields.zwift_route_id)) fields.zwift_route_id = null;
+    if (fields.zwift_route_id !== null && !(await ensureRoute(fields.zwift_route_id))) fields.zwift_route_id = null;
 
     // Zonder wedstrijdpagina en Zwift-event (geen of verlopen cookie) blijven
     // rondes en afstand van een eerdere lezing staan, zolang de route dezelfde is.

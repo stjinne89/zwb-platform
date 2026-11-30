@@ -2,7 +2,7 @@
 // het Zwift-event-id; recon, ZwiftInsider en de ZWB-site vult de beheerder in.
 // Een teamrace neemt de handmatige links van zijn raceweek over.
 
-import { routes as zwiftRoutes } from "zwift-data";
+import { routes as zwiftRoutes } from "@/lib/zwift/routes";
 import { zwiftEventUrl } from "@/lib/events/external-scan";
 import { isValidDiscordUrl } from "@/lib/discord";
 

@@ -7,7 +7,7 @@
 // functietimeout en binnen de Strava-limieten. Watopia is voor iedereen gelijk,
 // dus één sync bedient de hele club en daarna is er geen API-verkeer per lid.
 
-import { routes } from "zwift-data";
+import { routes } from "@/lib/zwift/routes";
 import {
   checkProfile,
   elevationGainM,

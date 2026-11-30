@@ -1,4 +1,4 @@
-import { routes as zwiftRoutes } from "zwift-data";
+import { routes as zwiftRoutes } from "@/lib/zwift/routes";
 import { accentsForRoute } from "@/lib/events/zwift-route";
 import { zwiftRaceModelMinutes } from "@/lib/training/race-model";
 import { LADDER_ROUTE_MAX_MINUTES, LADDER_ROUTE_MIN_KM } from "./rules";
