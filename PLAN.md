@@ -8,7 +8,7 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 gaat stabiliteit voor nieuwe features.
 
 0. **Hersteld — Ladderrace: rondes van het Zwift-event, niet gegokt
-   (2026-11-30): nog niet gepusht. Geen migratie.** De rondes komen eerst van
+   (2026-11-30): commit `bd209298`, op 2026-11-30 gepusht naar `main` (eigenaar: "Ja, push"). Geen migratie.** De rondes komen eerst van
    het openbare Zwift-event, dan van de wedstrijdpagina. Zonder beide geen gok
    meer. Open: na de deploy nakijken of ZWBullets op 3 december 3 rondes heeft.
    Zie de ronde met dezelfde naam.
@@ -13181,7 +13181,7 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ### Hersteld — Ladderrace: rondes van het Zwift-event, niet gegokt
 
 > **2026-11-30 — hersteld, lokaal getest (unit), niet op productie
-> nagekeken.** Commit: de commit die dit blok toevoegt, nog niet gepusht. Geen
+> nagekeken.** Commit `bd209298`, op 2026-11-30 gepusht naar `main`. Geen
 > migratie.
 
 **Aanleiding.** De eigenaar zag dat de app soms het aantal rondes van een
