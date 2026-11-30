@@ -18,6 +18,7 @@ import { zwiftEventFields, type ZwiftEventFields } from "@/lib/events/zwift-even
 import { registerZwiftRoute } from "@/lib/events/zrl-route-sync";
 import { zwiftCoverStore } from "@/lib/events/zrl-event-details";
 import { getClub } from "@/lib/club";
+import { parcoursFromFields, type ZwiftParcours } from "@/lib/events/club-parcours";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -130,6 +131,8 @@ export async function publishCandidateToCalendar(
     .maybeSingle();
 
   let eventId: string;
+  // Het parcours dat van Zwift kwam: het ijkpunt voor het bijwerken per uur.
+  let zwiftParcours: ZwiftParcours | null = null;
   if (existing) {
     eventId = existing.id;
   } else {
@@ -171,6 +174,7 @@ export async function publishCandidateToCalendar(
       .single();
     if (error) return null;
     eventId = event.id;
+    if (fields) zwiftParcours = parcoursFromFields(fields);
   }
 
   await linkParticipantsAsRsvps(admin, eventId, linkedProfileIds);
@@ -181,6 +185,7 @@ export async function publishCandidateToCalendar(
       published_event_id: eventId,
       published_at: new Date().toISOString(),
       published_by: userId,
+      ...(zwiftParcours ? { zwift_parcours: zwiftParcours } : {}),
     })
     .eq("id", candidateId);
 

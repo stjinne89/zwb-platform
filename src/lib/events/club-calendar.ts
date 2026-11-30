@@ -3,6 +3,7 @@
 // (`/api/zwift/events/sync`), zodat een terugkerende clubrit als de ZWB Monday
 // Ride vanzelf op de kalender komt zodra Zwift hem aanmaakt. De knop
 // "Clubevents op kalender" op /beheer/event-scan doet hetzelfde met de hand.
+// Van wat er al staat, houdt hij het parcours gelijk met Zwift (club-parcours.ts).
 // Losse concepten reviewen blijft voor de rest van de scan (andere events waar
 // leden op inschrijven) een handmatige stap.
 
@@ -17,6 +18,11 @@ import {
   type AdminClient,
 } from "@/lib/events/scan-runner";
 import { publishCandidateToCalendar } from "@/lib/events/publish-candidate";
+import {
+  refreshClubParcours,
+  type ClubParcoursResult,
+  type ClubParcoursRow,
+} from "@/lib/events/club-parcours";
 
 export type ClubCalendarResult = {
   found: number;
@@ -27,6 +33,8 @@ export type ClubCalendarResult = {
   removed: number;
   failed: number;
   route: ClubEventRoute;
+  /** Parcours van al gepubliceerde, komende clubevents opnieuw bij Zwift opgehaald. */
+  parcours?: ClubParcoursResult;
   /** Waarom er niets gepubliceerd kon worden, als dat zo is. */
   note?: string;
 };
@@ -76,7 +84,7 @@ export async function publishClubEvents(
   // dat zet alleen de knop terug, anders stond het een uur later weer op de kalender.
   const { data: known } = await admin
     .from("external_event_candidates")
-    .select("external_id, published_event_id, published_at, ignored_at")
+    .select("external_id, published_event_id, published_at, ignored_at, zwift_parcours")
     .eq("source", "zwift")
     .in("external_id", upcoming.map((event) => event.candidate.externalId));
   const knownById = new Map(
@@ -85,16 +93,33 @@ export async function publishClubEvents(
       published_event_id: string | null;
       published_at: string | null;
       ignored_at: string | null;
+      zwift_parcours: unknown;
     }>).map((row) => [String(row.external_id), row]),
   );
+  const published: ClubParcoursRow[] = [];
   const todo = upcoming.filter((event) => {
     const row = knownById.get(event.candidate.externalId);
-    if (row?.published_event_id) result.alreadyPublished += 1;
-    else if (row?.ignored_at) result.ignored += 1;
+    if (row?.published_event_id) {
+      result.alreadyPublished += 1;
+      published.push({
+        external_id: event.candidate.externalId,
+        published_event_id: row.published_event_id,
+        zwift_parcours: row.zwift_parcours,
+      });
+    } else if (row?.ignored_at) result.ignored += 1;
     else if (row?.published_at && !userId) result.removed += 1;
     else return true;
     return false;
   });
+
+  // Zwift zet het parcours van een terugkerende rit vaak pas na het publiceren.
+  if (published.length > 0) {
+    result.parcours = await refreshClubParcours(admin, published).catch((err) => ({
+      checked: 0,
+      updated: [],
+      notes: [err instanceof Error ? err.message : "Parcours bijwerken mislukt."],
+    }));
+  }
   if (todo.length === 0) return result;
 
   const publisher = userId ?? (await lastPublisher(admin));

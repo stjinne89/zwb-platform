@@ -7,6 +7,15 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Hersteld — Clubrit volgt het parcours van Zwift (2026-11-30): de commit
+   die dit blok toevoegt, op branch `claude/clubrit-parcours-bijwerken`, nog
+   niet gepusht. Migratie `0379_candidate_zwift_parcours`, nog niet
+   toegepast; eerst toepassen, dan pushen.** De Monday Ride kwam elke week
+   met het parcours van de week ervoor op de kalender, omdat Zwift de rit als
+   kopie aanmaakt en de cron hem daarna nooit meer bijwerkte. Nu volgt het
+   parcours Zwift elk uur tot de start. Open: toepassen, pushen, en op de rit
+   van 7 december zien dat het meeverandert. Zie de ronde met dezelfde naam.
+
 0. **Gebouwd — Overlaymaat Zwift 1920×1120, Bart's versie (2026-11-30): commit
    `abb959d4`, op 2026-11-30 gepusht naar `main` (eigenaar: "Apply and push").
    Migratie `0378_stream_overlay_1920x1120` vóór de push op productie
@@ -13198,6 +13207,70 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Hersteld — Clubrit volgt het parcours van Zwift (0379)
+
+**2026-11-30.** Commit: de commit die dit blok toevoegt, op branch
+`claude/clubrit-parcours-bijwerken`; nog niet gepusht. Migratie
+`0379_candidate_zwift_parcours`, nog niet op productie toegepast: dat moet
+vóór de push, anders faalt de leesvraag van `publishClubEvents` op de
+onbekende kolom.
+
+**Aanleiding.** De eigenaar zag dat de Monday Ride van 30 november niet goed
+meegesynct was: het parcours. Op ZWB stond London Calling, op Zwift Bon
+Voyage (France). Gemeten op productie en met de publieke Zwift-API: Zwift
+maakt de terugkerende rit een week vooruit aan als kopie van de vorige week
+(elke dinsdag rond 02:00 publiceerde de cron hem al), en de organisator kiest
+het parcours pas daarna. De cron sloeg een gepubliceerd clubevent daarna
+altijd over ("Bewust niet" in de ronde van 2026-10-20). Zo stond sinds de
+start van de automatische publicatie bijna elke week het verkeerde parcours
+op de kalender: 2 november Loopin Lava (Zwift nu route 2076673816), 9 en
+16 november geen route (Zwift nu 966890401 en London Calling), 30 november
+London Calling. Alleen 23 november klopte, omdat de route twee weken gelijk
+bleef.
+
+**Nu.**
+- `refreshClubParcours` (`src/lib/events/club-parcours.ts`) draait elk uur in
+  `publishClubEvents`, vóór het publiceren, voor elk aankomend clubevent dat al
+  op de kalender staat en nog niet begonnen is: één verzoek naar de publieke
+  event-API per event (meestal één). Het parcours is route, wereld
+  (`location`), ronden, afstand en hoogtemeters, met dezelfde velden als
+  "Ophalen" in het formulier (`zwiftEventFields`). Ook de knop "Clubevents op
+  kalender" doet het, en meldt "N parcours bijgewerkt".
+- **IJkpunt.** Nieuwe kolom `external_event_candidates.zwift_parcours`: het
+  parcours dat ZWB het laatst van Zwift overnam, gezet bij publiceren en na
+  elk bijwerken. Is Zwift sindsdien niet veranderd, dan blijft het event zoals
+  het is, ook als iemand het parcours in ZWB met de hand aanpaste. Pas als
+  Zwift zelf verandert, gaat het nieuwe parcours eroverheen. Zonder ijkpunt
+  (alles van vóór vandaag) wint Zwift als het afwijkt.
+- Geeft Zwift geen bekende route, dan blijft alles staan (geen route wissen).
+  Een geüploade GPX houdt zijn afstand en hoogtemeters, zoals bij de
+  ZRL-routesync. Faalt het bijwerken, dan publiceert de cron gewoon verder.
+
+**Bewust niet.**
+- **Geen tijd, titel, omschrijving of inschrijvers bijwerken.** Gevraagd was
+  het parcours; dat is wat elke week verandert. Starttijd en duur van de
+  Monday Ride zijn steeds gelijk.
+- **Geen oude ritten rechtzetten.** Alleen komende events; de ritten van
+  november zijn gereden.
+- **Geen pacing of klimmen opnieuw rekenen.** Een clubrit heeft geen klimmen of
+  zones (gemeten: 0 bij alle Monday Rides).
+
+**Getest.** `tests/unit/club-parcours.test.ts` (Zwift veranderd, geen
+ijkpunt, aanpassing met de hand blijft, alleen ijkpunt bewaren, onbekende
+route, GPX, begonnen rit, Zwift onbereikbaar, en de rit van 30 november van
+London Calling naar Bon Voyage) en `tests/unit/club-calendar.test.ts`
+(gepubliceerde events gaan naar het bijwerken, publiceren gaat door als dat
+faalt). Lokaal tegen de echte publieke API voor event 5815454:
+Bon Voyage, 1 ronde, 31,45 km, 155 hm, "Zwift · France", en de wijziging
+tegenover wat ZWB had. `tsc`, ESLint op de gewijzigde bestanden en de
+unit-suite.
+
+**Niet lokaal te verifiëren.** De migratie (geen Docker of Supabase-config
+hier) en de uurlijkse run op productie. Na toepassen en deploy: in het
+antwoord van `/api/zwift/events/sync` moet `clubEvents.parcours` staan, en de
+rit van 7 december moet na het kiezen van de route op Zwift binnen een uur
+meeveranderen.
 
 ### Gebouwd — Overlaymaat Zwift 1920×1120 (Bart's versie)
 
@@ -37580,7 +37653,9 @@ het formulier: geen omschrijving, wereld, route, ronden, spelregels of cover.
   eerder ruis; aan te zetten als de eigenaar dat wil.
 - **Geen bijwerken van een al gepubliceerde rit** (nieuwe inschrijvers als RSVP,
   gewijzigde tijd). Dat bleef al zo bij de knop; de inschrijvers van het moment
-  van publiceren komen mee.
+  van publiceren komen mee. *(Deels achterhaald op 2026-11-30: het parcours
+  wordt nu wel bijgewerkt tot de start, zie "Clubrit volgt het parcours van
+  Zwift". Tijd en inschrijvers nog steeds niet.)*
 - **Geen eigen subgroep.** Een clubrit hoort bij geen ZRL-team, dus start en
   route komen van het event zelf, net als in het formulier zonder team.
 
@@ -44557,6 +44632,8 @@ in plaats van elk concept apart te publiceren.
   publiceren een beheeractie.)*
 - **Geen bijwerken van al gepubliceerde clubevents** (tijd, titel, nieuwe
   inschrijvers als RSVP). Het event op de kalender is na publicatie van ZWB.
+  *(Voor het parcours achterhaald op 2026-11-30, zie "Clubrit volgt het
+  parcours van Zwift".)*
 
 **Niet lokaal te verifiëren.** Welke route het serviceaccount mag lezen, hangt
 van zijn clubrol af. Na de deploy één keer op de knop drukken; de melding

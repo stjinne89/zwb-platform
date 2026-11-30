@@ -195,6 +195,8 @@ export async function publishClubEventsAction() {
         `${result.published} op de kalender gezet`,
         `${result.alreadyPublished} stonden er al`,
       ];
+      const parcours = result.parcours?.updated.length ?? 0;
+      if (parcours > 0) parts.push(`${parcours} parcours bijgewerkt`);
       if (result.ignored > 0) parts.push(`${result.ignored} genegeerd`);
       if (result.failed > 0) parts.push(`${result.failed} mislukt`);
       params.set("message", `${parts.join(", ")}.`);
