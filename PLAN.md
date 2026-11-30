@@ -13189,6 +13189,23 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Gebouwd — Teamindeling delen: alleen voornamen
+
+**2026-11-30, commit: de commit die dit blok toevoegt, op 2026-11-30 gepusht naar `main` (eigenaar: "Ja, push"). Geen migratie.**
+
+- **Waarom.** De eigenaar wil in het WhatsApp-bericht van de teamindeling alleen
+  de voornaam, omdat de captain leden daarna makkelijker uit het @-lijstje van
+  de groep tagt.
+- **Hoe** (`lib/teams/lineup-share.ts`, unittest). Per renner `shortRiderName`
+  uit de racebriefing: de naam zonder teamtag zoals "(ZWB)" of "[ZWB]", daarvan
+  het eerste woord. Is dat een letter of twee ("T ako"), dan blijft de hele
+  schone naam staan. Komt dezelfde voornaam twee keer voor in het bericht, dan
+  krijgen die renners hun hele schone naam, zodat duidelijk blijft wie wie is.
+- **Bewust niet.** Geen voornaamveld in het profiel: het eerste woord van de
+  Zwift-naam is genoeg voor het @-lijstje.
+- **Niet lokaal gecontroleerd.** Tests, lint en typecheck zijn groen. Het
+  geplakte bericht in WhatsApp is niet bekeken.
+
 ### Hersteld — Nieuwe Zwift-routes naast zwift-data
 
 > **2026-11-30 — hersteld, lokaal getest (unit, typecheck, lint), niet in de
@@ -18531,7 +18548,8 @@ toegepast (check en standaard nagekeken, vier streams op `1920x1080`).**
   week een opstelling heeft. Iedereen die de pagina mag zien, ziet de knop.
 - **Bericht** (`lib/teams/lineup-share.ts`, unittest): "Teamindeling" met datum
   en weektitel, dan per subteam met renners de teamnaam vet, de namen onder
-  elkaar in de volgorde van het scherm, en "Racepass: <url>". Teams zonder
+  elkaar in de volgorde van het scherm (sinds 2026-11-30 alleen de voornaam, zie
+  de ronde "Teamindeling delen: alleen voornamen"), en "Racepass: <url>". Teams zonder
   renners vallen weg, net als de regel van een ontbrekende racepass.
   Opmaaktekens (sterretje, liggend streepje, tilde, backtick) gaan uit namen zodat het vet niet breekt. Onderaan
   de link naar de raceweek (`/events/<id>`), niet naar de indelingspagina: die

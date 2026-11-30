@@ -15,14 +15,33 @@ describe("lineupShareText", () => {
         "Teamindeling 18 nov · ZRL 2026/27 · R2 · W3",
         "",
         "*ZWB A1*",
-        "Jan de Vries",
-        "Piet Jansen",
+        "Jan",
+        "Piet",
         "Racepass: https://www.wtrl.racing/pass/a1",
         "",
         "*ZWB B1*",
-        "Klaas Bakker",
+        "Klaas",
       ].join("\n"),
     );
+  });
+
+  it("stuurt alleen de voornaam, zonder teamtag", () => {
+    const text = lineupShareText({
+      title: "W1",
+      teams: [{ name: "ZWB A1", riders: ["Harmen Reinders (ZWB)", "[ZWB] Sanne de Boer", "T ako"], racepass: null }],
+    });
+    expect(text).toBe("Teamindeling W1\n\n*ZWB A1*\nHarmen\nSanne\nT ako");
+  });
+
+  it("houdt de hele naam als een voornaam twee keer voorkomt", () => {
+    const text = lineupShareText({
+      title: "W1",
+      teams: [
+        { name: "ZWB A1", riders: ["Jan de Vries", "Piet Jansen"], racepass: null },
+        { name: "ZWB B1", riders: ["Jan Bakker"], racepass: null },
+      ],
+    });
+    expect(text).toBe("Teamindeling W1\n\n*ZWB A1*\nJan de Vries\nPiet\n\n*ZWB B1*\nJan Bakker");
   });
 
   it("laat teams zonder renners weg en zet geen @ voor de namen", () => {
