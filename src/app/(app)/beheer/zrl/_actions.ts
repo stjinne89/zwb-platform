@@ -13,6 +13,7 @@ import {
   type ZrlRoundSpec,
 } from "@/lib/teams/zrl-season";
 import { adminAreaPermission } from "@/lib/admin-areas";
+import { syncExistingLineups } from "@/lib/teams/lineup-rsvp";
 
 export type ImportInput = Omit<ZrlRoundSpec, "teamName"> & { teamIds: string[] };
 
@@ -161,6 +162,12 @@ export async function importZrlRound(input: ImportInput) {
   if (fresh.length > 0) {
     const { error } = await supabase.from("events").insert(fresh);
     if (error) return { ok: false as const, error: error.message };
+    // Stond de captain al op de raceweek in te delen, dan krijgen die renners nu
+    // hun ja en de race in het schema.
+    await syncExistingLineups(
+      createAdminClient(),
+      fresh.map((row) => ({ parentEventId: row.parent_event_id, teamId: row.team_id })),
+    ).catch(() => 0);
   }
 
   revalidatePath("/kalender");

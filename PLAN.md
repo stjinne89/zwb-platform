@@ -7,6 +7,12 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Hersteld — ZRL A1 en A2: opstelling vóór de race komt toch in het schema
+   (2026-11-30): de commit "ZRL-import: bestaande opstelling naar het schema",
+   op 2026-11-30 gepusht naar `main` (eigenaar: "Ja, push"). Geen migratie.** Productie: WTRL-teams aan A1 en A2
+   gekoppeld, 8 losse ZRL A-blokken weg. Open: ronde 2
+   importeren voor A1 en A2 (W3 is 2026-12-01). Zie de ronde met dezelfde naam.
+
 0. **Gebouwd — Teamindeling: kolom ZRS (2026-11-30): de commit die dit blok
    toevoegt, op 2026-11-30 gepusht naar `main` (eigenaar: "Ja, push"). Geen
    migratie.** Na de naam staat de Zwift Racing
@@ -13149,6 +13155,51 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Hersteld — ZRL A1 en A2: opstelling vóór de race komt toch in het schema
+
+**2026-11-30, de commit "ZRL-import: bestaande opstelling naar het schema".
+Op 2026-11-30 gepusht naar `main` (eigenaar: "Ja, push"). Geen migratie.**
+
+- **De vraag.** De eigenaar zag de races van ZRL A niet meer, en de volgorde
+  klopte niet meer: eerst beschikbaar voor A, dan zet de captain je in de
+  opstelling, en dan staat de race van het juiste team in je schema.
+- **Wat er gebeurd was (productie, gelezen).** Op 2026-11-25 kwamen ZRL A1 en
+  A2 er opnieuw, nu bewust (WTRL-divisies A1 en A2). `teams_become_umbrella`
+  maakte ZRL A weer paraplu en verwijderde zijn 12 races van R1 en R2, net als
+  op 2026-11-10. Beschikbaarheid en opstellingen verhuisden goed naar de
+  raceweken. Voor W3 (2026-12-01) stonden al 9 renners ingedeeld bij A1/A2,
+  maar A1 en A2 hadden nog geen races: de import van ronde 2 was niet gedaan.
+  Ook hing "ZWB Cycling A" (divisie A1) nog aan de paraplu ZRL A en "ZWB
+  Cycling A2" aan niets, zodat er geen Zwift-event te koppelen viel. In de
+  schema's stonden 8 blokken van de weggegooide ZRL A-races (W3–W6, `event_id`
+  leeg) naast de reservering op de raceweek.
+- **Oorzaak in de code.** Een opstelling op de raceweek zet de "ja" en het
+  blok op de race van het subteam (`syncLineupRsvp`). Bestaat die race nog
+  niet, dan gebeurt er niets, en de import haalde dat later niet in.
+- **Wat er is.**
+  - `src/lib/teams/lineup-rsvp.ts`: `syncLineupRsvp` (verhuisd uit de
+    teamacties, ongewijzigd) en `syncExistingLineups`. De import op
+    `/beheer/zrl` roept die aan voor de races die hij net aanmaakte: wie op
+    die raceweek bij dat team staat opgesteld, krijgt een ja en de race in het
+    schema. Alleen nieuwe races, zodat een tweede import geen ja terugzet bij
+    iemand die na het opstellen zelf nee zei.
+  - `tests/unit/lineup-rsvp-import.test.ts`.
+  - **Productie (SQL, op verzoek van de eigenaar):** "ZWB Cycling A" gekoppeld
+    aan ZRL A1, "ZWB Cycling A2" aan ZRL A2. De 8 losse blokken weggehaald;
+    hun kopie in intervals.icu staat er nog. De ledensync van WTRL is voor
+    A1/A2 niet gedraaid (dat doet de plak op `/beheer/zrl/teams`).
+- **Nog te doen na de deploy.** Ronde 2 importeren op `/beheer/zrl` voor A1
+  en A2. Dan krijgen de W3-renners hun race, en de uurlijkse sync koppelt het
+  Zwift-event zodra de race er is.
+- **Wat niet terugkomt.** De races van ZRL A uit R1 en R2 W1–W2, met
+  Zwift-links en berekende teamuitslagen, zijn voor de tweede keer weg
+  (cascade). Hun opstellingen en beschikbaarheid staan nog op de raceweken.
+- **Bewust niet gebouwd.** De paraplu-trigger zo aanpassen dat races uit het
+  verleden blijven staan. Voorgesteld, de eigenaar koos nu alleen de fix; de
+  regel uit 0179/0327 blijft staan.
+- **Niet geverifieerd.** De import met de nieuwe aanroep is niet in de app
+  geprobeerd, alleen met de unit-test met een nagebootste database.
 
 ### Hersteld — Race-rit aan de race, SRC niet meer dubbel
 

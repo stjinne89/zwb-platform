@@ -6,12 +6,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUserAccess } from "@/lib/auth/permissions";
 import { DISCORD_URL_ERROR, isValidDiscordUrl } from "@/lib/discord";
 import { fetchWhatsAppGroupInfo, isChannelUrl, isValidInviteUrl } from "@/lib/whatsapp";
-import { syncEventWorkout } from "@/lib/training/events";
 import { requestReplan } from "@/lib/training/replan";
 import { syncZrlReservation } from "@/lib/training/zrl-reservation";
 import { teamHref } from "@/lib/teams/href";
 import { isTeamType } from "@/lib/teams/team-types";
 import { isTeamEmpty, loadTeamUsage } from "@/lib/teams/usage";
+import { syncLineupRsvp } from "@/lib/teams/lineup-rsvp";
 
 const ROLES = ["member", "captain", "co-captain"] as const;
 type Role = (typeof ROLES)[number];
@@ -719,8 +719,6 @@ export async function removeTeamLineup(parentTeamId: string, lineupId: string) {
   return { ok: true as const };
 }
 
-type Admin = ReturnType<typeof createAdminClient>;
-
 /**
  * Teamindeling (2026-11-16): mag deze gebruiker renners over deze subteams van
  * het hoofdteam verdelen in deze raceweken? Met teams.manage_roster of als
@@ -905,79 +903,4 @@ export async function setZrlWeekLineups(
 
   revalidateIndeling(parentTeamId, [...touched], eventIds);
   return { ok: true as const };
-}
-
-/**
- * De race van dit team bij deze opstelling. De opstelling staat op de raceweek
- * (paraplu, migr. 0179) of op de race zelf (team zonder subteams).
- */
-async function raceForLineup(admin: Admin, eventId: string, teamId: string) {
-  const { data: event } = await admin
-    .from("events")
-    .select("id, team_id, parent_event_id")
-    .eq("id", eventId)
-    .maybeSingle();
-  if (!event) return null;
-  if (event.team_id === teamId) return event.id as string;
-  const { data: race } = await admin
-    .from("events")
-    .select("id")
-    .eq("parent_event_id", (event.parent_event_id ?? event.id) as string)
-    .eq("team_id", teamId)
-    .order("start_at")
-    .limit(1)
-    .maybeSingle();
-  return (race?.id as string | undefined) ?? null;
-}
-
-/**
- * Opgesteld is een "ja" op de race van dat team, ook als de renner eerder nee
- * zei (keuze van de eigenaar, 2026-09-22). Weggehaald: de "ja" op die race
- * vervalt. (Sinds migr. 0184 is een tweede team een extra regel, geen
- * verplaatsing; oldTeamId komt dan alleen nog van het weghalen.) Net als bij een eigen ja gaat de race in of uit het
- * trainingsschema. Een renner zonder account heeft geen RSVP; die slaat dit over.
- */
-async function syncLineupRsvp(
-  admin: Admin,
-  profileId: string,
-  eventId: string,
-  newTeamId: string | null,
-  oldTeamId: string | null,
-  reason = "Opstelling voor een ZRL-race gewijzigd.",
-) {
-  try {
-    const newRace = newTeamId ? await raceForLineup(admin, eventId, newTeamId) : null;
-    const oldRace =
-      oldTeamId && oldTeamId !== newTeamId ? await raceForLineup(admin, eventId, oldTeamId) : null;
-    let changed = false;
-
-    if (newRace) {
-      await admin.from("event_rsvps").upsert(
-        {
-          event_id: newRace,
-          profile_id: profileId,
-          status: "yes",
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "event_id,profile_id" },
-      );
-      const result = await syncEventWorkout(admin, profileId, newRace, "yes");
-      changed ||= result.inserted;
-      revalidatePath(`/events/${newRace}`);
-    }
-    if (oldRace && oldRace !== newRace) {
-      await admin.from("event_rsvps").delete().eq("event_id", oldRace).eq("profile_id", profileId);
-      const result = await syncEventWorkout(admin, profileId, oldRace, "no");
-      changed ||= result.removed;
-      revalidatePath(`/events/${oldRace}`);
-    }
-
-    if (changed) {
-      await requestReplan(admin, profileId, reason);
-    }
-    revalidatePath("/kalender");
-    revalidatePath("/zwbeter-worden", "layout");
-  } catch {
-    // De opstelling zelf is opgeslagen; het schema haalt een volgende sync in.
-  }
 }
