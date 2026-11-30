@@ -726,21 +726,30 @@ function RiderRow({
   );
 }
 
+/** Het totaal over de teams; het WTRL-deel alleen als elk team een WTRL-aantal heeft. */
 function racedTotal(counts: Record<string, RacedCount>): RacedCount | null {
   const values = Object.values(counts);
   if (values.length === 0) return null;
-  return values.reduce((sum, count) => ({ races: sum.races + count.races, wtrl: sum.wtrl + count.wtrl }), { races: 0, wtrl: 0 });
+  return {
+    races: values.reduce((sum, count) => sum + count.races, 0),
+    wtrl: values.every((count) => count.wtrl != null)
+      ? values.reduce((sum, count) => sum + (count.wtrl ?? 0), 0)
+      : null,
+  };
 }
 
-/** Schuin als een deel uit de WTRL-uitslag komt, zoals een WTRL-waarde bij zFTP. */
+function racedTitle(count: RacedCount) {
+  if (count.wtrl == null) return "Eigen telling uit de Zwift-uitslag";
+  if (count.wtrl === count.races) return "WTRL";
+  return `WTRL ${count.wtrl}, daarna ${count.races - count.wtrl} uit de Zwift-uitslag`;
+}
+
+/** Recht wat WTRL zelf telt; schuin de eigen telling. */
 function RacedCell({ count, strong }: { count: RacedCount | null; strong: boolean }) {
   return (
     <td className={cn("px-[3px] py-1 text-right sm:px-2", strong && "font-medium")}>
       {count && count.races > 0 ? (
-        <span
-          className={cn(count.wtrl > 0 && "italic text-muted-foreground")}
-          title={count.wtrl === 0 ? undefined : count.wtrl === count.races ? "WTRL" : `${count.wtrl} uit WTRL`}
-        >
+        <span className={cn(count.wtrl == null && "italic text-muted-foreground")} title={racedTitle(count)}>
           {count.races}
         </span>
       ) : (

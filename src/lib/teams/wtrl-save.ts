@@ -45,20 +45,33 @@ export async function saveWtrlTeams(
   const { error: deleteError } = await admin.from("wtrl_team_riders").delete().in("trc_ref", refs);
   if (deleteError) return { ok: false, error: deleteError.message };
 
-  const riders = teams.flatMap((team) =>
-    Array.from(new Map(team.riders.map((rider) => [rider.zwiftId, rider])).values()).map((rider) => ({
-      trc_ref: team.trcRef,
-      zwift_id: rider.zwiftId,
-      name: rider.name,
-      category: rider.category,
-      status: rider.status,
-      zftp_w: rider.zftpW,
-      zftp_wkg: rider.zftpWkg,
-      zmap_wkg: rider.zmapWkg,
-    })),
+  const unique = teams.flatMap((team) =>
+    Array.from(new Map(team.riders.map((rider) => [rider.zwiftId, rider])).values()).map((rider) => ({ team, rider })),
   );
+  const riders = unique.map(({ team, rider }) => ({
+    trc_ref: team.trcRef,
+    zwift_id: rider.zwiftId,
+    name: rider.name,
+    category: rider.category,
+    status: rider.status,
+    zftp_w: rider.zftpW,
+    zftp_wkg: rider.zftpWkg,
+    zmap_wkg: rider.zmapWkg,
+  }));
+  // Optredens (0377) alleen uit de teamgegevens van het script; de plak heeft ze niet.
+  const withAppearances = unique.some(({ rider }) => rider.appearancesRound != null || rider.appearancesSeason != null)
+    ? unique.map(({ rider }, index) => ({
+        ...riders[index],
+        appearances_round: rider.appearancesRound ?? null,
+        appearances_season: rider.appearancesSeason ?? null,
+      }))
+    : null;
   if (riders.length > 0) {
-    const { error } = await admin.from("wtrl_team_riders").insert(riders);
+    let { error } = await admin.from("wtrl_team_riders").insert(withAppearances ?? riders);
+    // Zonder 0377 dan de renners zonder optredens.
+    if (error && withAppearances && /appearances_/.test(error.message)) {
+      ({ error } = await admin.from("wtrl_team_riders").insert(riders));
+    }
     if (error) return { ok: false, error: error.message };
   }
 

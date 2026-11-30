@@ -19,6 +19,10 @@ export type WtrlRider = {
   zftpW: number | null;
   zftpWkg: number | null;
   zmapWkg: number | null;
+  /** Optredens voor dit team, alleen uit de teamgegevens van het script (0377). */
+  appearancesRound?: number | null;
+  /** Optredens in de eerdere rondes van het seizoen. */
+  appearancesSeason?: number | null;
 };
 
 export type WtrlTeam = {

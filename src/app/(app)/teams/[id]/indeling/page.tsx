@@ -26,7 +26,13 @@ import {
 import { zrlCategoryFromTeamName } from "@/lib/events/zwift-route";
 import { racepassFor, type RacepassRow } from "@/lib/events/race-links";
 import { amsterdamDateKey } from "@/lib/birthdays";
-import { racedPerTeam, zrlSeasonOfTitle, type RacedCount, type RacedWtrlRace } from "@/lib/teams/zrl-raced";
+import {
+  racedPerTeam,
+  zrlSeasonOfTitle,
+  type RacedCount,
+  type RacedOfficial,
+  type RacedWtrlRace,
+} from "@/lib/teams/zrl-raced";
 import {
   ZrlRankingTable,
   type RankingAvailabilityEntry,
@@ -405,7 +411,7 @@ export default async function TeamIndelingPage({ params }: { params: Promise<{ i
       .lt("start_at", nowIso())
       .order("start_at", { ascending: false })
       .limit(200),
-    supabase.from("wtrl_teams").select("name, team_id").in("team_id", rankingTeamIds),
+    supabase.from("wtrl_teams").select("trc_ref, name, team_id, season, imported_at").in("team_id", rankingTeamIds),
     supabase.from("zrl_wtrl_results").select("season").order("season", { ascending: false }).limit(1),
   ]);
   const pastRaces = (pastRaceRows ?? []) as Array<{
@@ -421,14 +427,50 @@ export default async function TeamIndelingPage({ params }: { params: Promise<{ i
     ...new Set(seasonRaces.flatMap((race) => (race.zwift_event_id != null ? [String(race.zwift_event_id)] : []))),
   ];
   const wtrlSeason = (wtrlSeasonRows ?? [])[0] as { season: number } | undefined;
-  const [{ data: snapshotRows }, { data: wtrlResultRows }] = await Promise.all([
+  const wtrlTeams = (wtrlTeamRows ?? []) as Array<{
+    trc_ref: string;
+    name: string;
+    team_id: string;
+    season: string | null;
+    imported_at: string;
+  }>;
+  // De WTRL-teams van dit seizoen; per ZWB-team de laatst ingelezen.
+  const seasonWtrlTeam = new Map<string, (typeof wtrlTeams)[number]>();
+  for (const row of wtrlTeams) {
+    if (!season || row.season !== season) continue;
+    const current = seasonWtrlTeam.get(row.team_id);
+    if (!current || row.imported_at > current.imported_at) seasonWtrlTeam.set(row.team_id, row);
+  }
+  const seasonTrcRefs = [...seasonWtrlTeam.values()].map((row) => row.trc_ref);
+  const [{ data: snapshotRows }, { data: wtrlResultRows }, { data: appearanceRows }] = await Promise.all([
     seasonZwiftIds.length > 0
       ? admin.from("zrl_race_snapshots").select("zwift_event_id, subgroups:data->subgroups").in("zwift_event_id", seasonZwiftIds)
       : Promise.resolve({ data: [] }),
     seasonRaces.length > 0 && wtrlSeason
       ? supabase.from("zrl_wtrl_results").select("race, imported_at, teams").eq("season", wtrlSeason.season)
       : Promise.resolve({ data: [] }),
+    // Zonder 0377 een fout en dus geen rijen: dan alleen de eigen telling.
+    seasonTrcRefs.length > 0
+      ? supabase
+          .from("wtrl_team_riders")
+          .select("trc_ref, zwift_id, appearances_round, appearances_season")
+          .in("trc_ref", seasonTrcRefs)
+      : Promise.resolve({ data: [] }),
   ]);
+  const official: RacedOfficial = new Map();
+  for (const [teamId, row] of seasonWtrlTeam) {
+    const riders = new Map<string, number>();
+    for (const rider of (appearanceRows ?? []) as Array<{
+      trc_ref: string;
+      zwift_id: string;
+      appearances_round: number | null;
+      appearances_season: number | null;
+    }>) {
+      if (rider.trc_ref !== row.trc_ref || (rider.appearances_round == null && rider.appearances_season == null)) continue;
+      riders.set(String(rider.zwift_id).trim(), (rider.appearances_round ?? 0) + (rider.appearances_season ?? 0));
+    }
+    if (riders.size > 0) official.set(teamId, { importedAt: row.imported_at, riders });
+  }
   const snapshots = new Map(
     (
       (snapshotRows ?? []) as unknown as Array<{
@@ -454,9 +496,8 @@ export default async function TeamIndelingPage({ params }: { params: Promise<{ i
     wtrl: ((wtrlResultRows ?? []) as Array<{ race: number; imported_at: string; teams: RacedWtrlRace["teams"] }>).map(
       (row) => ({ race: row.race, importedAt: row.imported_at, teams: row.teams ?? [] }),
     ),
-    wtrlTeamOf: new Map(
-      ((wtrlTeamRows ?? []) as Array<{ name: string; team_id: string }>).map((row) => [row.name, row.team_id]),
-    ),
+    wtrlTeamOf: new Map(wtrlTeams.map((row) => [row.name, row.team_id])),
+    official,
   });
   const raced: Record<string, Record<string, RacedCount>> = {};
   for (const rider of riders) {

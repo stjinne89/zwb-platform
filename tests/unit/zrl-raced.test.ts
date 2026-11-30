@@ -32,8 +32,8 @@ describe("racedPerTeam", () => {
       wtrl: [],
       wtrlTeamOf: new Map(),
     });
-    expect(counts.get("1")).toEqual({ b1: { races: 2, wtrl: 0 } });
-    expect(counts.get("2")).toEqual({ b1: { races: 1, wtrl: 0 }, dev: { races: 1, wtrl: 0 } });
+    expect(counts.get("1")).toEqual({ b1: { races: 2, wtrl: null } });
+    expect(counts.get("2")).toEqual({ b1: { races: 1, wtrl: null }, dev: { races: 1, wtrl: null } });
   });
 
   it("vult een race zonder Zwift-uitslag uit WTRL, op Zwift-event of op week in de laatste ronde", () => {
@@ -60,7 +60,7 @@ describe("racedPerTeam", () => {
       wtrlTeamOf: new Map([["ZWB Cycling A", "a1"]]),
     });
     // R1 W1 hoort niet bij de ingelezen ronde; R2 W1 op week, R2 W2 op Zwift-event.
-    expect(counts.get("7")).toEqual({ a1: { races: 2, wtrl: 2 } });
+    expect(counts.get("7")).toEqual({ a1: { races: 2, wtrl: null } });
     expect(counts.has("8")).toBe(false);
   });
 
@@ -86,7 +86,30 @@ describe("racedPerTeam", () => {
         ["ZWB B2", "b2"],
       ]),
     });
-    expect(counts.get("1")).toEqual({ a: { races: 1, wtrl: 1 } });
-    expect(counts.get("2")).toEqual({ b2: { races: 1, wtrl: 1 } });
+    expect(counts.get("1")).toEqual({ a: { races: 1, wtrl: null } });
+    expect(counts.get("2")).toEqual({ b2: { races: 1, wtrl: null } });
+  });
+
+  it("neemt het WTRL-aantal voor wie op het roster staat, plus races na de import", () => {
+    const counts = racedPerTeam({
+      races: [
+        // De Race of Truth: wel in de Zwift-uitslag, niet bij WTRL.
+        race("e1", "b1", "ZRL 2026/27 · R1 · W1 · B1", "2026-09-22T18:00:00Z", "100"),
+        race("e2", "b1", "ZRL 2026/27 · R1 · W2 · B1", "2026-09-29T18:00:00Z", "101"),
+        race("e3", "b1", "ZRL 2026/27 · R2 · W3 · B1", "2026-12-01T19:00:00Z", "102"),
+      ],
+      snapshots: new Map([
+        ["100", ["1", "9"]],
+        ["101", ["1", "9"]],
+        ["102", ["1"]],
+      ]),
+      wtrl: [],
+      wtrlTeamOf: new Map(),
+      official: new Map([["b1", { importedAt: "2026-11-25T10:00:00Z", riders: new Map([["1", 1], ["5", 0]]) }]]),
+    });
+    expect(counts.get("1")).toEqual({ b1: { races: 2, wtrl: 1 } });
+    expect(counts.get("5")).toEqual({ b1: { races: 0, wtrl: 0 } });
+    // Niet (meer) op het WTRL-roster: de eigen telling.
+    expect(counts.get("9")).toEqual({ b1: { races: 2, wtrl: null } });
   });
 });

@@ -1,7 +1,12 @@
 // Hoe vaak een renner dit ZRL-seizoen voor welk subteam reed (wens eigenaar,
 // 2026-11-30), voor de stand Gereden van de teamindeling.
 //
-// Bron per teamrace:
+// Eerst wat WTRL zelf telt (0377): per renner op het WTRL-roster van het team
+// de optredens deze ronde en in de eerdere rondes, uit de teamgegevens van het
+// WTRL-script. De Race of Truth van ronde 1 telt WTRL niet. Races die na die
+// import startten, komen erbij uit de eigen telling.
+//
+// De eigen telling, voor wie niet (meer) op het WTRL-roster staat, per teamrace:
 // 1. De bevroren Zwift-uitslag (zrl_race_snapshots, 0197): wie in het
 //    Zwift-event van het team een plek kreeg. Alleen als geen ander ZWB-team in
 //    dat event reed, want Zwift zegt niet voor welk team iemand rijdt.
@@ -25,8 +30,14 @@ export type RacedWtrlRace = {
   teams: Array<{ name: string; zwiftEventId?: string | number | null; riders?: Array<{ zwiftId?: string | number | null }> }>;
 };
 
-/** Gereden races voor één team; `wtrl` daarvan kwam uit de WTRL-uitslag. */
-export type RacedCount = { races: number; wtrl: number };
+/**
+ * Gereden races voor één team. `wtrl`: het deel dat WTRL zelf telt; null als het
+ * hele getal uit de eigen telling komt.
+ */
+export type RacedCount = { races: number; wtrl: number | null };
+
+/** Per team de WTRL-optredens (0377): wanneer ingelezen, en per Zwift-ID het aantal. */
+export type RacedOfficial = Map<string, { importedAt: string; riders: Map<string, number> }>;
 
 /** Zwift-ID → team-id → telling. */
 export type RacedByRider = Map<string, Record<string, RacedCount>>;
@@ -48,22 +59,54 @@ const idOf = (value: string | number | null | undefined) => {
 };
 
 /**
- * Telt per renner per team de gereden races. `snapshots`: Zwift-event → de
- * Zwift-ID's met een plek. `wtrlTeamOf`: WTRL-teamnaam → team-id. De WTRL-uitslag
- * hoort bij de laatste ronde: een race uit een eerdere ronde, of een die na de
- * import pas startte, krijgt er niets uit. Puur.
+ * Telt per renner per team de gereden races. `official`: de WTRL-optredens per
+ * team (0377); wie daar op het roster staat, krijgt dat aantal plus de eigen
+ * telling van races na de import. `snapshots`: Zwift-event → de Zwift-ID's met
+ * een plek. `wtrlTeamOf`: WTRL-teamnaam → team-id. De WTRL-uitslag hoort bij de
+ * laatste ronde: een race uit een eerdere ronde, of een die na de import pas
+ * startte, krijgt er niets uit. Puur.
  */
 export function racedPerTeam({
   races,
   snapshots,
   wtrl,
   wtrlTeamOf,
+  official = new Map(),
 }: {
   races: RacedRace[];
   snapshots: Map<string, string[]>;
   wtrl: RacedWtrlRace[];
   wtrlTeamOf: Map<string, string>;
+  official?: RacedOfficial;
 }): RacedByRider {
+  const own = ownCounts(races, snapshots, wtrl, wtrlTeamOf);
+  const out: RacedByRider = new Map();
+  const set = (zwiftId: string, teamId: string, count: RacedCount) => {
+    const counts = out.get(zwiftId) ?? {};
+    counts[teamId] = count;
+    out.set(zwiftId, counts);
+  };
+  for (const [zwiftId, perTeam] of own.all) {
+    for (const [teamId, races] of Object.entries(perTeam)) {
+      if (!official.get(teamId)?.riders.has(zwiftId)) set(zwiftId, teamId, { races, wtrl: null });
+    }
+  }
+  for (const [teamId, team] of official) {
+    for (const [zwiftId, appearances] of team.riders) {
+      const later = own.after(zwiftId, teamId, team.importedAt);
+      set(zwiftId, teamId, { races: appearances + later, wtrl: appearances });
+    }
+  }
+  return out;
+}
+
+/** De eigen telling: per renner per team, en hoeveel daarvan na een tijdstip startten. */
+function ownCounts(
+  races: RacedRace[],
+  snapshots: Map<string, string[]>,
+  wtrl: RacedWtrlRace[],
+  wtrlTeamOf: Map<string, string>,
+) {
   const perEvent = new Map<string, number>();
   for (const race of races) {
     if (race.zwiftEventId) perEvent.set(race.zwiftEventId, (perEvent.get(race.zwiftEventId) ?? 0) + 1);
@@ -71,26 +114,27 @@ export function racedPerTeam({
   const latest = [...races].sort((a, b) => b.startAt.localeCompare(a.startAt))[0];
   const latestRound = latest ? roundOfTitle(latest.title) : null;
 
-  const out: RacedByRider = new Map();
-  const add = (zwiftId: string, teamId: string, fromWtrl: boolean) => {
-    const counts = out.get(zwiftId) ?? {};
-    const count = (counts[teamId] ??= { races: 0, wtrl: 0 });
-    count.races += 1;
-    if (fromWtrl) count.wtrl += 1;
-    out.set(zwiftId, counts);
+  const all = new Map<string, Record<string, number>>();
+  // Zwift-ID → team-id → starttijden van de gereden races.
+  const startsOf = new Map<string, Record<string, string[]>>();
+  const add = (zwiftId: string, race: RacedRace) => {
+    const counts = all.get(zwiftId) ?? {};
+    counts[race.teamId] = (counts[race.teamId] ?? 0) + 1;
+    all.set(zwiftId, counts);
+    const starts = startsOf.get(zwiftId) ?? {};
+    (starts[race.teamId] ??= []).push(race.startAt);
+    startsOf.set(zwiftId, starts);
   };
 
   for (const race of races) {
     const zwiftEventId = race.zwiftEventId;
     const snapshot = zwiftEventId && perEvent.get(zwiftEventId) === 1 ? snapshots.get(zwiftEventId) : undefined;
-    if (snapshot) {
-      for (const zwiftId of new Set(snapshot)) add(zwiftId, race.teamId, false);
-      continue;
-    }
-    const riders = wtrlRiders(race, wtrl, wtrlTeamOf, latestRound);
-    for (const zwiftId of riders) add(zwiftId, race.teamId, true);
+    const riders = snapshot ? new Set(snapshot) : wtrlRiders(race, wtrl, wtrlTeamOf, latestRound);
+    for (const zwiftId of riders) add(zwiftId, race);
   }
-  return out;
+  const after = (zwiftId: string, teamId: string, at: string) =>
+    (startsOf.get(zwiftId)?.[teamId] ?? []).filter((startAt) => Date.parse(startAt) > Date.parse(at)).length;
+  return { all, after };
 }
 
 function wtrlRiders(

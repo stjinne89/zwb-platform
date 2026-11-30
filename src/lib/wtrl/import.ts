@@ -108,7 +108,15 @@ function riderFromJson(raw: unknown): WtrlRider | null {
     zftpW: num(row.zftpw),
     zftpWkg: num(row.zftp),
     zmapWkg: num(row.zmap),
+    appearancesRound: count(row.appearancesRound),
+    appearancesSeason: count(row.appearancesSeason),
   };
+}
+
+/** Een aantal optredens: heel en niet negatief, anders onbekend. */
+function count(value: unknown): number | null {
+  const n = num(value);
+  return n != null && Number.isInteger(n) && n >= 0 && n < 1000 ? n : null;
 }
 
 /** `/api/zrl/{seizoen}/teams/{trc}` → het team zoals de plak het ook gaf. */

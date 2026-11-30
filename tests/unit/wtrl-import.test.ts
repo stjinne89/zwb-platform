@@ -68,7 +68,7 @@ describe("parseTeamDetails", () => {
       administrators: { captain: { firstName: "Anna", lastName: "Jansen", profileId: 1 } },
     },
     riders: [
-      { profileId: 111, name: "PIM DE VRIES", category: "B", memberStatus: "MEMBER", zftp: 3.51, zftpw: 253, zmap: 4.37 },
+      { profileId: 111, name: "PIM DE VRIES", category: "B", memberStatus: "MEMBER", zftp: 3.51, zftpw: 253, zmap: 4.37, appearancesRound: 2, appearancesSeason: 4 },
       { profileId: 222, name: "Lot Bakker", category: "c", memberStatus: "INVITED", zftp: null, zftpw: null, zmap: null },
       { profileId: 0, name: "Kapot" },
     ],
@@ -87,8 +87,28 @@ describe("parseTeamDetails", () => {
       captain: "Anna Jansen",
     });
     expect(details.team.riders).toEqual([
-      { zwiftId: "111", name: "Pim de Vries", category: "B", status: "member", zftpW: 253, zftpWkg: 3.51, zmapWkg: 4.37 },
-      { zwiftId: "222", name: "Lot Bakker", category: "C", status: "invited", zftpW: null, zftpWkg: null, zmapWkg: null },
+      {
+        zwiftId: "111",
+        name: "Pim de Vries",
+        category: "B",
+        status: "member",
+        zftpW: 253,
+        zftpWkg: 3.51,
+        zmapWkg: 4.37,
+        appearancesRound: 2,
+        appearancesSeason: 4,
+      },
+      {
+        zwiftId: "222",
+        name: "Lot Bakker",
+        category: "C",
+        status: "invited",
+        zftpW: null,
+        zftpWkg: null,
+        zmapWkg: null,
+        appearancesRound: null,
+        appearancesSeason: null,
+      },
     ]);
   });
 

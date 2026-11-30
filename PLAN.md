@@ -7,6 +7,13 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — Teamindeling: Gereden volgens WTRL (2026-11-30): de commit die
+   dit blok toevoegt, niet gepusht. Migratie `0377_wtrl_rider_appearances` nog
+   niet toegepast.** Gereden toont het aantal optredens dat WTRL zelf telt,
+   bewaard door het WTRL-script. Open: 0377 toepassen vóór de push, daarna
+   `npm run wtrl` draaien en de getallen van B1 naast WTRL leggen. Zie de ronde
+   met dezelfde naam.
+
 0. **Gebouwd — Teamindeling: stand Gereden, zonder Alle renners (2026-11-30):
    de commit die dit blok toevoegt, niet gepusht. Geen migratie.** Een keuze
    Waarden | Gereden toont per subteam hoe vaak een renner dit seizoen voor dat
@@ -1936,8 +1943,9 @@ en de Zwift/buitenrit-rondes (`0172_zwift_event_cache`,
 genummerd. Ze raken elkaar inhoudelijk niet, dus de volgorde maakt niet uit.
 Hernummeren is bewust niet gedaan: de ZRL-paren zijn al met de hand op
 productie toegepast, en PLAN.md verwijst op veel plekken naar de nummers. Noem
-een migratie daarom met zijn volledige bestandsnaam. De volgende vrije is `0377`
-(`0376_event_zwift_workout` is van de workout van een Zwift-groepstraining, 2026-11-27, eerst als `0375` geschreven en hernummerd omdat `0375` intussen op main stond, toegepast op 2026-11-27;
+een migratie daarom met zijn volledige bestandsnaam. De volgende vrije is `0378`
+(`0377_wtrl_rider_appearances` is van de WTRL-optredens in de stand Gereden van de teamindeling, 2026-11-30, nog niet toegepast;
+`0376_event_zwift_workout` is van de workout van een Zwift-groepstraining, 2026-11-27, eerst als `0375` geschreven en hernummerd omdat `0375` intussen op main stond, toegepast op 2026-11-27;
 `0375_materiaal_eigen` is van eigen materiaal in de materiaalrekenaar, toegepast op 2026-11-27;
 `0374_tv_devices` is van TV koppelen met een code, toegepast op 2026-11-26;
 `0373_stream_overlay_webcam` is van de webcam in de overlay, toegepast op 2026-11-26;
@@ -13162,6 +13170,59 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Gebouwd — Teamindeling: Gereden volgens WTRL (0377)
+
+**2026-11-30, commit: de commit die dit blok toevoegt, niet gepusht. Migratie
+`0377_wtrl_rider_appearances`, nog niet toegepast.** De eigenaar vroeg of het
+aantal ZRL-deelnames verder terug kon via de WTRL-site. Na het onderzoek: "Ja,
+voorstel uitwerken", en op het voorstel "Ja, bouwen".
+
+- **Onderzoek** (in de ingelogde Chrome van de eigenaar op wtrl.racing,
+  alleen lezend, een paar seconden tussen de verzoeken, 2026-11-30).
+  - De teamgegevens (`/api/zrl/{seizoen}/teams/{trc}`) geven per renner
+    `appearancesRound` (deze ronde, voor dit team) en `appearancesSeason` (de
+    eerdere rondes van het seizoen). Bij B1 in ronde 2 is `appearancesSeason`
+    precies `appearancesRound` van ronde 1.
+  - Naast de eigen telling uit de Zwift-uitslag: bij 3 van de 8 B1-renners
+    gelijk, bij 5 één minder. Die vijf reden allemaal R1 W1, de Race of Truth
+    van 22 september: die telt WTRL niet als optreden.
+  - Eerdere jaren lukken niet. WTRL heeft uitslagen terug tot seizoen 1, maar de
+    teamgegevens vragen de TRC van dat jaar (de huidige geeft voor 2025/26 een
+    404), en uitslagen en standen noemen alleen het vaste team-ID (`id1`,
+    `teamId`), geen TRC. De enige route is per ronde ongeveer 134 divisies
+    doorzoeken en dan op korte naam koppelen, zonder Zwift-ID: honderden
+    verzoeken per jaar, met de rate limit (429 na 221) en de voorwaarden van
+    WTRL ertegen.
+- **Wat.**
+  - `0377`: `appearances_round` en `appearances_season` op `wtrl_team_riders`.
+  - `parseTeamDetails` (`lib/wtrl/import.ts`) leest ze; `saveWtrlTeams` slaat ze
+    op. Zonder 0377 slaat hij de renners zonder op, zodat de import niet breekt.
+    De plak op /beheer/zrl/teams heeft ze niet en laat ze leeg.
+  - `racedPerTeam` (`lib/teams/zrl-raced.ts`): staat een renner op het
+    WTRL-roster van dit seizoen (`wtrl_teams.season`) van het team, dan het
+    WTRL-aantal plus de races uit de eigen telling die na
+    `wtrl_teams.imported_at` startten. Anders de eigen telling van de vorige
+    ronde.
+  - De tabel: het WTRL-aantal recht, de eigen telling schuin. Tooltip "WTRL",
+    "WTRL n, daarna m uit de Zwift-uitslag" of "Eigen telling uit de
+    Zwift-uitslag". Het totaal is alleen recht als elk team een WTRL-aantal
+    heeft.
+  - /hulp (Teamindeling) bijgewerkt.
+- **Bewust niet.**
+  - Eerdere seizoenen, om de redenen hierboven.
+  - Eigen WTRL-verzoeken vanaf de server: de aantallen komen mee met wat het
+    script al ophaalt.
+  - De Race of Truth uit de eigen telling halen: de eigenaar koos voor wat
+    WTRL telt, en de eigen telling geldt alleen nog voor wie niet op het roster
+    staat.
+- **Getest.** `tsc` schoon (los hiervan mist `uqr` lokaal), ESLint op de
+  gewijzigde bestanden, `zrl-raced.test.ts` (nieuw: het WTRL-aantal plus races
+  na de import, en de terugval), `wtrl-import.test.ts` (de optredens),
+  `wtrl-roster`, `wtrl-membership` en `zrl-ranking` groen.
+- **Niet geverifieerd.** De migratie (geen Docker of Supabase-config hier), de
+  import met de nieuwe kolommen, en de pagina in de browser. Tot de eerste
+  `npm run wtrl` na 0377 zijn de kolommen leeg en geldt de eigen telling.
+
 ### Gebouwd — Teamindeling: stand Gereden, zonder Alle renners
 
 **2026-11-30, commit: de commit die dit blok toevoegt, niet gepusht. Geen
@@ -13188,7 +13249,9 @@ weghalen?"
     laatste seizoen): de renners met een Zwift-ID onder de WTRL-naam van het
     team (`wtrl_teams.name`). Op Zwift-event als beide dat hebben, anders op
     weeknummer, maar alleen in de laatste ronde en alleen voor races die vóór
-    de import startten. Zo'n telling staat schuin, met "WTRL" in de tooltip.
+    de import startten. Zo'n telling stond eerst schuin, met "WTRL" in de
+    tooltip. **Niet meer waar** sinds de ronde "Teamindeling: Gereden volgens
+    WTRL (0377)": nu staat het WTRL-aantal recht en de eigen telling schuin.
   - "Alle renners" uit de keuze van de raceweek: de pagina opent op de
     eerstvolgende race. Alleen zonder komende races blijft de ranglijst op de
     sortering staan, anders zou de pagina leeg zijn.
