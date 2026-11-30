@@ -7,13 +7,14 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
-0. **Gebouwd — Overlaymaat Zwift 1920×1120, Bart's versie (2026-11-30): de
-   commit die dit blok toevoegt, lokaal, nog niet gepusht. Migratie
-   `0378_stream_overlay_1920x1120` nog niet op productie toegepast.** Een maat
+0. **Gebouwd — Overlaymaat Zwift 1920×1120, Bart's versie (2026-11-30): commit
+   `abb959d4`, op 2026-11-30 gepusht naar `main` (eigenaar: "Apply and push").
+   Migratie `0378_stream_overlay_1920x1120` vóór de push op productie
+   toegepast.** Daarna strip ultrawide: de lijn rechts buiten het webcamgat
+   (`b8728934`, zelfde push, geen migratie). Een maat
    voor Zwift in een gemaximaliseerd venster op een 1920×1200-scherm: canvas
    2400×1350, Zwift op 480, 230, de balk boven lager, zonder webcamgat. Open:
-   0378 toepassen vóór de push (anders weigert de database de maat), en in OBS
-   met een echt beeld van 1920×1120. Zie de ronde met dezelfde naam.
+   in OBS met een echt beeld van 1920×1120. Zie de ronde met dezelfde naam.
 
 0. **Hersteld — Nieuwe Zwift-routes naast zwift-data (2026-11-30): de commit
    die dit blok toevoegt, op 2026-11-30 gepusht naar `main` (eigenaar: "Ja,
@@ -1971,7 +1972,7 @@ genummerd. Ze raken elkaar inhoudelijk niet, dus de volgorde maakt niet uit.
 Hernummeren is bewust niet gedaan: de ZRL-paren zijn al met de hand op
 productie toegepast, en PLAN.md verwijst op veel plekken naar de nummers. Noem
 een migratie daarom met zijn volledige bestandsnaam. De volgende vrije is `0379`
-(`0378_stream_overlay_1920x1120` is van de overlaymaat Zwift 1920×1120 (Bart's versie), 2026-11-30, nog niet toegepast;
+(`0378_stream_overlay_1920x1120` is van de overlaymaat Zwift 1920×1120 (Bart's versie), 2026-11-30, toegepast op 2026-11-30;
 `0377_wtrl_rider_appearances` is van de WTRL-optredens in de stand Gereden van de teamindeling, 2026-11-30, toegepast op 2026-11-30;
 `0376_event_zwift_workout` is van de workout van een Zwift-groepstraining, 2026-11-27, eerst als `0375` geschreven en hernummerd omdat `0375` intussen op main stond, toegepast op 2026-11-27;
 `0375_materiaal_eigen` is van eigen materiaal in de materiaalrekenaar, toegepast op 2026-11-27;
@@ -13201,9 +13202,11 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ### Gebouwd — Overlaymaat Zwift 1920×1120 (Bart's versie)
 
 > **2026-11-30 — gebouwd, lokaal getest (unit, typecheck, preview in alle vier
-> stijlen), niet in OBS.** Commit: de commit die dit blok toevoegt, lokaal.
-> Migratie `0378_stream_overlay_1920x1120` (de check op
-> `event_streams.overlay_size` krijgt de nieuwe maat), nog niet toegepast.
+> stijlen), niet in OBS.** Commit `abb959d4`, op 2026-11-30 gepusht naar
+> `main` (eigenaar: "Apply and push"). Migratie
+> `0378_stream_overlay_1920x1120` (de check op `event_streams.overlay_size`
+> krijgt de nieuwe maat) vóór de push op productie toegepast; de check is
+> daarna uitgelezen en bevat `2400x1350-1120`.
 >
 > **Aanleiding.** Eigenaar: "Kun je ook overlay formats maken voor: 1920×1120
 > pixels", en daarna "Ja maar deze mag zonder webcam (noem het maar Bart's
@@ -13239,8 +13242,7 @@ link naar `/live/[eventId]`, zie de update hierboven).
 > zeefdruk is een paar pixels hoger dan zijn vak (de onderkast); dat is bij de
 > gewone maat hetzelfde, dus niet nieuw.
 >
-> **Niet lokaal te controleren.** Migratie 0378 (geen Docker of Supabase-config
-> hier). In OBS met een echt Zwift-beeld van 1920×1120: of het venster echt
+> **Niet lokaal te controleren.** In OBS met een echt Zwift-beeld van 1920×1120: of het venster echt
 > precies zo groot is, hangt af van de taakbalk en de schaal van Windows.
 
 ### Gebouwd — Teamindeling delen: alleen voornamen
@@ -14073,7 +14075,8 @@ er als boolean, not null, standaard false).**
     geschilderd in het gat; de routenaam op één regel. Zonder stand eindigt
     de kolom ruim boven het gat (minstens 159). Niet met een echte stand of
     in OBS.
-  - **Nagemeten (2026-11-30), commit: de commit die dit blok toevoegt, lokaal.**
+  - **Nagemeten (2026-11-30), commit `b8728934`, op 2026-11-30 gepusht naar
+    `main` (eigenaar: "Apply and push"), geen migratie.**
     Eigenaar: "Kun je ... alle webcamoverlays controleren op grootte van het
     webcamdeel? Daar leek verschil in te zitten". Gemeten op 16× vergroot in
     de preview. Het OBS-venster is in elke stijl gelijk, maar de lijn langs
