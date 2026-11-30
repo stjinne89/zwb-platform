@@ -1,5 +1,5 @@
 // ZRL-teamindeling als ranglijst: alle renners van een hoofdteam (ZRL B) op één
-// lijst, gesorteerd op zFTP, zMAP of het beste W/kg over 1, 5 of 20 minuten, met
+// lijst, gesorteerd op ZRS, zFTP, zMAP of het beste W/kg over 1, 5 of 20 minuten, met
 // na elke 5 renners een grens. Elk blok is een subteam; Bdev is het laatste blok
 // (afspraak eigenaar 2026-11-15).
 //
@@ -33,7 +33,7 @@ export const ZFTP_FROM_20M = 0.94;
 export const ZFTP_ESTIMATE_MARGIN = 0.14;
 export const ZMAP_ESTIMATE_MARGIN = 0.22;
 
-export type RankingSortKey = "zftp" | "zmap" | "m1" | "m5" | "m20" | "racefit";
+export type RankingSortKey = "zrs" | "zftp" | "zmap" | "m1" | "m5" | "m20" | "racefit";
 
 /** Racefit per renner op één parcours (`zrl-racefit.ts`). */
 export type RacefitByRider = Record<string, number | null>;
@@ -55,6 +55,8 @@ export type RankingRider = {
   powerSource?: Partial<Record<PowerKey, PowerSource>>;
   /** zFTP en zMAP uit de laatste WTRL-plak. */
   wtrl: { zftpWkg: number | null; zmapWkg: number | null } | null;
+  /** Zwift Racing Score uit `zwift_rider_metrics`; leeg zonder Zwift-ID of score. */
+  zrs?: number | null;
 };
 
 export type PowerKey = "s15" | "m1" | "m5" | "m20";
@@ -214,6 +216,8 @@ export function rankRider(rider: RankingRider, category: Category | null, women:
 
 export function sortValue(rider: RankedRider, key: RankingSortKey, racefit?: RacefitByRider | null): number | null {
   switch (key) {
+    case "zrs":
+      return rider.zrs ?? null;
     case "zftp":
       return rider.zftp?.value ?? null;
     case "zmap":

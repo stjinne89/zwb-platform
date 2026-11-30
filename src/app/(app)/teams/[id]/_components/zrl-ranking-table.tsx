@@ -55,6 +55,7 @@ const NEXT: Record<"none" | NonNullable<RankingAvailability>, RankingAvailabilit
 };
 
 const COLUMNS: Array<{ key: RankingSortKey; label: string }> = [
+  { key: "zrs", label: "ZRS" },
   { key: "zftp", label: "zFTP" },
   { key: "zmap", label: "zMAP" },
   { key: "m1", label: "1m" },
@@ -636,6 +637,7 @@ function RiderRow({
         </MemberLink>
         {!rider.profileId && <span className="ml-1 hidden text-muted-foreground sm:inline">· geen account</span>}
       </td>
+      <td className="px-[3px] py-1 text-right sm:px-2">{rider.zrs != null ? Math.round(rider.zrs) : "-"}</td>
       <ZCell value={rider.zftp} status={rider.category} />
       <ZCell value={rider.zmap} status={rider.category} />
       {(["m1", "m5", "m20"] as const).map((key) => (

@@ -33,7 +33,7 @@ import {
 } from "../_components/zrl-ranking-table";
 
 // Teamindeling van een ZRL-hoofdteam (eigen pagina sinds 2026-11-16): de
-// ranglijst op geschatte zFTP en zMAP, en per raceweek de echte opstelling
+// ranglijst op ZRS en geschatte zFTP en zMAP, en per raceweek de echte opstelling
 // (team_event_lineups) die de captain hier met de hand verdeelt.
 //
 // Een team zonder subteams (ZRL A en C, 2026-11-23) is één blok. Zijn opstelling
@@ -253,14 +253,16 @@ export default async function TeamIndelingPage({ params }: { params: Promise<{ i
   const zwiftIds = [...new Set(zwiftIdOf.values())].filter((value) => /^\d+$/.test(value));
   const { data: metricRows } =
     zwiftIds.length > 0
-      ? await admin.from("zwift_rider_metrics").select("zwift_id, power_wkg").in("zwift_id", zwiftIds.map(Number))
+      ? await admin.from("zwift_rider_metrics").select("zwift_id, power_wkg, racing_score").in("zwift_id", zwiftIds.map(Number))
       : { data: [] };
-  const powerOf = new Map(
-    ((metricRows ?? []) as Array<{ zwift_id: number | string; power_wkg: PowerWkg | null }>).map((row) => [
-      String(row.zwift_id),
-      row.power_wkg,
-    ]),
-  );
+  const metrics = (metricRows ?? []) as Array<{
+    zwift_id: number | string;
+    power_wkg: PowerWkg | null;
+    racing_score: number | string | null;
+  }>;
+  const powerOf = new Map(metrics.map((row) => [String(row.zwift_id), row.power_wkg]));
+  // De ZRS uit Zwift, dezelfde cache als de racebriefing (0260).
+  const zrsOf = new Map(metrics.map((row) => [String(row.zwift_id), numberOrNull(row.racing_score)]));
 
   const category = categoryFromTeamName(team.name);
   const women = isWomenTeamName(team.name);
@@ -278,6 +280,7 @@ export default async function TeamIndelingPage({ params }: { params: Promise<{ i
         power: best?.power ?? null,
         powerSource: best?.source,
         wtrl: wtrl ? { zftpWkg: wtrl.zftpWkg, zmapWkg: wtrl.zmapWkg } : null,
+        zrs: zwiftId ? (zrsOf.get(zwiftId) ?? null) : null,
       },
       category,
       women,

@@ -1,11 +1,18 @@
 # ZWB Platform — Plan & Status
 
-## Actieve volgorde (bijgewerkt 2026-11-27)
+## Actieve volgorde (bijgewerkt 2026-11-30)
 
 Alleen wat nu openstaat, in volgorde. De rondes hieronder en "Bekende open
 dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
+
+0. **Gebouwd — Teamindeling: kolom ZRS (2026-11-30): de commit die dit blok
+   toevoegt, op 2026-11-30 gepusht naar `main` (eigenaar: "Ja, push"). Geen
+   migratie.** Na de naam staat de Zwift Racing
+   Score, sorteerbaar zoals zFTP en zMAP. Open: ingelogd op de teamindeling
+   bekijken, ook op de telefoon met Racefit erbij. Zie de ronde met dezelfde
+   naam.
 
 0. **Gebouwd — Groepstraining: workout uit het Zwift-event (2026-11-27): commit
    `3ec8f6f5`, op 2026-11-27 gepusht naar `main` (eigenaar: "Toepassen en
@@ -13142,6 +13149,39 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Gebouwd — Teamindeling: kolom ZRS
+
+**2026-11-30, commit: de commit die dit blok toevoegt, op 2026-11-30 gepusht
+naar `main` (eigenaar: "Ja, push"). Geen migratie.** De eigenaar vroeg: "Kun je bij de teamindeling een kolom zrs
+toevoegen?" Op het voorstel (ZRS na de naam, sorteerbaar, ook op de telefoon)
+kwam: "Ja, bouwen".
+
+- **Waarom.** De ZRS bepaalt de Zwift-categorie en is voor een captain een
+  snelle tweede maat naast de geschatte zFTP en zMAP.
+- **Wat.**
+  - `RankingRider.zrs` en sorteersleutel `zrs` in `lib/teams/zrl-ranking.ts`;
+    zonder score onderaan, zoals bij de andere kolommen.
+  - De teamindeling leest `racing_score` uit `zwift_rider_metrics` (0260), in
+    dezelfde query als het vermogen. Geen extra ophaalactie: de tabel wordt al
+    gevuld voor de racebriefing.
+  - Kolom ZRS direct na Renner, heel getal, `-` zonder score. Blijft ook op de
+    telefoon staan; daar vallen bij Racefit al 1, 5 en 20 minuten weg.
+  - "Neem sortering over" en de blokken van vijf volgen de ZRS als die
+    sortering gekozen is.
+  - /hulp (Teamindeling) noemt de kolom.
+- **Dekking** (SQL op productie, alleen lezend, 2026-11-30): 52 van de 63
+  ZRL-renners met een Zwift-ID hebben een ZRS, 48 daarvan in de laatste
+  7 dagen ververst; de oudste is van 2026-11-01.
+- **Bewust niet.**
+  - Geen tooltip met de ophaaldatum: de briefing toont die ook niet.
+  - Geen kleur bij een ZRS boven de categoriegrens: ZRL deelt in op zFTP en
+    zMAP, niet op ZRS.
+- **Getest.** `tsc` schoon, ESLint op de gewijzigde bestanden,
+  `zrl-ranking.test.ts` (nieuw: sorteren op ZRS), `zrl-racefit.test.ts` en
+  `club-ladder-profile-zmap.test.ts` groen.
+- **Niet geverifieerd.** De pagina in de browser (geen `.env.local` in deze
+  werkmap), ook de breedte op 375px met Racefit en Dev erbij.
 
 ### Gebouwd — Groepstraining: workout uit het Zwift-event
 

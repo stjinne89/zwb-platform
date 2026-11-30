@@ -101,6 +101,15 @@ describe("teams en blokken", () => {
     expect(sortRanking(riders, "m1").map((r) => r.key)).toEqual(["hoog", "laag", "leeg"]);
   });
 
+  it("sorteert op ZRS, los van het vermogen", () => {
+    const riders = [
+      rankRider({ ...rider("sterk", { m1: 7, m5: 4.8, m20: 4.1 }), zrs: 480 }, "B", false),
+      rankRider(rider("geen", { m1: 8, m5: 5, m20: 4.3 }), "B", false),
+      rankRider({ ...rider("racer", { m1: 5, m5: 3.5, m20: 3 }), zrs: 612 }, "B", false),
+    ];
+    expect(sortRanking(riders, "zrs").map((r) => r.key)).toEqual(["racer", "sterk", "geen"]);
+  });
+
   it("knipt per 5, reserves erachter, en kleurt het Dev-blok rood bij een te sterke renner", () => {
     const teams = orderRankingTeams([
       { id: "b1", name: "B1" },
