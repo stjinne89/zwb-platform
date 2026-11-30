@@ -93,19 +93,21 @@ export default async function StreamOverlayPage({ params, searchParams }: PagePr
   const size = overlaySize(query.size ?? stream.overlay_size);
   const scale = preview ? 1 : overlayScale(size);
   // Ultrawide (0359): het gat over de volle breedte, de stand in de balk onder.
-  const wide = overlayLayout(size) === "wide";
-  const hole = wide ? overlayHole(size) : null;
+  const layout = overlayLayout(size);
+  const wide = layout === "wide";
+  // Ultrawide en het lagere kader (0378) zetten het gat zelf.
+  const hole = layout !== "frame" ? overlayHole(size) : null;
   // De webcam (0373): het gat linksonder, de stand korter zodat hij erboven past.
   const webcam = query.cam !== undefined ? query.cam !== "0" : stream.overlay_webcam === true;
   const cam = webcam ? overlayCam(size) : null;
   // Bij het kader 10 rijen boven het 3:2-gat (keuze eigenaar 2026-11-26).
-  const maxRows = wide ? (webcam ? 8 : 10) : webcam ? 10 : 15;
+  const maxRows = wide ? (cam ? 8 : 10) : cam ? 10 : 15;
   const rows = Math.min(wantedTeams(query.teams), maxRows);
   // De eigen kopman van het lid (0347), alleen bij strip.
   const kopman = look === "strip" ? await loadKopman(admin, stream.profile_id) : null;
   const title = overlayTitle(event.title);
   const status = overlayStatus({ type: event.type, startAt: event.start_at, endAt: event.end_at, distanceKm, now: new Date() });
-  const plain = <StreamOverlay title={title} status={status} info={info} theme={theme} look={look} route={route} stand={null} kopman={kopman} scale={scale} hole={hole} cam={cam} refreshSeconds={refreshSeconds} />;
+  const plain = <StreamOverlay title={title} status={status} info={info} theme={theme} look={look} route={route} stand={null} kopman={kopman} scale={scale} layout={layout} hole={hole} cam={cam} refreshSeconds={refreshSeconds} />;
 
   const hasStand = (event.type === "zrl" || event.type === "ladder") && Boolean(event.team_id && event.zwift_event_id);
   if (!hasStand) return plain;
@@ -128,6 +130,7 @@ export default async function StreamOverlayPage({ params, searchParams }: PagePr
         stand={{ kind: "ladder", rows: ladderOverlayRows(view, rows) }}
         kopman={kopman}
         scale={scale}
+        layout={layout}
         hole={hole}
         cam={cam}
         refreshSeconds={refreshSeconds}
@@ -149,6 +152,7 @@ export default async function StreamOverlayPage({ params, searchParams }: PagePr
       stand={stream.overlay_stand !== false ? { view, teams: rows } : null}
       kopman={kopman}
       scale={scale}
+      layout={layout}
       hole={hole}
       cam={cam}
       refreshSeconds={refreshSeconds}

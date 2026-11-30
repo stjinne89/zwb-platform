@@ -11,15 +11,16 @@ import {
   zwiftWindowFor,
 } from "@/lib/youtube-live/overlay-size";
 
-// De maat van de OBS-overlay per stream (0348, 0350, 0359, 0373): het canvas volgt de
+// De maat van de OBS-overlay per stream (0348, 0350, 0359, 0373, 0378): het canvas volgt de
 // grootte van het Zwift-beeld.
 
 describe("overlaySize", () => {
-  it("kent vijf kadermaten en twee ultrawide, allemaal 16:9, en valt anders terug op 1920x1080", () => {
+  it("kent vijf kadermaten, een lager kader en twee ultrawide, allemaal 16:9, en valt anders terug op 1920x1080", () => {
     expect(OVERLAY_SIZES.map((s) => s.key)).toEqual([
       "1600x900",
       "1920x1080",
       "2400x1350",
+      "2400x1350-1120",
       "3200x1800",
       "4800x2700",
       "2560x1440",
@@ -77,14 +78,14 @@ describe("overlaySize", () => {
     expect(webcamWindowFor("2400x1350")).toEqual({ x: 0, y: 1030, width: 480, height: 320 });
     expect(webcamWindowFor("1600x900")).toEqual({ x: 0, y: 687, width: 320, height: 213 });
     for (const s of OVERLAY_SIZES.filter((o) => o.layout === "frame")) {
-      const cam = webcamWindowFor(s.key);
+      const cam = webcamWindowFor(s.key)!;
       const zwift = zwiftWindowFor(s.key);
       expect(cam.width).toBe(zwift.x);
       expect(cam.y + cam.height).toBe(s.height);
       // Op een halve pixel na 3:2.
       expect(Math.abs((cam.width * 2) / 3 - cam.height)).toBeLessThanOrEqual(0.5);
-      expect(overlayCam(s.key).width).toBe(384);
-      expect(overlayCam(s.key).height).toBeCloseTo(256, 0);
+      expect(overlayCam(s.key)!.width).toBe(384);
+      expect(overlayCam(s.key)!.height).toBeCloseTo(256, 0);
     }
   });
 
@@ -92,12 +93,26 @@ describe("overlaySize", () => {
     expect(webcamWindowFor("3440x1935")).toEqual({ x: 0, y: 1710, width: 400, height: 225 });
     expect(webcamWindowFor("2560x1440")).toEqual({ x: 0, y: 1280, width: 284, height: 160 });
     for (const s of OVERLAY_SIZES.filter((o) => o.layout === "wide")) {
-      const cam = webcamWindowFor(s.key);
+      const cam = webcamWindowFor(s.key)!;
       const zwift = zwiftWindowFor(s.key);
       expect(cam.y).toBe(zwift.y + zwift.height);
       expect(cam.y + cam.height).toBe(s.height);
       // Op een halve pixel na 16:9.
       expect(Math.abs((cam.width * 9) / 16 - cam.height)).toBeLessThan(0.5);
     }
+  });
+
+  it("zet Zwift 1920×1120 (Bart's versie) op 480, 230 in canvas 2400×1350, met een lagere balk en zonder webcam", () => {
+    expect(overlayLayout("2400x1350-1120")).toBe("tall");
+    expect(canvasFor("2400x1350-1120")).toEqual({ width: 2400, height: 1350 });
+    expect(zwiftWindowFor("2400x1350-1120")).toEqual({ x: 480, y: 230, width: 1920, height: 1120 });
+    expect(overlayScale("2400x1350-1120")).toBe(1.25);
+    // In de maat van het ontwerp: dezelfde kolom van 384, de balk boven 184.
+    expect(overlayHole("2400x1350-1120")).toEqual({ top: 184, height: 896 });
+    expect(webcamWindowFor("2400x1350-1120")).toBeNull();
+    expect(overlayCam("2400x1350-1120")).toBeNull();
+    // De gewone maat met hetzelfde canvas blijft het kader.
+    expect(overlayLayout("2400x1350")).toBe("frame");
+    expect(overlaySize("2400x1350-1120")).toBe("2400x1350-1120");
   });
 });

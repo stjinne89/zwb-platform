@@ -7,6 +7,14 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — Overlaymaat Zwift 1920×1120, Bart's versie (2026-11-30): de
+   commit die dit blok toevoegt, lokaal, nog niet gepusht. Migratie
+   `0378_stream_overlay_1920x1120` nog niet op productie toegepast.** Een maat
+   voor Zwift in een gemaximaliseerd venster op een 1920×1200-scherm: canvas
+   2400×1350, Zwift op 480, 230, de balk boven lager, zonder webcamgat. Open:
+   0378 toepassen vóór de push (anders weigert de database de maat), en in OBS
+   met een echt beeld van 1920×1120. Zie de ronde met dezelfde naam.
+
 0. **Hersteld — Nieuwe Zwift-routes naast zwift-data (2026-11-30): de commit
    die dit blok toevoegt, op 2026-11-30 gepusht naar `main` (eigenaar: "Ja,
    push"). Geen migratie.** Een ladderrace op
@@ -1962,8 +1970,9 @@ en de Zwift/buitenrit-rondes (`0172_zwift_event_cache`,
 genummerd. Ze raken elkaar inhoudelijk niet, dus de volgorde maakt niet uit.
 Hernummeren is bewust niet gedaan: de ZRL-paren zijn al met de hand op
 productie toegepast, en PLAN.md verwijst op veel plekken naar de nummers. Noem
-een migratie daarom met zijn volledige bestandsnaam. De volgende vrije is `0378`
-(`0377_wtrl_rider_appearances` is van de WTRL-optredens in de stand Gereden van de teamindeling, 2026-11-30, toegepast op 2026-11-30;
+een migratie daarom met zijn volledige bestandsnaam. De volgende vrije is `0379`
+(`0378_stream_overlay_1920x1120` is van de overlaymaat Zwift 1920×1120 (Bart's versie), 2026-11-30, nog niet toegepast;
+`0377_wtrl_rider_appearances` is van de WTRL-optredens in de stand Gereden van de teamindeling, 2026-11-30, toegepast op 2026-11-30;
 `0376_event_zwift_workout` is van de workout van een Zwift-groepstraining, 2026-11-27, eerst als `0375` geschreven en hernummerd omdat `0375` intussen op main stond, toegepast op 2026-11-27;
 `0375_materiaal_eigen` is van eigen materiaal in de materiaalrekenaar, toegepast op 2026-11-27;
 `0374_tv_devices` is van TV koppelen met een code, toegepast op 2026-11-26;
@@ -13188,6 +13197,51 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Gebouwd — Overlaymaat Zwift 1920×1120 (Bart's versie)
+
+> **2026-11-30 — gebouwd, lokaal getest (unit, typecheck, preview in alle vier
+> stijlen), niet in OBS.** Commit: de commit die dit blok toevoegt, lokaal.
+> Migratie `0378_stream_overlay_1920x1120` (de check op
+> `event_streams.overlay_size` krijgt de nieuwe maat), nog niet toegepast.
+>
+> **Aanleiding.** Eigenaar: "Kun je ook overlay formats maken voor: 1920×1120
+> pixels", en daarna "Ja maar deze mag zonder webcam (noem het maar Bart's
+> versie)". Zwift in een gemaximaliseerd venster op een 1920×1200-scherm geeft
+> ongeveer 1920×1120: 40 pixels hoger dan 16:9. In het kader van 2400×1350
+> (Zwift 1920×1080 op 480, 270) valt dan onder of boven een strook weg.
+>
+> **Wat er veranderd is.**
+> - `overlay-size.ts`: een derde indeling `tall` naast kader en ultrawide.
+>   Canvas 2400×1350 (16:9 voor YouTube), Zwift 1920×1120 op 480, 230. De
+>   sleutel is `2400x1350-1120`, want het canvas `2400x1350` hoort al bij de
+>   gewone maat; `overlay_size` blijft dus geen canvas maar een maatsleutel.
+>   `cam` is `null` bij deze maat: `webcamWindowFor` en `overlayCam` geven dan
+>   `null`.
+> - De overlay krijgt `data-layout="tall"`; het Zwift-gat begint op 184 in
+>   ontwerpmaat (in plaats van 216) en is 896 hoog. In alle vier stijlen is de
+>   balk boven lager (titel en sponsors 140 hoog, strip 142) en staat de lijn
+>   om het gat en de kolom op de nieuwe bovenkant. De kolom zelf blijft gelijk.
+> - Met de webcamschakelaar aan komt er bij deze maat geen gat; de stand houdt
+>   15 rijen.
+> - `/hulp`: de maat in de lijst ("(Bart's versie)") en één zin wanneer je hem
+>   kiest; de webcamlijst slaat maten zonder gat over.
+>
+> **Bewust niet.** Een webcamgat bij deze maat (keuze eigenaar). Het canvas
+> hoger maken (2400×1390): dan is het geen 16:9 meer en zet YouTube er zwarte
+> randen omheen. Zwift laten schalen of bijsnijden in OBS: dan klopt "op 100%,
+> alleen positie zetten" niet meer.
+>
+> **Getest.** `stream-overlay-size.test.ts` (7 tests, waaronder de nieuwe maat:
+> canvas, Zwift-venster, schaal 1,25, gat 184/896, geen webcam), typecheck. In
+> de preview per stijl: niets valt in het Zwift-gat, de balken eindigen boven
+> 170 (ontwerpmaat), geen webcamgat ook met `cam=1`. De titel van tegels en
+> zeefdruk is een paar pixels hoger dan zijn vak (de onderkast); dat is bij de
+> gewone maat hetzelfde, dus niet nieuw.
+>
+> **Niet lokaal te controleren.** Migratie 0378 (geen Docker of Supabase-config
+> hier). In OBS met een echt Zwift-beeld van 1920×1120: of het venster echt
+> precies zo groot is, hangt af van de taakbalk en de schaal van Windows.
 
 ### Gebouwd — Teamindeling delen: alleen voornamen
 

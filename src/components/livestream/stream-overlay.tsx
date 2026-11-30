@@ -6,6 +6,7 @@ import { DEFAULT_FONT } from "@/lib/club-theme";
 import { clubLogoUrl } from "@/lib/club-icons";
 import { overlayColors, overlayColorVars, tenueBands, type OverlayMode } from "@/lib/youtube-live/overlay-theme";
 import { printInks, styleHasModes, tenueInks, type OverlayStyle } from "@/lib/youtube-live/overlay-styles";
+import type { OverlayLayout } from "@/lib/youtube-live/overlay-size";
 import type { StreamRoute } from "@/lib/youtube-live/route-facts";
 import { kopmanColors, kopmanFace, type KopmanLook } from "@/lib/youtube-live/kopman";
 import { overlayRows, overlayValue } from "@/lib/zrl-live/overlay";
@@ -34,6 +35,8 @@ import "./stream-overlay-strip.css";
 // zeefdruk. Sinds 0348 op de resolutie van het OBS-canvas van het lid. Sinds
 // 0359 ook ultrawide: Zwift over de volle breedte, met een balk boven (titel en
 // sponsors) en een balk onder (route en stand) in plaats van de kolom links.
+// Sinds 0378 ook het lagere kader voor Zwift 1920×1120: de balk boven 184 hoog
+// in de maat van het ontwerp, Zwift eronder 896 hoog.
 // Sinds 0373 met een webcamgat: linksonder in de kolom, of links in de balk
 // onder bij ultrawide. Het gat is doorzichtig, met de lijn van de stijl erom.
 
@@ -63,6 +66,7 @@ export async function StreamOverlay({
   stand,
   kopman = null,
   scale = 1,
+  layout = "frame",
   hole = null,
   cam = null,
   refreshSeconds,
@@ -83,6 +87,9 @@ export async function StreamOverlay({
   /** De resolutie van de stream als deel van 1920 (0348): het hele kader schaalt mee. */
   scale?: number;
   /** Ultrawide (0359): het gat over de volle breedte, in de maat van het ontwerp. */
+  /** Kader, ultrawide (0359) of het lagere kader (0378). */
+  layout?: OverlayLayout;
+  /** Het gat voor Zwift als het afwijkt van het kader, in de maat van het ontwerp. */
   hole?: { top: number; height: number } | null;
   /** De webcam (0373): het gat linksonder, in de maat van het ontwerp. */
   cam?: { width: number; height: number } | null;
@@ -110,7 +117,7 @@ export async function StreamOverlay({
     ...(hole ? { "--ov-top": `${hole.top}px`, "--ov-hole-h": `${hole.height}px` } : {}),
     ...(cam ? { "--ov-cam-w": `${cam.width}px`, "--ov-cam-h": `${cam.height}px` } : {}),
   } as CSSProperties;
-  const layout = hole ? "wide" : undefined;
+  const layoutAttr = layout === "frame" ? undefined : layout;
   const rotator = sponsors.map(({ name, logoUrl, overlayFixed }) => ({ name, logoUrl, overlayFixed }));
 
   if (look !== "tegels") {
@@ -122,13 +129,13 @@ export async function StreamOverlay({
       title,
       sponsors: rotator,
       route,
-      wide: Boolean(hole),
+      wide: layout === "wide",
       stand: stand ? <StandRows stand={stand} /> : null,
       kopman: look === "strip" && kopman ? { face: kopmanFace(kopman), colors: kopmanColors(tenueInks(settings.palette), kopman) } : null,
     };
     const fonts = `${tegelsFontVariables} ${overlayStencil.variable} ${overlayText.variable} ${overlayHand.variable}`;
     return (
-      <main className={`stream-overlay ${fonts}`} style={style} lang="nl" data-style={look} data-theme={mode} data-layout={layout} data-cam={cam ? "" : undefined}>
+      <main className={`stream-overlay ${fonts}`} style={style} lang="nl" data-style={look} data-theme={mode} data-layout={layoutAttr} data-cam={cam ? "" : undefined}>
         {refreshSeconds !== null && <AutoRefresh seconds={refreshSeconds} />}
         <div className="stream-overlay-frame stream-overlay-frame-top" aria-hidden />
         <div className="stream-overlay-frame stream-overlay-frame-side" aria-hidden />
@@ -141,7 +148,7 @@ export async function StreamOverlay({
   }
 
   return (
-    <main className={`stream-overlay ${tegelsFontVariables}`} style={style} lang="nl" data-style="tegels" data-theme={theme} data-layout={layout} data-cam={cam ? "" : undefined}>
+    <main className={`stream-overlay ${tegelsFontVariables}`} style={style} lang="nl" data-style="tegels" data-theme={theme} data-layout={layoutAttr} data-cam={cam ? "" : undefined}>
       {refreshSeconds !== null && <AutoRefresh seconds={refreshSeconds} />}
       <div className="stream-overlay-frame stream-overlay-frame-top" aria-hidden />
       <div className="stream-overlay-frame stream-overlay-frame-side" aria-hidden />

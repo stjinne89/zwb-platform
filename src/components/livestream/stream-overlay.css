@@ -270,3 +270,11 @@ html:has(.stream-overlay), body:has(.stream-overlay) { background: transparent !
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Lager kader (0378, "Bart's versie"): Zwift 1920×1120 op canvas 2400×1350.
+   Het gat begint op --ov-top (184 in de maat van het ontwerp) en loopt tot de
+   onderkant; de kolom links blijft 384 breed. Titel en sponsors iets lager in
+   de balk. Zonder webcamgat. */
+.stream-overlay[data-layout="tall"] .stream-overlay-head { top: 22px; height: 140px; }
+.stream-overlay[data-layout="tall"] .stream-overlay-sponsors { top: 22px; height: 140px; }
+.stream-overlay[data-layout="tall"] .stream-overlay-sponsor { height: 100%; }

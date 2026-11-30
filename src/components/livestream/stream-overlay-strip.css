@@ -133,3 +133,13 @@
 .stream-overlay[data-cam]:not([data-layout="wide"]) .ovs-side[data-compact] .ovs-route-name { margin-bottom: 4px !important; }
 .stream-overlay[data-style="strip"][data-cam]:not([data-layout="wide"]) .stream-overlay-stand { gap: 5px; }
 .stream-overlay[data-style="strip"][data-cam]:not([data-layout="wide"]) .stream-overlay-stand li { padding: 3px 10px; }
+
+/* Lager kader (0378): de plaatjes in de balk 24 pixels lager, de inktlijn om
+   het grote plaatje 32 pixels hoger. */
+.stream-overlay[data-layout="tall"] .ovs-window { top: calc(var(--ov-top) - 7px); }
+.stream-overlay[data-layout="tall"] .ovs-title { top: 18px; height: 142px; padding: 22px 40px 0 30px; }
+.stream-overlay[data-layout="tall"] .ovs-kopman { top: 18px; width: 142px; height: 142px; }
+.stream-overlay[data-style="strip"][data-layout="tall"]:has(.ovs-kopman) .ovs-title { left: 185px; }
+.stream-overlay[data-layout="tall"] .ovs-sponsors { top: 18px; height: 142px; }
+.stream-overlay[data-layout="tall"] .ovs-sponsors .stream-overlay-sponsor { height: 108px; }
+.stream-overlay[data-layout="tall"] .ovs-side { top: calc(var(--ov-top) - 7px); }

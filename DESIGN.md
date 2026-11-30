@@ -901,7 +901,9 @@ onder, zo hoog als die balk, in 16:9. Bij het kader staat de kolom dan dichter
 onder de balk, de routenaam op één regel en strip met kleinere goten, zodat
 er 10 rijen stand boven het gat passen. Het krijgt dezelfde lijn als het Zwift-gat in die
 stijl (haarlijn, bies met stiknaad, drukinkt, inktlijn van een plaatje); de
-kolom houdt erboven op en de stand wordt korter. De bron is
+kolom houdt erboven op en de stand wordt korter. Bij Bart's versie (0378, Zwift
+1920×1120 op canvas 2400×1350) begint het Zwift-gat hoger (184 in ontwerpmaat)
+en is de balk boven in elke stijl lager; daar is geen webcamgat. De bron is
 `src/components/livestream/` (`stream-overlay-styles.tsx` en een CSS-bestand
 per stijl) en `src/lib/youtube-live/` (`overlay-styles.ts`, `thumbnail.tsx`).
 

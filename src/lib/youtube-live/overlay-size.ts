@@ -1,4 +1,4 @@
-// De maat van de OBS-overlay per stream (0348, 0350, 0359). Het lid kiest de
+// De maat van de OBS-overlay per stream (0348, 0350, 0359, 0378). Het lid kiest de
 // grootte van het Zwift-beeld; het canvas volgt daaruit, zodat het Zwift-beeld
 // in OBS op 100% staat en het lid alleen de positie hoeft te zetten.
 // Opgeslagen wordt het canvas (`overlay_size`). Het canvas is altijd 16:9 en
@@ -13,6 +13,11 @@
 //   linksonder, zo breed als de kolom en naast Zwift, in 3:2: zo hoog als kan
 //   met een stand van 10 rijen erboven (keuze eigenaar 2026-11-26); bij
 //   ultrawide links in de balk onder, zo hoog als die balk, in 16:9.
+// - Lager kader (0378, "Bart's versie"): Zwift 1920×1120, iets hoger dan
+//   16:9 (een gemaximaliseerd venster op een 1920×1200-scherm). Hetzelfde
+//   kader op canvas 2400×1350, met de balk boven lager (230 in plaats van
+//   270). Zonder webcamgat (keuze eigenaar 2026-11-30). De sleutel is niet het
+//   canvas, want dat hoort al bij '2400x1350'.
 //
 // Puur, voor de tests en /hulp.
 
@@ -20,12 +25,13 @@ export type OverlaySize =
   | "1600x900"
   | "1920x1080"
   | "2400x1350"
+  | "2400x1350-1120"
   | "3200x1800"
   | "4800x2700"
   | "2560x1440"
   | "3440x1935";
 
-export type OverlayLayout = "frame" | "wide";
+export type OverlayLayout = "frame" | "wide" | "tall";
 
 type Size = {
   key: OverlaySize;
@@ -33,8 +39,8 @@ type Size = {
   width: number;
   height: number;
   zwift: Rect;
-  /** Het webcamgat (0373), als de schakelaar aan staat. */
-  cam: Rect;
+  /** Het webcamgat (0373), als de schakelaar aan staat; null: geen webcam bij deze maat. */
+  cam: Rect | null;
   label: string;
 };
 
@@ -71,11 +77,23 @@ const wide = (zw: number, zh: number, top: number): Size => {
   };
 };
 
+/** Lager kader (0378): Zwift 1920×1120 rechtsonder op canvas 2400×1350, de balk boven 230 hoog. */
+const tall: Size = {
+  key: "2400x1350-1120",
+  layout: "tall",
+  width: 2400,
+  height: 1350,
+  zwift: { x: 480, y: 230, width: 1920, height: 1120 },
+  cam: null,
+  label: "Zwift 1920×1120 (Bart's versie) · canvas 2400×1350",
+};
+
 /** Per grootte van het Zwift-beeld; 1536×864 (canvas 1920×1080) is het ontwerp en de standaard. */
 export const OVERLAY_SIZES: readonly Size[] = [
   frame(1280, 720),
   frame(1536, 864),
   frame(1920, 1080),
+  tall,
   frame(2560, 1440),
   frame(3840, 2160),
   wide(2560, 1080, 200),
@@ -108,14 +126,16 @@ export function zwiftWindowFor(key: OverlaySize): Rect {
   return { ...find(key).zwift };
 }
 
-/** Waar het beeld van de webcam staat (0373), op 100%, in pixels van het canvas. */
-export function webcamWindowFor(key: OverlaySize): Rect {
-  return { ...find(key).cam };
+/** Waar het beeld van de webcam staat (0373), op 100%, in pixels van het canvas; null zonder webcamgat. */
+export function webcamWindowFor(key: OverlaySize): Rect | null {
+  const cam = find(key).cam;
+  return cam ? { ...cam } : null;
 }
 
-/** Het webcamgat in de maat van het ontwerp (1920 breed), voor de CSS. */
-export function overlayCam(key: OverlaySize): { width: number; height: number } {
+/** Het webcamgat in de maat van het ontwerp (1920 breed), voor de CSS; null zonder webcamgat. */
+export function overlayCam(key: OverlaySize): { width: number; height: number } | null {
   const s = find(key);
+  if (!s.cam) return null;
   const scale = s.width / 1920;
   return { width: s.cam.width / scale, height: s.cam.height / scale };
 }
@@ -126,7 +146,8 @@ export function overlayLayout(key: OverlaySize): OverlayLayout {
 
 /**
  * Het gat voor Zwift in de maat van het ontwerp (1920 breed), voor de CSS van
- * de overlay: bovenkant en hoogte. Bij het kader altijd 216 en 864.
+ * de overlay: bovenkant en hoogte. Bij het kader altijd 216 en 864, bij het
+ * lagere kader 184 en 896.
  */
 export function overlayHole(key: OverlaySize): { top: number; height: number } {
   const s = find(key);

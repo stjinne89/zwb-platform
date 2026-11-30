@@ -152,3 +152,10 @@
 .stream-overlay[data-cam][data-layout="wide"] .ovr-side { left: calc(var(--ov-cam-w) + 44px); }
 .stream-overlay[data-cam]:not([data-layout="wide"]) .ovr-side { top: 232px; }
 .stream-overlay[data-cam]:not([data-layout="wide"]) .ovr-side[data-compact] { gap: 10px; }
+
+/* Lager kader (0378): de bies en het rugnummer 32 pixels hoger, een kleinere titel. */
+.stream-overlay[data-style="rugnummer"][data-layout="tall"] .ovr-hem { top: calc(var(--ov-top) - 6px); }
+.stream-overlay[data-layout="tall"] .ovr-bib { top: 14px; height: 150px; grid-template-rows: 32px 1fr 12px; }
+.stream-overlay[data-layout="tall"] .ovr-bib h1 { font-size: 48px; }
+.stream-overlay[data-layout="tall"] .ovr-plate { top: 20px; }
+.stream-overlay[data-layout="tall"] .ovr-side { top: calc(var(--ov-top) + 36px); }

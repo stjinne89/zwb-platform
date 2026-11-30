@@ -157,3 +157,15 @@
 .stream-overlay[data-cam][data-layout="wide"] .ovz-reg-left { left: calc(var(--ov-cam-w) + 12px); }
 .stream-overlay[data-cam]:not([data-layout="wide"]) .ovz-side { top: 236px; }
 .stream-overlay[data-cam]:not([data-layout="wide"]) .ovz-side[data-compact] .ovz-facts { margin: 4px 0; }
+
+/* Lager kader (0378): de vezel en de petrolpas volgen de lagere balk. */
+.stream-overlay[data-style="zeefdruk"][data-layout="tall"] .ovz-fiber {
+  mask:
+    linear-gradient(#000, #000) 0 0 / 1920px var(--ov-top) no-repeat,
+    linear-gradient(#000, #000) 0 var(--ov-top) / 384px calc(1080px - var(--ov-top)) no-repeat;
+}
+.stream-overlay[data-layout="tall"] .ovz-head { top: 22px; height: 140px; }
+.stream-overlay[data-layout="tall"] .ovz-stoet { top: 12px; }
+.stream-overlay[data-layout="tall"] .ovz-sponsors { top: 22px; height: 140px; }
+.stream-overlay[data-layout="tall"] .ovz-side-pass { top: var(--ov-top); }
+.stream-overlay[data-layout="tall"] .ovz-side { top: calc(var(--ov-top) + 34px); }
