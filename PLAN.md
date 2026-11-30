@@ -13152,7 +13152,8 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Hersteld — Race-rit aan de race, SRC niet meer dubbel
 
-> **2026-11-30 — bugfix.** Commit: de commit die dit blok toevoegt. Geen
+> **2026-11-30 — bugfix.** Commit `3786edaa`, herstelnotitie `ea690e87`, op
+> 2026-11-30 gepusht naar `main` (eigenaar: "Ja, push naar main"). Geen
 > migratie. Melding van de eigenaar over Karen: de SRC-finale van 29 november
 > stond twee keer in haar schema, en haar race werd aan de warming-up gekoppeld.
 >
