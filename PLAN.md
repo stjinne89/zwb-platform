@@ -13200,9 +13200,18 @@ link naar `/live/[eventId]`, zie de update hierboven).
 > - *Ja op het hoofdevent weigeren.* Zolang er nog geen race onder hangt, is het
 >   hoofdevent het enige om ja op te zeggen; die ja moet een blok geven.
 > - *29 november automatisch herstellen.* Dat blok ligt in het verleden en de
->   cron kijkt alleen vooruit. Karens rit, warming-up en het hoofdblok zijn
->   met de hand te herstellen: race-rit losmaken, aan "SRC november · Finale ·
->   Dames" hangen; het hoofdblok "SRC november · Finale" kan weg.
+>   cron kijkt alleen vooruit.
+>
+> **Hersteld op productie (2026-11-30, na akkoord van de eigenaar).** Eenmalig
+> script buiten de repo met de functies van de app zelf, vanuit deze commit:
+> `splitRide` haalde "SRC - Women Finals" onder de warming-up-rit vandaan (de
+> warming-up staat nu op 22 min en TSS 17, met haar bevestiging en RPE 8),
+> `relinkRide` hing de race-rit aan "SRC november · Finale · Dames" (61 min,
+> TSS 95, de RPE 9 die ze bij de losse rit gaf ging mee; bevestigen staat nog
+> open), en `yieldParentEventBlock` haalde het blok "SRC november · Finale"
+> weg (ook het verwijderen uit intervals.icu liep mee; daar niet nagekeken). Haar ja op de zondag zelf (`event_rsvps`) is
+> blijven staan. De drie dubbele decemberblokken zijn niet met de hand
+> aangeraakt: die ruimt de cron op zodra deze commit live staat.
 >
 > **Niet lokaal te verifiëren.** De opruiming in de cron en het verhuizen van de
 > warming-up raken productie en intervals.icu; lokaal alleen met unit-tests en
