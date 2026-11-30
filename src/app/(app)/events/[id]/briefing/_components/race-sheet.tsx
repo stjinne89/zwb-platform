@@ -18,6 +18,7 @@ import type { SketchMark } from "@/lib/race-briefing/sheet";
 import type { SegmentRecord } from "@/lib/race-briefing/segment-records";
 import type { ArchPowerup, PowerupOdds } from "@/lib/race-briefing/arches";
 import { ZWIFT_POWERUP_ICONS, ZWIFT_POWERUP_LABELS, type ArchReward } from "@/lib/zwift/powerups";
+import { splitPowerupWords } from "@/lib/race-briefing/powerup-words";
 import type { PacingSegment } from "@/lib/pacing/route-profile";
 import { profilePoints, type Point } from "@/lib/race-briefing/route";
 import type { BikeChoice } from "@/lib/pacing/bike-advice";
@@ -281,6 +282,30 @@ function RewardIcon({ reward }: { reward: ArchReward }) {
   return <img src={ZWIFT_POWERUP_ICONS[reward]} alt={ZWIFT_POWERUP_LABELS[reward]} width={20} height={20} className="size-5 shrink-0 rounded-full object-cover" />;
 }
 
+/** Tekst met de powerupnamen als icoon, in de regel; de naam blijft de alt-tekst. */
+function WithPowerups({ text }: { text: string }) {
+  return (
+    <>
+      {splitPowerupWords(text).map((part, i) =>
+        "powerup" in part ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={i}
+            src={ZWIFT_POWERUP_ICONS[part.powerup]}
+            alt={ZWIFT_POWERUP_LABELS[part.powerup].toLowerCase()}
+            title={ZWIFT_POWERUP_LABELS[part.powerup]}
+            width={20}
+            height={20}
+            className="inline-block size-[1.3em] rounded-full object-cover align-[-0.3em]"
+          />
+        ) : (
+          part.text
+        ),
+      )}
+    </>
+  );
+}
+
 /** Naam naast het icoon; XP staat al in het icoon. */
 function rewardName(reward: ArchReward): string | null {
   return reward === "xp" ? null : ZWIFT_POWERUP_LABELS[reward].toLowerCase();
@@ -416,14 +441,22 @@ function Moments({ view }: { view: BriefingView }) {
           <div key={`${moment.km}-${moment.what}-${moment.todo}`} className={cn("grid grid-cols-[4.25rem_minmax(0,1fr)] gap-2 border-b py-1 leading-snug", RULE)}>
             <dt className="whitespace-nowrap font-bold tabular-nums">{nl.format(moment.km)} km</dt>
             <dd>
-              {moment.what && <span className={cn(moment.key && "font-bold")}>{moment.what}</span>}
+              {moment.what && (
+                <span className={cn(moment.key && "font-bold")}>
+                  <WithPowerups text={moment.what} />
+                </span>
+              )}
               {moment.what && moment.todo && (
                 <>
                   {" "}
                   <span style={{ color: PENCIL }}>→</span>{" "}
                 </>
               )}
-              {moment.todo && <span className={cn(moment.key && HIGHLIGHT)}>{moment.todo}</span>}
+              {moment.todo && (
+                <span className={cn(moment.key && HIGHLIGHT)}>
+                  <WithPowerups text={moment.todo} />
+                </span>
+              )}
             </dd>
           </div>
         ))}
@@ -444,13 +477,15 @@ function Rules({ view }: { view: BriefingView }) {
             <dt className="w-[8.5rem] shrink-0 font-bold tabular-nums">
               {rule.key ? (
                 <span className="-ml-1.5 inline-block -rotate-2 rounded-[50%] border-2 px-2.5 py-0.5" style={{ borderColor: TEAL }}>
-                  {rule.value}
+                  <WithPowerups text={rule.value} />
                 </span>
               ) : (
-                rule.value
+                <WithPowerups text={rule.value} />
               )}
             </dt>
-            <dd>{rule.text}</dd>
+            <dd>
+              <WithPowerups text={rule.text} />
+            </dd>
           </div>
         ))}
       </dl>

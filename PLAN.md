@@ -7,6 +7,13 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — Powerup-iconen in de tekst van het racebriefje (2026-12-01):
+   de commit die dit blok toevoegt, op 2026-12-01 gepusht naar `main`
+   (eigenaar: "Ja, bouw en push"). Geen migratie.** In Belangrijke punten en
+   Onthouden worden powerupnamen (aero, draft, ghost/spook, veer, …) het
+   Zwift-icoon. Open: Bon Voyage heeft in zwift-data geen segmenten, dus het
+   profiel tekent de sprints daar niet zelf. Zie de ronde met dezelfde naam.
+
 0. **Hersteld — Clubrit volgt het parcours van Zwift (2026-11-30): commit
    `f2b5fad4`, op 2026-11-30 gepusht naar `main` (eigenaar: "Ja, toepassen
    en push"). Migratie `0379_candidate_zwift_parcours` vóór de push op
@@ -13207,6 +13214,46 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Gebouwd — Powerup-iconen in de tekst van het racebriefje
+
+> **2026-12-01 — gebouwd, gepusht naar `main` (eigenaar: "Ja, bouw en push").**
+> Commit: de commit die dit blok toevoegt. Geen migratie.
+>
+> **Waarom.** De eigenaar zette de race day sheet van ZRL R2 W3 (Bon Voyage,
+> A + B) op het briefje: per sprint wanneer je aero, draft of ghost gebruikt.
+> De vraag: daar de plaatjes van de powerups zien in plaats van de namen.
+>
+> **Wat.**
+> - `src/lib/race-briefing/powerup-words.ts` (puur): `splitPowerupWords` splitst
+>   tekst in gewone tekst en powerups. Alleen hele woorden, hoofdletterongevoelig,
+>   Nederlands en Engels ("draft boost" telt als één woord, "aerodynamisch" blijft
+>   tekst). Test: `tests/unit/powerup-words.test.ts`.
+> - `race-sheet.tsx`: Belangrijke punten (wat en todo) en Onthouden (waarde en
+>   tekst) tonen die woorden als Zwift-icoon in de regel. De naam blijft de
+>   alt-tekst. Dit geldt ook voor de voorstellen van de app ("veer aan") en voor
+>   wat een captain typt. In de database verandert niets.
+>
+> **Data, geen code (2026-12-01, via de Supabase-connector).** Voor de zeven
+> A/B-events van R2 W3 (A1, A2, B Dev, B1, B2, B3 en Zwiftladies B, allemaal
+> route 2143464829) staat in `race_briefings.sheet` een aanpassing. Belangrijke
+> punten: de tien sprints uit de sheet. Onthouden: de vijf vaste regels van
+> een puntenrace plus vier regels over de powerups. Profiel: de tien sprints als
+> `sprint`-markering. Plan en rollen zijn niet aangeraakt.
+>
+> **Open.** zwift-data 2.x kent Bon Voyage (`bon-voyage`) zonder segmenten,
+> en het profiel haalt sprints en KOM's alleen daaruit. In
+> `route-segments.json` (de Sauce-export) staan ze wel. Een terugval op die
+> tabel als zwift-data niets heeft, zou dit voor elke nieuwe route oplossen.
+> Nog niet gebouwd.
+>
+> **Bewust niet.** Iconen in Let op, Volgen en de labels in het getekende
+> profiel (SVG). Let op komt uit waarschuwingen van de app, en in het profiel
+> is daar geen ruimte voor.
+>
+> **Niet geverifieerd.** Lokaal niet in de browser bekeken, want daarvoor is
+> een productielogin nodig. Unit-tests, typecheck en lint zijn schoon. Na de
+> deploy het briefje van A1 bekijken.
 
 ### Hersteld — Clubrit volgt het parcours van Zwift (0379)
 
