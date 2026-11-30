@@ -123,8 +123,10 @@
   content: ""; position: absolute; left: -17px; top: -7px; right: 0; bottom: -17px;
   border: 7px solid var(--tn-ink); border-radius: 0 12px 0 0;
 }
-/* Bij ultrawide valt de lijn boven samen met die onder het grote plaatje. */
-.stream-overlay[data-style="strip"][data-layout="wide"] .stream-overlay-cam::before { top: 0; }
+/* Bij ultrawide valt de lijn boven samen met die onder het grote plaatje; de
+   lijn rechts staat buiten het gat, in de balk, zodat de webcam even groot
+   blijft als in de andere stijlen. */
+.stream-overlay[data-style="strip"][data-layout="wide"] .stream-overlay-cam::before { top: 0; right: -7px; }
 .stream-overlay[data-cam][data-layout="wide"] .ovs-side { left: calc(var(--ov-cam-w) + 26px); }
 /* Bij het kader met webcam: kleinere goten en lagere kaartjes, zodat er 10
    rijen stand boven het gat passen. */

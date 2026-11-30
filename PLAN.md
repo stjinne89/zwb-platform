@@ -14073,6 +14073,19 @@ er als boolean, not null, standaard false).**
     geschilderd in het gat; de routenaam op één regel. Zonder stand eindigt
     de kolom ruim boven het gat (minstens 159). Niet met een echte stand of
     in OBS.
+  - **Nagemeten (2026-11-30), commit: de commit die dit blok toevoegt, lokaal.**
+    Eigenaar: "Kun je ... alle webcamoverlays controleren op grootte van het
+    webcamdeel? Daar leek verschil in te zitten". Gemeten op 16× vergroot in
+    de preview. Het OBS-venster is in elke stijl gelijk, maar de lijn langs
+    Zwift loopt ook langs de webcam en is per stijl anders dik. Zichtbaar bij
+    het kader (gat 384×256, ontwerpmaat): tegels 382×256, zeefdruk 382,5×256,
+    rugnummer 378×256, strip 377×256. Bij ultrawide 2560×1440 (gat 213×120):
+    tegels 213×118, zeefdruk 213×118,5, rugnummer 213×114, strip 206×113.
+    Bij strip ultrawide was de lijn rechts een eigen lijn binnen het gat; die
+    staat nu erbuiten in de balk (213×113). Keuze eigenaar: "Only fix strip".
+    **Bewust niet:** de overige randen gelijktrekken. Daar is de lijn dezelfde
+    als die om Zwift; dunner maken (2 px overal) neemt rugnummer en strip hun
+    dikke bies en inktlijn af, en de lijn naar buiten leggen valt over Zwift.
 
 ### Gebouwd — ZWBriljant: portret als medaillon op het bordje in de galerij
 
