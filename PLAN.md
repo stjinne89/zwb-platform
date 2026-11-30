@@ -7,13 +7,13 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
-0. **Hersteld — Clubrit volgt het parcours van Zwift (2026-11-30): de commit
-   die dit blok toevoegt, op branch `claude/clubrit-parcours-bijwerken`, nog
-   niet gepusht. Migratie `0379_candidate_zwift_parcours`, nog niet
-   toegepast; eerst toepassen, dan pushen.** De Monday Ride kwam elke week
+0. **Hersteld — Clubrit volgt het parcours van Zwift (2026-11-30): commit
+   `f2b5fad4`, op 2026-11-30 gepusht naar `main` (eigenaar: "Ja, toepassen
+   en push"). Migratie `0379_candidate_zwift_parcours` vóór de push op
+   productie toegepast.** De Monday Ride kwam elke week
    met het parcours van de week ervoor op de kalender, omdat Zwift de rit als
    kopie aanmaakt en de cron hem daarna nooit meer bijwerkte. Nu volgt het
-   parcours Zwift elk uur tot de start. Open: toepassen, pushen, en op de rit
+   parcours Zwift elk uur tot de start. Open: op de rit van vanavond en die
    van 7 december zien dat het meeverandert. Zie de ronde met dezelfde naam.
 
 0. **Gebouwd — Overlaymaat Zwift 1920×1120, Bart's versie (2026-11-30): commit
@@ -13210,11 +13210,10 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Hersteld — Clubrit volgt het parcours van Zwift (0379)
 
-**2026-11-30.** Commit: de commit die dit blok toevoegt, op branch
-`claude/clubrit-parcours-bijwerken`; nog niet gepusht. Migratie
-`0379_candidate_zwift_parcours`, nog niet op productie toegepast: dat moet
-vóór de push, anders faalt de leesvraag van `publishClubEvents` op de
-onbekende kolom.
+**2026-11-30.** Commit `f2b5fad4`, op 2026-11-30 gepusht naar `main`
+(eigenaar: "Ja, toepassen en push"). Migratie `0379_candidate_zwift_parcours`
+vóór de push op productie toegepast (kolom gecontroleerd); zonder die kolom
+faalt de leesvraag van `publishClubEvents`.
 
 **Aanleiding.** De eigenaar zag dat de Monday Ride van 30 november niet goed
 meegesynct was: het parcours. Op ZWB stond London Calling, op Zwift Bon
@@ -13267,7 +13266,7 @@ tegenover wat ZWB had. `tsc`, ESLint op de gewijzigde bestanden en de
 unit-suite.
 
 **Niet lokaal te verifiëren.** De migratie (geen Docker of Supabase-config
-hier) en de uurlijkse run op productie. Na toepassen en deploy: in het
+hier; wel op productie toegepast) en de uurlijkse run op productie. Na toepassen en deploy: in het
 antwoord van `/api/zwift/events/sync` moet `clubEvents.parcours` staan, en de
 rit van 7 december moet na het kiezen van de route op Zwift binnen een uur
 meeveranderen.
