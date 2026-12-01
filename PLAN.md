@@ -8,7 +8,8 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 gaat stabiliteit voor nieuwe features.
 
 0. **Gebouwd — Groepstraining: de stappen van de workout als blokken
-   (2026-12-01): lokaal gecommit, niet gepusht. Geen migratie.** Het eventblok
+   (2026-12-01): commit `b660bb68`, op 2026-12-01 gepusht naar `main`
+   (eigenaar: "Ja, push"). Geen migratie.** Het eventblok
    van een Zwift-groepstraining bestaat nu uit de stappen van de workout,
    afgerond op hele minuten, met een burst voor een korte sprint. Open: na de
    push nakijken dat de trainingscron `blocks` bij beide warming-ups opslaat en
@@ -13244,8 +13245,8 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Gebouwd — Groepstraining: de stappen van de workout als blokken
 
-> **2026-12-01 — gebouwd, lokaal getest (unit), niet in de browser bekeken,
-> lokaal gecommit en niet gepusht.** Commit: de commit die dit blok toevoegt.
+> **2026-12-01 — gebouwd, lokaal getest (unit), niet in de browser bekeken.**
+> Commit `b660bb68`, op 2026-12-01 gepusht naar `main` (eigenaar: "Ja, push").
 > Geen migratie: `events.zwift_workout` (jsonb, migratie 0376) krijgt er alleen
 > een sleutel `blocks` bij. Het kopcommentaar van 0376 noemt nog de oude vorm
 > `{name, seconds, pct, url}`; die migratie staat al op productie en is niet
