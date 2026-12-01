@@ -77,6 +77,11 @@ export function matchSegmentIds(
   return out;
 }
 
+/** De naam per segment-ID uit de tabel. */
+export function segmentNames(): Record<string, string> {
+  return table.segments;
+}
+
 /** De ronde van een route uit de tabel: segment-ID en afstand vanaf de start van de ronde. */
 export function routeLap(routeId: number | string): Array<[string, number]> | null {
   return table.routes[String(routeId)] ?? null;

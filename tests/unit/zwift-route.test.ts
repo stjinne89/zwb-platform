@@ -8,6 +8,7 @@ import {
   pickOwnSubgroup,
   routeFromZwiftId,
   sameZwiftWorkout,
+  tableAccents,
   zrlCategoryFromTeamName,
   zwiftStartFor,
 } from "@/lib/events/zwift-route";
@@ -101,6 +102,48 @@ describe("accentsForRoute", () => {
 
   it("geeft een lege lijst voor een onbekende route", () => {
     expect(accentsForRoute("bestaat-niet")).toEqual([]);
+  });
+
+  it("vult de sprints aan uit Zwifts tabel als zwift-data ze niet kent (Bon Voyage)", () => {
+    const sprints = accentsForRoute("bon-voyage").filter((accent) => accent.kind === "sprint");
+    // Drie keer Dos d'Âne, Cratère en Sprinteur, dan de Pavé: tien sprints, zoals de ZRL-sheet van 2026-12-01.
+    expect(sprints).toHaveLength(10);
+    expect(sprints[0]).toMatchObject({ name: "Dos d'Âne Sprint Reverse", startKm: -0.75, endKm: 0 });
+    expect(sprints.at(-1)).toMatchObject({ name: "Pavé Sprint Reverse", startKm: 27.903 });
+  });
+
+  it("houdt de KOM van zwift-data en voegt alleen de ontbrekende sprints toe (Gentil 8)", () => {
+    const accents = accentsForRoute("gentil-8");
+    expect(accents.filter((accent) => accent.kind === "climb").map((accent) => accent.slug)).toEqual(["petit-kom"]);
+    expect(accents.filter((accent) => accent.kind === "sprint").map((accent) => accent.name)).toEqual([
+      "Sprinteur Sprint",
+      "Sprint du Cratère",
+      "Ballon Sprint",
+      "Dos d'Âne Sprint",
+      "Sprinteur Sprint",
+    ]);
+  });
+
+  it("laat een route die zwift-data volledig kent ongemoeid", () => {
+    expect(accentsForRoute("road-to-sky").every((accent) => !accent.slug.startsWith("zwift-"))).toBe(true);
+  });
+});
+
+describe("tableAccents", () => {
+  it("zet plek en lengte om in km en slaat segmenten zonder lengte over", () => {
+    const accents = tableAccents(
+      [["1", -250], ["2", 4072], ["3", 9000]],
+      { "1": "Sprinteur Sprint", "2": "Ballon Sprint" },
+      { "1": { km: 0.25, kind: "sprint" }, "2": { km: 0.212, kind: "sprint" } },
+    );
+    expect(accents).toEqual([
+      { slug: "zwift-1", name: "Sprinteur Sprint", kind: "sprint", startKm: -0.25, endKm: 0, avgInclinePct: null },
+      { slug: "zwift-2", name: "Ballon Sprint", kind: "sprint", startKm: 4.072, endKm: 4.284, avgInclinePct: null },
+    ]);
+  });
+
+  it("geeft niets zonder ronde in de tabel", () => {
+    expect(tableAccents(null, {}, {})).toEqual([]);
   });
 });
 

@@ -11,6 +11,8 @@
 
 import { segments } from "zwift-data";
 import { routes } from "@/lib/zwift/routes";
+import { routeLap, segmentNames } from "@/lib/zwift/route-segments";
+import { segmentLengths, type SegmentLength } from "@/lib/zwift/segment-lengths";
 import { safeFetch } from "@/lib/net/safe-fetch";
 import { isZwiftWorkoutUrl, summarizeZwo, type ZwoSummary } from "@/lib/zwift/zwo";
 import {
@@ -118,12 +120,51 @@ function toEventId(value: string): number | null {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-/** De klimmen en sprints op een route, met hun kilometrering binnen één ronde. */
+/**
+ * De klimmen en sprints op een route, met hun kilometrering binnen één ronde.
+ * Uit zwift-data; kent die van een route geen enkele sprint (of geen enkele
+ * klim), dan die soort uit Zwifts eigen tabel (tableAccents).
+ */
 export function accentsForRoute(routeSlug: string): RouteAccent[] {
   const route = routes.find((item) => item.slug === routeSlug);
   if (!route) return [];
+  const known = zwiftDataAccents(route.segmentsOnRoute);
+  const table = tableAccents(route.id === undefined ? null : routeLap(route.id), segmentNames(), segmentLengths);
+  const missing = (kind: RouteAccent["kind"]) => !known.some((accent) => accent.kind === kind);
+  return [...known, ...table.filter((accent) => missing(accent.kind))].sort((a, b) => a.startKm - b.startKm);
+}
 
-  return route.segmentsOnRoute
+/**
+ * Sprints en KOM's uit de Sauce-export (plek binnen de ronde) met de lengte uit
+ * de GameDictionary. zwift-data loopt achter: Bon Voyage en Gentil 8 (ZRL,
+ * 2026-12-01) stonden er zonder hun sprints in. Een segment dat in de aanloop
+ * begint, krijgt een negatieve km, zoals in de tabel.
+ */
+export function tableAccents(
+  lap: Array<[string, number]> | null,
+  names: Record<string, string>,
+  lengths: Readonly<Record<string, SegmentLength>>,
+): RouteAccent[] {
+  if (!lap) return [];
+  return lap.flatMap(([segmentId, offsetM]) => {
+    const length = lengths[segmentId];
+    if (!length) return [];
+    const startKm = Math.round(offsetM) / 1000;
+    return [
+      {
+        slug: `zwift-${segmentId}`,
+        name: (names[segmentId] ?? "").trim() || (length.kind === "sprint" ? "Sprint" : "KOM"),
+        kind: length.kind,
+        startKm,
+        endKm: Math.round((startKm + length.km) * 1000) / 1000,
+        avgInclinePct: null,
+      } satisfies RouteAccent,
+    ];
+  });
+}
+
+function zwiftDataAccents(segmentsOnRoute: ReadonlyArray<{ segment: string; from: number; to: number }>): RouteAccent[] {
+  return segmentsOnRoute
     .flatMap((onRoute) => {
       const segment = segments.find((item) => item.slug === onRoute.segment);
       if (!segment) return [];

@@ -24,8 +24,14 @@ gaat stabiliteit voor nieuwe features.
    commit `8c9561ad`, op 2026-12-01 gepusht naar `main`
    (eigenaar: "Ja, bouw en push"). Geen migratie.** In Belangrijke punten en
    Onthouden worden powerupnamen (aero, draft, ghost/spook, veer, …) het
-   Zwift-icoon. Open: Bon Voyage heeft in zwift-data geen segmenten, dus het
-   profiel tekent de sprints daar niet zelf. Zie de ronde met dezelfde naam.
+   Zwift-icoon. Zie de ronde met dezelfde naam.
+
+0. **Gebouwd — Sprints en KOM's uit Zwifts tabel als zwift-data ze mist
+   (2026-12-01): de commit die dit blok toevoegt, op 2026-12-01 gepusht naar `main` (eigenaar: "Ja, push"). Geen
+   migratie.** Bon Voyage en Gentil 8 (ZRL R2 W3) stonden in zwift-data zonder
+   sprints; nu vult `accentsForRoute` per soort aan uit de Sauce-export met de
+   lengte uit de GameDictionary. Open: na de deploy een briefje en een pacingplan
+   op een van die routes bekijken. Zie de ronde met dezelfde naam.
 
 0. **Hersteld — Clubrit volgt het parcours van Zwift (2026-11-30): commit
    `f2b5fad4`, op 2026-11-30 gepusht naar `main` (eigenaar: "Ja, toepassen
@@ -13228,6 +13234,53 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Gebouwd — Sprints en KOM's uit Zwifts tabel als zwift-data ze mist
+
+> **2026-12-01 — gebouwd en op 2026-12-01 gepusht naar `main`** (eigenaar: "Ja,
+> bouw het" en "Ja, push"). Commit: de commit die dit blok toevoegt. Geen migratie.
+>
+> **Waarom.** Op de racebriefjes van ZRL R2 W3 stonden de sprints niet op het
+> profiel. zwift-data kent Bon Voyage zonder segmenten en Gentil 8 met alleen de
+> Petit KOM; de nieuwe Franse sprints (Sprinteur, Cratère, Dos d'Âne) kent de
+> package helemaal niet. Voor die avond zijn ze met de hand op de briefjes gezet
+> (zie de ronde hieronder).
+>
+> **Wat.**
+> - `scripts/zwift-segment-lengths.mjs` schrijft `src/lib/zwift/segment-lengths.ts`
+>   uit Zwifts GameDictionary: per segment-ID de lengte en het soort (groene trui
+>   is een sprint, bolletjestrui een KOM, anders de naam). 118 segmenten. Het ID
+>   is hetzelfde als in `route-segments.json`, waar de plek op de route staat.
+> - `accentsForRoute` (`src/lib/events/zwift-route.ts`): eerst zwift-data. Kent
+>   die van een route geen enkele sprint, dan komen de sprints uit de tabel
+>   (`tableAccents`); hetzelfde voor KOM's. Een route die zwift-data volledig
+>   kent, blijft dus zoals hij was. Een segment dat in de aanloop begint, krijgt
+>   een negatieve km, en `expandAccents` telt de aanloop erbij.
+> - Dat werkt overal door waar `accentsForRoute` wordt gebruikt: het profiel en de
+>   momenten op het racebriefje, de segmentrecords (`segmentIdsForRoute` koppelt
+>   op naam, en de namen komen nu uit dezelfde tabel), het pacingplan, de
+>   Ladder-routes en de ZWBGame-routecatalogus. Volgens de tabel krijgen 106
+>   routes er sprints bij en 7 routes KOM's.
+> - Tests in `tests/unit/zwift-route.test.ts`: Bon Voyage tien sprints, Gentil 8
+>   de KOM van zwift-data plus vijf sprints, Road to Sky ongemoeid.
+>
+> **Hoe goed klopt de plek.** Bij de 505 sprints en KOM's die beide bronnen
+> kennen, scheelt de start mediaan 53 m, p90 411 m en p95 1,1 km. Een paar
+> uitschieters zijn segmenten die vaker op een route liggen. Voor een terugval
+> is dat goed genoeg; zwift-data blijft de bron waar die iets heeft.
+>
+> **Bewust niet.** De routes uit `route-supplement.ts` (Crit Cross e.d.) staan
+> niet in de Sauce-export van 2026-09-22, dus die blijven zonder segmenten tot
+> een nieuwe export. Een gemiddeld stijgingspercentage staat niet in de
+> GameDictionary; het pacingplan rekent dat al uit het profiel
+> (`gradientBetween`).
+>
+> **Niet geverifieerd.** Lokaal niet in de browser bekeken: daarvoor ontbreekt
+> `.env.local` in de worktree. Na de deploy nakijken. Typecheck en lint
+> zijn schoon. De route-, briefing- en segmenttests slagen. In de volle suite
+> falen 5 bestanden: `club-texts-render` faalt ook zonder deze wijziging,
+> `omnium-live` mist `.env.local`, en de andere drie zijn time-outs van
+> PGlite-migratiehooks, die los wel slagen.
+
 ### Hersteld — Lead-in in het Zwift-profiel
 
 > **2026-12-01 — gebouwd, lokaal getest (unit), op 2026-12-01 gepusht naar
@@ -13364,11 +13417,9 @@ link naar `/live/[eventId]`, zie de update hierboven).
 > ±19,9 km) nog een powerup, dus staat de laatste boog nu op 19,85 km. Gentil 8
 > heeft hetzelfde gat als Bon Voyage: in zwift-data alleen de KOM.
 >
-> **Open.** zwift-data 2.x kent Bon Voyage (`bon-voyage`) zonder segmenten,
-> en het profiel haalt sprints en KOM's alleen daaruit. In
-> `route-segments.json` (de Sauce-export) staan ze wel. Een terugval op die
-> tabel als zwift-data niets heeft, zou dit voor elke nieuwe route oplossen.
-> Nog niet gebouwd.
+> **Opgelost in de volgende ronde.** zwift-data 2.x kent Bon Voyage zonder
+> sprints, en het profiel haalde sprints en KOM's alleen daaruit. Zie "Sprints
+> en KOM's uit Zwifts tabel als zwift-data ze mist".
 >
 > **Bewust niet.** Iconen in Let op, Volgen en de labels in het getekende
 > profiel (SVG). Let op komt uit waarschuwingen van de app, en in het profiel
