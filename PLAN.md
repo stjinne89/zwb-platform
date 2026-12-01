@@ -10,8 +10,8 @@ gaat stabiliteit voor nieuwe features.
 0. **Onderzocht en gebouwd — Director Sportif en de "penalty box" (2026-12-01),
    geen migratie.** Zwift Insider-artikel en de broncode van de Sauce-mod Director
    Sportif getoetst; live meten kon niet (Sauce-pc onbereikbaar). De eigenaar
-   koos 1, 2 en 5 ("Ja, bouwen" op het voorstel voor 2). **Gebouwd: de commit die dit blok
-   toevoegt, niet gepusht (eigenaar: "Ja" op committen), geen migratie:** de hulptekst (`/hulp/wedstrijden#director-sportif`),
+   koos 1, 2 en 5 ("Ja, bouwen" op het voorstel voor 2). **Gebouwd: commit `6c19bb9c`, op
+   2026-12-01 gepusht naar `main` (eigenaar: "Ja" op committen en op pushen), geen migratie:** de hulptekst (`/hulp/wedstrijden#director-sportif`),
    de knop Racekaart op de eventpagina (`/api/events/[id]/racekaart`) en het
    meetscript `scripts/ds-capture-draft.mjs`. **Open:** de knop en een kaart in
    de browser en in de DS bekijken (lokaal niet te doen: geen `.env.local` in
