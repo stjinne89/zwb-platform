@@ -16,7 +16,7 @@ gaat stabiliteit voor nieuwe features.
    meetscript `scripts/ds-capture-draft.mjs`. **Open:** de knop en een kaart in
    de browser en in de DS bekijken (lokaal niet te doen: geen `.env.local` in
    de worktree, Sauce-pc onbereikbaar); de meting (5) vraagt een rit met de DS
-   op de Sauce-pc. **Daarna, de commit die dit toevoegt, niet gepusht:**
+   op de Sauce-pc. **Daarna commit `559fe7a9`, op 2026-12-01 gepusht naar `main` (eigenaar: "push naar main"):**
    `scripts/ds-capture-race.mjs`, race-analyse uit een DS-opname (waar je
    reed, plek voor elke sprint en KOM, lossen, powerups), ook in de skill
    `zrl-analyse`. Eerst een echte opname, dan pas een voorstel voor de app. Zie
@@ -14653,8 +14653,8 @@ toegepast. Daarna gecontroleerd: `authenticated` leest van `tv_devices` alleen
   `club-texts-render` "beheer noemt ZWB niet"; `tsc` mist `uqr` in deze
   worktree. **Niet geverifieerd:** de knop in de browser, een download tegen
   productiedata, het inladen in de DS en de routenamen in Sauce.
-- **Race-analyse uit een DS-opname (2026-12-01, de commit die dit toevoegt,
-  niet gepusht).** Vraag van de eigenaar: levert de opname extra informatie
+- **Race-analyse uit een DS-opname (2026-12-01, commit `559fe7a9`, op 2026-12-01
+  gepusht naar `main`).** Vraag van de eigenaar: levert de opname extra informatie
   voor de race-analyse? Ja: de app weet wat een renner trapte, niet waar hij
   reed. Keuze eigenaar: "Ja, uitbreiden", eerst als script.
   - `scripts/ds-capture-race.mjs <opname> [--kaart racekaart.json]`: tijd
