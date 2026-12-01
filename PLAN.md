@@ -23,15 +23,15 @@ gaat stabiliteit voor nieuwe features.
 
 0. **Gebouwd — Opvolging doorlichting ZWBeter Worden december 2026
    (2026-12-01): de commit die dit blok toevoegt, op 2026-12-01 gepusht naar
-   `main` (eigenaar: "Eens met B en C", "ja doe maar").** Migratie
-   `0380_integration_notice_draft_plans.sql` **nog niet toegepast**: de
-   Supabase-connector wijst sinds vandaag naar een ander account. Bij de trainer
-   "Concept wacht" en "Ritten onleesbaar" per renner; healthchecks
-   `training_cron` en `ai_auth`; pop-ups `trainer-concept` en `schema-concept`.
-   Open: 0380 toepassen, dan de melding aan Bart de Groot over Rick en Moniek
-   klaarzetten en de controle na 5 dagen inplannen; na de deploy nagaan dat de
-   twee nieuwe healthbronnen verschijnen. Logboek: besluit op 2027-01-01. Zie de
-   ronde met dezelfde naam.
+   `main` (`7141185a`; eigenaar: "Eens met B en C", "ja doe maar", "Push as
+   is").** Migratie `0380_integration_notice_draft_plans.sql` op 2026-12-01
+   door de eigenaar in de SQL-editor toegepast. Bij de trainer "Concept wacht"
+   en "Ritten onleesbaar" per renner; healthchecks `training_cron` en
+   `ai_auth`; pop-ups `trainer-concept` en `schema-concept`. Melding aan Bart
+   de Groot over Rick en Moniek op 2026-12-01 11:16 verstuurd; geplande taak
+   `zwb-concepten-rick-moniek` stuurt op 2026-12-06 Rick en Moniek een pop-up
+   als hun concept dan nog ligt. Open: nagaan dat de twee nieuwe healthbronnen
+   verschijnen. Logboek: besluit op 2027-01-01. Zie de ronde met dezelfde naam.
 
 0. **Hersteld — Garmin-sessie bleef na de rit open (2026-12-01): de commit
    die dit blok toevoegt, op 2026-12-01 gepusht naar `main` (eigenaar: "Ja").
@@ -13411,9 +13411,9 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 > **2026-12-01 — gebouwd, lokaal getest (unit, typecheck, ESLint), op
 > 2026-12-01 gepusht naar `main` (eigenaar: "Eens met B en C en laat D tot 1
-> januari staan", daarna voor de pop-ups "ja doe maar").** Commit: de commit
-> die dit blok toevoegt. Migratie `0380_integration_notice_draft_plans.sql`
-> geschreven, **niet toegepast** (zie onder).
+> januari staan", daarna voor de pop-ups "ja doe maar").** Commit
+> `7141185a`. Migratie `0380_integration_notice_draft_plans.sql` op 2026-12-01
+> door de eigenaar zelf in de SQL-editor toegepast (zie onder).
 >
 > **Waarom.** De maandelijkse doorlichting van 2026-12-01 (meetreeks in
 > [docs/zwbeterworden-metingen.md](docs/zwbeterworden-metingen.md), nu ook in
@@ -13481,12 +13481,19 @@ link naar `/live/[eventId]`, zie de update hierboven).
 > geen concept ouder dan 3 dagen meer heeft, die van de trainer zodra geen van
 > zijn renners er een heeft. Bij een fout blijft de melding open. De test
 > vergelijkt nu de check in 0380 met `NOTICE_KINDS`.
-> - **Niet toegepast.** De Supabase-connector kan het project zwb-platform
->   sinds 2026-12-01 niet meer zien (hij toont alleen de projecten van een
->   ander account), en `supabase db push` zou alle lokale migraties proberen,
->   omdat de geschiedenis in productie op tijdstempels staat. Tot 0380 is
->   toegepast, kan er geen melding van de nieuwe soorten worden ingevoegd; de
->   code doet zonder die rijen niets anders.
+> - **Toegepast door de eigenaar.** De Supabase-connector kan het project
+>   zwb-platform sinds 2026-12-01 niet meer zien (hij toont alleen de projecten
+>   van een ander account), en `supabase db push` zou alle lokale migraties
+>   proberen, omdat de geschiedenis in productie op tijdstempels staat. De
+>   eigenaar draaide de SQL zelf; 0380 staat dus niet als versie in de
+>   migratiegeschiedenis van productie. Dat de check werkt, bleek uit de
+>   insert hieronder.
+> - **Verstuurd.** 2026-12-01 11:16: `trainer-concept` aan Bart de Groot, met
+>   de tekst die de eigenaar goedkeurde (hij is de trainer, de schema's wachten
+>   op hem, publiceer of verwijder ze). De eenmalige geplande taak
+>   `zwb-concepten-rick-moniek` (2026-12-06 11:30) kijkt of de concepten nog
+>   liggen en stuurt dan Rick en Moniek `schema-concept` (je kunt bij Doelen een
+>   andere trainer kiezen). Een melding lost vanzelf op zodra het concept weg is.
 > - **Bewust niet.** Geen verstuurknop in `/beheer/koppelingen`: dit gaat nu
 >   één keer met de hand, net als bij 0343.
 >
