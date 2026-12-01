@@ -193,7 +193,37 @@ describe("pacingRouteFromZwift", () => {
     expect(route.totalKm).toBeCloseTo(4.5, 2);
     expect(route.accents).toHaveLength(2);
     expect(route.leadInApproximated).toBe(true);
+    expect(route.leadInKm).toBeCloseTo(0.5, 6);
     expect(segmentEndKms(route.segments).at(-1)).toBeCloseTo(4.5, 1);
+  });
+
+  it("maakt van een steile benaderde lead-in geen klim", () => {
+    // Roule Ma Poule: 3,1 km lead-in met 108 m. De rechte helling is een
+    // benadering, geen klim waar een plan iets op kan leggen.
+    const route = pacingRouteFromZwift({
+      profile: lapProfile(),
+      accents: [],
+      leadInKm: 3.1,
+      leadInElevationM: 108,
+      lapKm: 2,
+      laps: 1,
+    });
+    expect(route.leadInKm).toBeCloseTo(3.1, 6);
+    expect(route.accents.every((accent) => accent.startKm >= 3.1 - 1e-9)).toBe(true);
+    // De klim in de ronde zelf wordt nog wel gevonden.
+    expect(route.accents.some((accent) => accent.kind === "climb")).toBe(true);
+  });
+
+  it("geeft zonder lead-in een lead-in van 0 km", () => {
+    const route = pacingRouteFromZwift({
+      profile: lapProfile(),
+      accents: [],
+      leadInKm: 0,
+      leadInElevationM: 0,
+      lapKm: 2,
+      laps: 1,
+    });
+    expect(route.leadInKm).toBe(0);
   });
 });
 
@@ -291,6 +321,12 @@ describe("detectProfileAccents", () => {
       altitudeM: Array.from({ length: 400 }, (_, i) => 100 + Math.sin(i / 40) * 2.5),
     };
     expect(detectProfileAccents(flat, [])).toHaveLength(0);
+  });
+
+  it("zoekt niet in het stuk voor `fromM`", () => {
+    const found = detectProfileAccents(rolling(), [], 4500);
+    expect(found.every((accent) => accent.startKm >= 4.5)).toBe(true);
+    expect(found.length).toBeGreaterThanOrEqual(2);
   });
 
   it("geeft niets terug voor een te kort profiel", () => {

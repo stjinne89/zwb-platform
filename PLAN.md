@@ -7,6 +7,12 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Hersteld — Lead-in in het Zwift-profiel (2026-12-01): de commit die dit
+   blok toevoegt, op 2026-12-01 gepusht naar `main` (eigenaar: "Ja, push").
+   Geen migratie.** Het hoogteprofiel van een Zwift-rit tekent de
+   benaderde lead-in gestippeld en zonder vlak, en de klimdetectie zoekt daar
+   niet meer. Open: op een Zwift-event in de browser bekijken. Zie
+   de ronde met dezelfde naam.
 0. **Hersteld — Garmin-sessie bleef na de rit open (2026-12-01): de commit
    die dit blok toevoegt, op 2026-12-01 gepusht naar `main` (eigenaar: "Ja").
    Geen migratie.** Na de rit sluit een Garmin-sessie nu ook als het
@@ -13221,6 +13227,52 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Hersteld — Lead-in in het Zwift-profiel
+
+> **2026-12-01 — gebouwd, lokaal getest (unit), op 2026-12-01 gepusht naar
+> `main` (eigenaar: "Ja, push").** Commit: de commit die dit blok toevoegt.
+> Geen migratie.
+>
+> **Waarom.** De eigenaar zag in het begin van het profiel van Zwift-ritten
+> vaak een rare rechte lijn (Bon Voyage: van 0 tot 3,2 km schuin omhoog). Dat
+> is de lead-in. Van een route hebben we alleen het profiel van één ronde (het
+> Strava-segment); `zwift-data` geeft voor de lead-in alleen de lengte en de
+> hoogtemeters (Bon Voyage 3,241 km, 23 m). `expandLaps` trekt daar een
+> gelijkmatige helling van en die eindigt op de starthoogte van de ronde. Die
+> hoogtemeters zijn het totaal aan klimmen, niet het netto verschil, dus een
+> lead-in die op en neer gaat, staat er als één doorlopende klim. Bij steile
+> lead-ins maakte `detectProfileAccents` daar een klim van die niet bestaat
+> ("Klim km 0.0"), en die telde mee in het pacingplan: Roule Ma Poule 3,1 km
+> met 108 m, Lutscher 10,8 km met 427 m, Richmond Rollercoaster 12 km met
+> 150 m.
+>
+> **Wat.**
+> - `PacingRoute.leadInKm`: waar ronde 1 begint, afgerond op het
+>   profielraster. Die afronding staat nu op één plek (`lapStartM`) voor
+>   `expandLaps`, `assignLapSurfaces` en de detectie.
+> - `ZwiftProfile` (eventpagina, racebriefje, Club Ladder) tekent de lead-in
+>   gestippeld en lichter, zonder vlak eronder; het vlak begint bij ronde 1.
+> - `detectProfileAccents` krijgt `fromM` en zoekt geen klim vóór het einde
+>   van de lead-in. Benoemde klimmen uit `zwift-data` liggen altijd in een
+>   ronde en blijven zoals ze waren.
+>
+> **Bewust niet.** De helling zelf blijft staan: de lengte en hoogtemeters van
+> de lead-in tellen nog mee in het tempo en de totale tijd. Een vlakke lead-in
+> zou de 23 m (of 427 m bij Lutscher) helemaal wegzetten. Het echte
+> lead-in-profiel uit een gereden rit van een lid blijft geparkeerd om dezelfde
+> reden als bij "Zwift-routes: zelf een Strava-segment invullen" (2026-10-04,
+> aangevuld 2026-10-25): het werkt pas na de eerste
+> rit en vraagt een tweede profielbron met migratie. Geen uitleg bij de grafiek;
+> de pacingpagina meldt al dat de lead-in benaderd is.
+>
+> **Geverifieerd:** `tsc --noEmit` (alleen de bekende `uqr`-melding in
+> `src/app/tv/_actions.ts`), eslint op de gewijzigde bestanden,
+> `pacing-route-profile.test.ts` (nieuw: steile lead-in geeft geen klim,
+> `leadInKm`, `fromM`) en `club-ladder-route-profile.test.ts`. Volle suite:
+> alleen `club-texts-render` ("beheer noemt ZWB niet", al eerder) en
+> `omnium-live` (geen `.env.local`); de rest die onder de load uitliep, was
+> los groen. **Niet** bekeken: de grafiek in de browser.
 
 ### Hersteld — Garmin-sessie bleef na de rit open
 

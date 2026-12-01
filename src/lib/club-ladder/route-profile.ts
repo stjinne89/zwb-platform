@@ -14,6 +14,7 @@ type Client = {
 export type LadderRouteProfile = {
   laps: number;
   totalKm: number;
+  leadInKm: number;
   segments: Pick<PacingSegment, "distanceM" | "gradient" | "accentIndex">[];
   accents: PacingAccent[];
 };
@@ -47,6 +48,7 @@ export async function loadLadderRouteProfile(client: Client, slug: string): Prom
   return {
     laps,
     totalKm: route.totalKm,
+    leadInKm: route.leadInKm ?? 0,
     segments: route.segments.map(({ distanceM, gradient, accentIndex }) => ({ distanceM, gradient, accentIndex })),
     accents: route.accents,
   };

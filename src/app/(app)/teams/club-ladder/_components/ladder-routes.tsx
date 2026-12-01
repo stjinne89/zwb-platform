@@ -36,7 +36,7 @@ export function RouteProfileChart({ profile }: { profile: ProfileState | undefin
       {profile === "laden" || profile === undefined ? (
         <p className="text-xs text-muted-foreground">Profiel laden…</p>
       ) : profile ? (
-        <ZwiftProfile segments={profile.segments} accents={profile.accents} totalKm={profile.totalKm} />
+        <ZwiftProfile segments={profile.segments} accents={profile.accents} totalKm={profile.totalKm} leadInKm={profile.leadInKm} />
       ) : (
         <p className="text-xs text-muted-foreground">Geen profiel.</p>
       )}

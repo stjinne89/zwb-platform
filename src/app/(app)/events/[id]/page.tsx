@@ -1978,6 +1978,7 @@ export default async function EventDetailPage({
           world={zwiftRoute.world}
           laps={event.laps}
           totalKm={zwiftRoute.route.totalKm}
+          leadInKm={zwiftRoute.route.leadInKm}
           segments={zwiftRoute.route.segments}
           accents={zwiftRoute.route.accents}
           shape={zwiftRoute.shape}

@@ -82,6 +82,11 @@ export type PacingRoute = {
    * zwift-data geeft er wel afstand en hoogtemeters voor, maar geen profiel.
    */
   leadInApproximated: boolean;
+  /**
+   * Waar de benaderde lead-in ophoudt en ronde 1 begint, afgerond op het
+   * profielraster zoals expandLaps dat doet. 0 of afwezig: geen lead-in.
+   */
+  leadInKm?: number;
 };
 
 /** Cumulatieve km aan het einde van elk segment — nodig voor doorkomsttijden. */
@@ -290,6 +295,16 @@ function interpolate(
 }
 
 /**
+ * Waar ronde 1 begint in het uitgerolde profiel: de lead-in naar boven
+ * afgerond op het raster van het rondeprofiel. Korter dan één stap telt niet.
+ */
+export function lapStartM(lap: RouteProfile, leadInKm: number): number {
+  const stepM = lap.distanceM.length > 1 ? lap.distanceM[1] - lap.distanceM[0] : 25;
+  const leadInM = Math.max(0, leadInKm * 1000);
+  return leadInM >= stepM ? Math.ceil(leadInM / stepM) * stepM : 0;
+}
+
+/**
  * Rolt een routeprofiel van één ronde uit over lead-in plus `laps` ronden.
  * De hoogte wordt per ronde doorgeschoven zodat de reeks aansluit; alleen de
  * gradiënt telt voor het tempo, niet de absolute hoogte.
@@ -316,7 +331,7 @@ export function expandLaps(
       outDistance.push(d);
       outAltitude.push(startEle + (d / leadInM) * options.leadInElevationM);
     }
-    cursorM = Math.ceil(leadInM / stepM) * stepM;
+    cursorM = lapStartM(lap, options.leadInKm);
   }
 
   for (let lapIndex = 0; lapIndex < laps; lapIndex++) {
@@ -401,6 +416,12 @@ const DETECT_MERGE_GAP_M = 400;
 export function detectProfileAccents(
   profile: RouteProfile,
   existing: PacingAccent[],
+  /**
+   * Tot hier is het profiel een benaderde lead-in: een rechte helling uit de
+   * hoogtemeters van zwift-data. Daar zoeken we geen klim in, want die zou er
+   * alleen door de benadering zijn (Roule Ma Poule: 3,1 km met 108 m).
+   */
+  fromM = 0,
 ): PacingAccent[] {
   const { distanceM, altitudeM } = profile;
   if (distanceM.length < 3) return [];
@@ -409,7 +430,7 @@ export function detectProfileAccents(
   let startIndex: number | null = null;
 
   for (let i = 1; i < altitudeM.length; i++) {
-    const rising = altitudeM[i] > altitudeM[i - 1];
+    const rising = distanceM[i - 1] >= fromM && altitudeM[i] > altitudeM[i - 1];
     if (rising && startIndex === null) startIndex = i - 1;
     if (!rising && startIndex !== null) {
       runs.push({
@@ -494,7 +515,8 @@ export function pacingRouteFromZwift(input: {
     lapKm: input.lapKm,
     laps: input.laps,
   });
-  const accents = [...named, ...detectProfileAccents(expanded, named)].sort(
+  const leadInM = input.leadInKm > 0 ? lapStartM(input.profile, input.leadInKm) : 0;
+  const accents = [...named, ...detectProfileAccents(expanded, named, leadInM)].sort(
     (a, b) => a.startKm - b.startKm,
   );
 
@@ -516,6 +538,7 @@ export function pacingRouteFromZwift(input: {
     accents,
     surfaceSections: surfaceSections(withSurface),
     leadInApproximated: input.leadInKm > 0,
+    leadInKm: leadInM / 1000,
   };
 }
 
@@ -531,17 +554,15 @@ export function assignLapSurfaces(
   options: { leadInKm: number; shapeStepM: number },
 ): PacingSegment[] {
   const lapM = lap.distanceM[lap.distanceM.length - 1] ?? 0;
-  const stepM = lap.distanceM.length > 1 ? lap.distanceM[1] - lap.distanceM[0] : 25;
-  const leadInM = Math.max(0, options.leadInKm * 1000);
-  const lapStartM = leadInM >= stepM ? Math.ceil(leadInM / stepM) * stepM : 0;
+  const lapStart = lapStartM(lap, options.leadInKm);
   if (lapM <= 0 || lapSurfaces.length === 0) return segments;
 
   let cursorM = 0;
   return segments.map((segment) => {
     const midM = cursorM + segment.distanceM / 2;
     cursorM += segment.distanceM;
-    if (midM < lapStartM) return { ...segment, surface: "tarmac" };
-    const inLapM = (midM - lapStartM) % lapM;
+    if (midM < lapStart) return { ...segment, surface: "tarmac" };
+    const inLapM = (midM - lapStart) % lapM;
     const index = Math.min(
       lapSurfaces.length - 1,
       Math.max(0, Math.round(inLapM / options.shapeStepM)),

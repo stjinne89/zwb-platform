@@ -15,6 +15,7 @@ export function ZwiftRouteSection({
   world,
   laps,
   totalKm,
+  leadInKm,
   segments,
   accents,
   shape,
@@ -23,6 +24,7 @@ export function ZwiftRouteSection({
   world: string | null;
   laps: number | null;
   totalKm: number;
+  leadInKm?: number;
   segments: PacingSegment[];
   accents: PacingAccent[];
   shape: { lat: number[]; lon: number[] } | null;
@@ -41,7 +43,12 @@ export function ZwiftRouteSection({
       </div>
       {shape && <RouteShape shape={shape} name={routeName} />}
       {segments.length > 1 && (
-        <ZwiftProfile segments={segments} accents={accents} totalKm={totalKm} />
+        <ZwiftProfile
+          segments={segments}
+          accents={accents}
+          totalKm={totalKm}
+          leadInKm={leadInKm}
+        />
       )}
     </section>
   );
@@ -51,10 +58,13 @@ export function ZwiftProfile({
   segments,
   accents,
   totalKm,
+  leadInKm = 0,
 }: {
   segments: PacingSegment[];
   accents: PacingAccent[];
   totalKm: number;
+  /** Benaderde lead-in (zie expandLaps): gestippeld, want het is geen profiel. */
+  leadInKm?: number;
 }) {
   const kms = [0];
   const elevation = [0];
@@ -65,18 +75,26 @@ export function ZwiftProfile({
   const minEle = Math.min(...elevation);
   const maxEle = Math.max(...elevation, minEle + 10);
   const climbs = accents.filter((accent) => accent.kind === "climb");
+  // Eerste punt van ronde 1; daarvoor ligt de lead-in.
+  const lapStart =
+    leadInKm > 0
+      ? Math.min(kms.length - 1, Math.max(0, kms.findIndex((km) => km >= leadInKm - 1e-6)))
+      : 0;
 
   return (
     <ResponsiveChart ariaLabel="Hoogteprofiel" height={140}>
       {({ metrics, plotWidth, plotHeight }) => {
         const x = linearScale({ domain: [0, totalKm], range: [0, plotWidth] });
         const y = linearScale({ domain: [minEle, maxEle], range: [plotHeight, 0] });
-        const profile = linePath(
-          elevation,
-          (_, index) => x.forward(kms[index]),
-          (value) => y.forward(value),
-        );
-        const area = `${profile} L ${x.forward(kms[kms.length - 1]).toFixed(1)} ${plotHeight.toFixed(1)} L 0 ${plotHeight.toFixed(1)} Z`;
+        const pathFrom = (from: number, to: number) =>
+          linePath(
+            elevation.slice(from, to + 1),
+            (_, index) => x.forward(kms[from + index]),
+            (value) => y.forward(value),
+          );
+        const leadIn = lapStart > 0 ? pathFrom(0, lapStart) : null;
+        const profile = pathFrom(lapStart, elevation.length - 1);
+        const area = `${profile} L ${x.forward(kms[kms.length - 1]).toFixed(1)} ${plotHeight.toFixed(1)} L ${x.forward(kms[lapStart]).toFixed(1)} ${plotHeight.toFixed(1)} Z`;
 
         return (
           <g transform={`translate(${metrics.margin.left}, ${metrics.margin.top})`}>
@@ -95,6 +113,18 @@ export function ZwiftProfile({
               </rect>
             ))}
             <path d={area} fill="var(--chart-2)" opacity={0.22} />
+            {leadIn && (
+              <path
+                d={leadIn}
+                fill="none"
+                stroke="var(--chart-2)"
+                strokeWidth={1.5}
+                strokeDasharray="4 4"
+                opacity={0.6}
+              >
+                <title>Lead-in</title>
+              </path>
+            )}
             <path d={profile} fill="none" stroke="var(--chart-2)" strokeWidth={1.5} />
             <text x={0} y={plotHeight + 14} fontSize={11} fill="currentColor" opacity={0.6}>
               0 km

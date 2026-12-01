@@ -304,6 +304,7 @@ export default async function RaceBriefingPage({ params }: PageProps) {
             world={loaded.world}
             laps={null}
             totalKm={loaded.route.totalKm}
+            leadInKm={loaded.route.leadInKm}
             segments={loaded.route.segments}
             accents={loaded.route.accents}
             shape={null}
