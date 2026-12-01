@@ -2,7 +2,8 @@
 // query per tabel doen. Kent alleen wat de geteste code gebruikt: select, eq,
 // neq, gt, gte, lt, lte, in, is, like, not(col, "is" | "like", …), or (alleen
 // `col.is.null`, `col.eq.x`, met `not.` ervoor), order,
-// limit, range, maybeSingle, single, insert, upsert (onConflict), update en
+// limit, range, maybeSingle, single, insert, upsert (onConflict; met `.select()`
+// erachter de geschreven rijen terug, een nieuwe rij krijgt een id), update en
 // delete. Een kolom mag een JSON-pad zijn (`raw->map->>summary_polyline`); `->>`
 // geeft net als in Postgres tekst terug.
 
@@ -55,6 +56,7 @@ export function fakeDb(
   opts: { maxRows?: number } = {},
 ) {
   const calls: Array<{ table: string; op: string; filters: string[] }> = [];
+  let inserted = 0;
 
   function from(table: string) {
     tables[table] ??= [];
@@ -68,6 +70,7 @@ export function fakeDb(
     let rangeFrom: number | null = null;
     let single: "maybe" | "one" | null = null;
     let countMode = false;
+    let returning = false;
 
     const add = (label: string, filter: Filter) => {
       described.push(label);
@@ -88,15 +91,27 @@ export function fakeDb(
         return { data: null, error: null, count: matches.length };
       }
       if (op === "upsert" || op === "insert") {
+        const written: Row[] = [];
         for (const item of ([] as Row[]).concat(payload ?? [])) {
           const existing =
             op === "upsert"
               ? rows.find((row) => conflict.every((key) => row[key] === item[key]))
               : undefined;
-          if (existing) Object.assign(existing, item);
-          else rows.push({ ...item });
+          if (existing) {
+            Object.assign(existing, item);
+            written.push(existing);
+          } else {
+            // Met `.select()` erachter krijgt een nieuwe rij een id, zoals de
+            // database die geeft.
+            const row = returning && item.id == null ? { id: `${table}-${++inserted}`, ...item } : { ...item };
+            rows.push(row);
+            written.push(row);
+          }
         }
-        return { data: null, error: null };
+        // Zonder `.select()` erachter geeft Supabase geen rijen terug.
+        if (!returning) return { data: null, error: null };
+        const copies = written.map((row) => ({ ...row }));
+        return { data: single ? (copies[0] ?? null) : copies, error: null };
       }
       let data = [...matches];
       if (orderBy) {
@@ -126,6 +141,7 @@ export function fakeDb(
     const builder = {
       select: (_columns?: string, opts?: { count?: string }) => {
         countMode = Boolean(opts?.count);
+        if (op === "insert" || op === "upsert") returning = true;
         return builder;
       },
       eq: (column: string, value: unknown) =>

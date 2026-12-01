@@ -384,7 +384,8 @@ export async function buildNextWeekFor(admin: Admin, profileId: string, weekStar
 
   const toEvent = (ref: EventRef | null, status: NextEvent["status"]): NextEvent[] => {
     if (!ref?.id) return [];
-    // Een ja op het FRR-tourevent is geen rit op de eerste dag; de tijdsloten wel.
+    // Een ja op het FRR-tourevent is geen rit op de eerste dag; de etappes staan
+    // als blok in het schema (applyFrrTourBlocks).
     if (isFrrTourEvent(ref)) return [];
     const day = dayOf(ref.start_at);
     if (day < weekStart || day > weekEnd) return [];

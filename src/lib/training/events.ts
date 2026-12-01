@@ -835,6 +835,11 @@ export async function applyEventBlock(
   const clubTexts = (await getClub()).texts;
   const unchanged = { inserted: false, removed: false, pushed: false };
 
+  // Het FRR-tourevent krijgt zelf geen blok (dan stond er een race op dag één
+  // om de tijd van het eerste slot); een ja zet elke etappe in het schema.
+  const frrTourId = await frrTourIdOfTourEvent(admin, eventId);
+  if (frrTourId) return applyFrrTourBlocks(admin, profileId, frrTourId, wanted);
+
   const { data: existing } = await admin
     .from("training_workouts")
     .select("id, intervals_event_id")
@@ -888,9 +893,6 @@ export async function applyEventBlock(
   }
 
   if (!row) return unchanged;
-  // Een ja op het FRR-tourevent is "ik rijd deze tour", geen race op de eerste
-  // dag; het blok komt van het tijdslot (zie sub-events.ts).
-  if (await isFrrTourRow(admin, row as ClubEventRow)) return unchanged;
   const [event] = await withEventRoutes(admin, [row as ClubEventRow]);
 
   // Zonder lopend schema is er niets om het blok in te hangen. De toezegging is
@@ -953,14 +955,79 @@ export async function applyEventBlock(
   return { inserted: true, removed: false, pushed: ok };
 }
 
-async function isFrrTourRow(admin: Admin, event: ClubEventRow): Promise<boolean> {
-  if (event.type !== "flamme_rouge" || event.parent_event_id) return false;
+/** De `frr_tour_id` als dit event het tourevent van een FRR-tour is, anders null. */
+async function frrTourIdOfTourEvent(admin: Admin, eventId: string): Promise<string | null> {
   const { data } = await admin
     .from("events")
     .select("frr_tour_id, frr_stage, zwift_event_id")
-    .eq("id", event.id)
+    .eq("id", eventId)
     .maybeSingle();
-  return data ? isFrrTourEvent(data) : false;
+  return data && isFrrTourEvent(data) ? (data.frr_tour_id as string) : null;
+}
+
+/**
+ * Een ja op het FRR-tourevent (2026-12-01): elke komende etappe als blok in het
+ * schema, op de tijd van het eerste slot en met de route van de etappe. Een
+ * etappe waarvoor het lid al een slot heeft (ja uit Zwift) slaat hij over; komt
+ * dat slot later, dan wijkt het etappeblok ervoor (yieldParentEventBlock). Bij
+ * nee of misschien gaan de etappeblokken weer weg; slotblokken blijven staan.
+ * Alleen etappes die nog moeten beginnen: een gereden blok is geschiedenis.
+ *
+ * Ook voor de FRR-sync, die zo etappes inhaalt die na de ja zijn bijgekomen.
+ */
+export async function applyFrrTourBlocks(
+  admin: Admin,
+  profileId: string,
+  frrTourId: string,
+  wanted: boolean,
+): Promise<{ inserted: boolean; removed: boolean; pushed: boolean }> {
+  const unchanged = { inserted: false, removed: false, pushed: false };
+  const { data: stageRows } = await admin
+    .from("events")
+    .select("id")
+    .eq("frr_tour_id", frrTourId)
+    .not("frr_stage", "is", null)
+    .is("zwift_event_id", null)
+    .gte("start_at", new Date().toISOString());
+  let stageIds = ((stageRows ?? []) as Array<{ id: string }>).map((row) => row.id);
+  if (stageIds.length === 0) return unchanged;
+
+  if (wanted) {
+    const { data: slotRows } = await admin
+      .from("events")
+      .select("id, parent_event_id")
+      .in("parent_event_id", stageIds);
+    const stageOfSlot = new Map(
+      ((slotRows ?? []) as Array<{ id: string; parent_event_id: string }>).map((row) => [
+        row.id,
+        row.parent_event_id,
+      ]),
+    );
+    const { data: mine } =
+      stageOfSlot.size > 0
+        ? await admin
+            .from("event_rsvps")
+            .select("event_id")
+            .eq("profile_id", profileId)
+            .eq("status", "yes")
+            .in("event_id", [...stageOfSlot.keys()])
+        : { data: [] };
+    const withSlot = new Set(
+      ((mine ?? []) as Array<{ event_id: string }>).map((row) => stageOfSlot.get(row.event_id)),
+    );
+    stageIds = stageIds.filter((id) => !withSlot.has(id));
+  }
+
+  // Tegelijk: elk blok gaat ook naar intervals.icu, en negen etappes na elkaar
+  // duurt te lang voor één klik.
+  const results = await Promise.all(
+    stageIds.map((id) => applyEventBlock(admin, profileId, id, wanted).catch(() => unchanged)),
+  );
+  return {
+    inserted: results.some((result) => result.inserted),
+    removed: results.some((result) => result.removed),
+    pushed: results.some((result) => result.pushed),
+  };
 }
 
 /**

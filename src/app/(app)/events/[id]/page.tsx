@@ -1680,7 +1680,7 @@ export default async function EventDetailPage({
       )}
 
       {/* FRR-tour: meedoen zeggen voordat je een tijdslot kiest (2026-12-01).
-          Geen race, dus geen blok in het schema; zie isFrrTourEvent. */}
+          Zet elke etappe in het schema; zie applyFrrTourBlocks. */}
       {frrLevel === "tour" && (
         <section className="space-y-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">

@@ -155,7 +155,8 @@ export async function loadCalendarFeed(
   }>) {
     for (const event of joined(row.events)) {
       // Een ja op het FRR-tourevent is "ik rijd deze tour", geen afspraak op de
-      // eerste dag; de agenda krijgt de tijdsloten (sub-events.ts).
+      // eerste dag; de etappes en slots staan als blok in het schema, en die
+      // komen hieronder als training mee (sub-events.ts).
       if (!isFrrTourEvent(event)) byId.set(event.id, event);
     }
   }

@@ -8,9 +8,10 @@
 // op het onderste event.
 //
 // Uitzondering sinds 2026-12-01: op het FRR-tourevent mag een lid ja zeggen
-// voordat het een tijdslot kiest ("ik rijd deze tour"). Die ja is geen race:
-// geen blok in het schema, geen regel in de agendafeed, geen rit voor Clubmens.
-// Zie isFrrTourEvent en NOT_FRR_TOUR_EVENT.
+// voordat het een tijdslot kiest ("ik rijd deze tour"). Die ja is zelf geen race:
+// geen regel in de agendafeed en de vooruitblik, geen rit voor Clubmens (zie
+// isFrrTourEvent en NOT_FRR_TOUR_EVENT). In het schema komt elke etappe als
+// blok, dat wijkt zodra er een slot is (applyFrrTourBlocks).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 

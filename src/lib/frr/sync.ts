@@ -5,6 +5,8 @@
 // De Zwift-inschrijving is voor FRR de waarheid: wie in een slot staat, krijgt
 // daar een "ja". Wie van slot wisselt, verliest zijn "ja" op het oude slot van
 // dezelfde etappe, maar alleen als dat slot in deze ronde ook is opgehaald.
+// Sinds 2026-12-01 gaat het schema mee (syncEventWorkout), en krijgt wie ja zei
+// op de tour elke etappe als blok (applyFrrTourBlocks).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchEntrants, zwiftClubConfigured } from "@/lib/events/zwift-club";
@@ -16,6 +18,11 @@ import {
 import { fetchFrrGcRows, gcStages, gcTourCodes, latestGcStage } from "@/lib/frr/gc";
 import { amsterdamDay } from "@/lib/frr/feed";
 import { syncStageResults } from "@/lib/frr/stage-results";
+import type { createAdminClient } from "@/lib/supabase/admin";
+import { applyFrrTourBlocks, syncEventWorkout } from "@/lib/training/events";
+import { requestReplan } from "@/lib/training/replan";
+
+type Admin = ReturnType<typeof createAdminClient>;
 
 export const FRR_SYNC_BUDGET_MS = 20000;
 const ENTRANTS_HORIZON_MS = 36 * 3600_000;
@@ -96,6 +103,8 @@ async function syncEntrants(
 
   const members = await memberZwiftIndex(admin);
   const synced = new Map<string, { stage: number | null; profiles: Set<string> }>();
+  const newYes: Array<{ eventId: string; profileId: string }> = [];
+  const droppedYes: Array<{ eventId: string; profileId: string }> = [];
   let entrants = 0;
 
   for (const slot of (data ?? []) as SlotRow[]) {
@@ -143,6 +152,19 @@ async function syncEntrants(
     );
     synced.set(slot.id, { stage: slot.frr_stage, profiles });
     if (profiles.size > 0) {
+      // Wie hier nog geen antwoord had, krijgt de ja en het slot in zijn schema.
+      // Een eigen nee of misschien blijft staan (ignoreDuplicates hieronder).
+      const { data: answered } = await admin
+        .from("event_rsvps")
+        .select("profile_id")
+        .eq("event_id", slot.id)
+        .in("profile_id", [...profiles]);
+      const known = new Set(
+        ((answered ?? []) as Array<{ profile_id: string }>).map((row) => row.profile_id),
+      );
+      for (const profileId of profiles) {
+        if (!known.has(profileId)) newYes.push({ eventId: slot.id, profileId });
+      }
       await admin.from("event_rsvps").upsert(
         [...profiles].map((profileId) => ({
           event_id: slot.id,
@@ -165,16 +187,79 @@ async function syncEntrants(
         .filter(([, other]) => !other.profiles.has(profileId))
         .map(([otherId]) => otherId);
       if (stale.length === 0) continue;
+      const { data: dropped } = await admin
+        .from("event_rsvps")
+        .select("event_id")
+        .eq("profile_id", profileId)
+        .eq("status", "yes")
+        .in("event_id", stale);
       await admin
         .from("event_rsvps")
         .delete()
         .eq("profile_id", profileId)
         .eq("status", "yes")
         .in("event_id", stale);
+      for (const row of (dropped ?? []) as Array<{ event_id: string }>) {
+        droppedYes.push({ eventId: row.event_id, profileId });
+      }
     }
   }
 
+  // Het schema volgt de inschrijving, net als bij een eigen ja (sinds
+  // 2026-12-01; daarvoor kwam een slot pas met de herziening van het schema in
+  // beeld). Een nieuw slotblok laat het etappeblok van een tour-ja wijken.
+  const changed = new Set<string>();
+  for (const { eventId, profileId } of newYes) {
+    const result = await syncEventWorkout(admin as Admin, profileId, eventId, "yes").catch(() => null);
+    if (result?.inserted) changed.add(profileId);
+  }
+  for (const { eventId, profileId } of droppedYes) {
+    const result = await syncEventWorkout(admin as Admin, profileId, eventId, "no").catch(() => null);
+    if (result?.removed) changed.add(profileId);
+  }
+  for (const profileId of changed) {
+    await requestReplan(admin as Admin, profileId, "FRR-tijdslot op Zwift gekozen; schema eromheen.").catch(
+      () => null,
+    );
+  }
+
   return { slots: synced.size, entrants, notes };
+}
+
+/**
+ * Etappeblokken voor wie ja zei op het tourevent, voor etappes die er bij die
+ * ja nog niet waren (FRR zet de Zwift-events niet altijd in één keer klaar) of
+ * die het lid zonder slot weer kwijt is. Zie applyFrrTourBlocks.
+ */
+async function syncTourBlocks(
+  admin: SupabaseClient,
+  tourId: string,
+  deadline: number,
+): Promise<{ members: number; notes: string[] }> {
+  const { data: tourEvent } = await admin
+    .from("events")
+    .select("id")
+    .eq("frr_tour_id", tourId)
+    .is("frr_stage", null)
+    .is("zwift_event_id", null)
+    .maybeSingle();
+  if (!tourEvent) return { members: 0, notes: [] };
+  const { data: rsvps } = await admin
+    .from("event_rsvps")
+    .select("profile_id")
+    .eq("event_id", tourEvent.id)
+    .eq("status", "yes");
+  let members = 0;
+  for (const { profile_id: profileId } of (rsvps ?? []) as Array<{ profile_id: string }>) {
+    if (Date.now() > deadline) {
+      return { members, notes: ["Tijd op; de overige etappeblokken volgen in de volgende ronde."] };
+    }
+    const result = await applyFrrTourBlocks(admin as Admin, profileId, tourId, true).catch(() => null);
+    if (!result?.inserted) continue;
+    members += 1;
+    await requestReplan(admin as Admin, profileId, "FRR-etappes in het schema gezet.").catch(() => null);
+  }
+  return { members, notes: [] };
 }
 
 async function syncGc(
@@ -300,6 +385,10 @@ export async function syncFrrTour(
     result.slotsSynced = entrants.slots;
     result.entrants = entrants.entrants;
     result.notes.push(...entrants.notes);
+
+    const blocks = await syncTourBlocks(admin, tour.id, deadline);
+    if (blocks.members > 0) result.notes.push(`Etappes in het schema van ${blocks.members} renners gezet.`);
+    result.notes.push(...blocks.notes);
   } catch (err) {
     result.error = err instanceof Error ? err.message : "FRR-sync mislukt.";
   }

@@ -7,12 +7,19 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
-0. **Gebouwd — FRR: meedoen aan een tour zonder tijdslot (2026-12-01): de
-   commit die dit blok toevoegt, op 2026-12-01 gepusht naar `main` (eigenaar:
-   "Ja, bouw het" en "Ja, push"). Geen migratie.** Op het tourevent staat "Ben jij erbij?"; die ja
-   komt niet in het schema, de agendafeed, de vooruitblik of Clubmens. Open:
-   na de deploy op het tourevent van Tour Erupt in de browser bekijken. Zie
-   de ronde met dezelfde naam.
+0. **Gebouwd — FRR: etappes in het schema bij een ja op de tour
+   (2026-12-01): de commit die dit blok toevoegt, op 2026-12-01 gepusht naar
+   `main` (eigenaar: "Ja, alle etappes" en "Ja, push"). Geen migratie.** Een tour-ja zet elke
+   komende etappe als blok in het schema; een slot uit Zwift neemt de plaats
+   in, en de FRR-sync zet een slot-ja nu meteen in het schema. Open: na de
+   deploy op Tour Erupt Misschien → Ja (of Nu verversen op
+   /beheer/frr-kalender) en het schema bekijken. Zie de ronde met dezelfde naam.
+0. **Gebouwd — FRR: meedoen aan een tour zonder tijdslot (2026-12-01): commit
+   `b6b3578b`, op 2026-12-01 gepusht naar `main` (eigenaar: "Ja, bouw het" en
+   "Ja, push"). Geen migratie.** Op het tourevent staat "Ben jij erbij?"; die
+   ja telt niet in de agendafeed, de vooruitblik of Clubmens. *(Dat hij ook niet
+   in het schema kwam, is dezelfde dag teruggedraaid: zie de ronde hierboven.)*
+   Open: op het tourevent van Tour Erupt in de browser bekijken.
 0. **Gebouwd — Groepstraining: de stappen van de workout als blokken
    (2026-12-01): commit `b660bb68`, op 2026-12-01 gepusht naar `main`
    (eigenaar: "Ja, push"). Geen migratie.** Het eventblok
@@ -9252,8 +9259,9 @@ lid, ook buiten de kalender")*
 > - Tourpagina: sectie Etappes met per etappe de datum en de tijdslotknoppen
 >   (met aantal ZWB'ers), plus klassement en rivalen voor de eerstvolgende
 >   etappe. Een etappepagina toont de tijdsloten zoals eerder; een slotpagina de
->   gewone "Ben jij erbij?". *(Sinds 2026-12-01 ook de tourpagina, zonder blok
->   in het schema; zie "FRR: meedoen aan een tour zonder tijdslot".)*
+>   gewone "Ben jij erbij?". *(Sinds 2026-12-01 ook de tourpagina; een ja daar
+>   zet elke etappe in het schema. Zie "FRR: meedoen aan een tour zonder
+>   tijdslot" en "FRR: etappes in het schema bij een ja op de tour".)*
 > - De sync zoekt tijdsloten nu op `zwift_event_id` in plaats van op "heeft een
 >   parent", want etappes hebben er nu ook een.
 > - Schema en dashboard: zonder wijziging goed. Het tourevent en de etappes
@@ -13263,11 +13271,70 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
-### Gebouwd — FRR: meedoen aan een tour zonder tijdslot
+### Gebouwd — FRR: etappes in het schema bij een ja op de tour
 
 > **2026-12-01 — gebouwd, lokaal getest (unit), niet in de browser bekeken;
 > op 2026-12-01 gepusht naar `main`** (eigenaar: "Ja, push"). Commit: de commit
-> die dit blok toevoegt. Geen migratie:
+> die dit blok toevoegt. Geen migratie.
+>
+> **Waarom.** Na de vorige ronde (`b6b3578b`) zette de eigenaar Tour Erupt in de
+> app, zei ja op de tour en zag niets in zijn schema ("als ik op ja klik zie ik
+> de events nog niet in mijn schema?"). Dat was zo gebouwd: de tour-ja telde
+> niet als race. Hij wil de etappes al in het schema voordat hij slots kiest.
+> Voorgesteld met de keuze alle etappes of ook nee per etappe; gekozen: "Ja,
+> alle etappes".
+>
+> **Nu.**
+> - `applyEventBlock` op het tourevent roept `applyFrrTourBlocks`
+>   (`src/lib/training/events.ts`) aan: bij ja een blok op elke etappe die nog
+>   moet beginnen en waarvoor het lid nog geen slot-ja heeft, op de starttijd
+>   van de etappe (het eerste slot) en met haar route; bij nee of misschien gaan
+>   de etappeblokken van komende etappes weg, slotblokken blijven. Op de tour
+>   zelf nog steeds geen blok. De etappes gaan tegelijk (`Promise.all`), want
+>   elk blok gaat ook naar intervals.icu.
+> - Een slotblok laat het etappeblok wijken via het bestaande
+>   `yieldParentEventBlock` (slot → etappe); de dagelijkse
+>   `refreshEventWorkouts` ruimt een achtergebleven paar op via
+>   `parentBlocksToYield`. Etappeblokken zijn `origin = event`, dus een
+>   herziening houdt ze vast, net als andere clubevents.
+> - FRR-sync (`src/lib/frr/sync.ts`): een nieuwe slot-ja uit Zwift (lid had op
+>   dat slot nog geen antwoord) gaat via `syncEventWorkout` meteen in het
+>   schema, en een ja die bij een slotwissel wegvalt haalt het blok weg; met een
+>   herziening via `requestReplan`. Tot nu toe schreef de sync alleen
+>   `event_rsvps` en kwam het slot pas bij een herziening in beeld. Daarna
+>   `syncTourBlocks`: voor iedereen met een tour-ja de ontbrekende
+>   etappeblokken, voor etappes die FRR later in Zwift zet en voor wie al ja
+>   zei vóór deze ronde. Binnen het tijdbudget van de sync.
+> - Agendafeed en vooruitblik: de tour-ja zelf blijft eruit; de etappeblokken
+>   komen er als training in, zoals elk blok in het schema.
+> - `/hulp` (Wedstrijden → FRR): de tour-ja zet elke komende etappe in je
+>   schema, een slot neemt de plaats in, nee of misschien haalt de etappes weg;
+>   en de slot-ja uit Zwift komt met het slot in je schema.
+> - `tests/unit/fake-db.ts`: een insert of upsert met `.select()` erachter
+>   geeft de geschreven rijen terug, een nieuwe rij krijgt dan een id.
+>
+> **Bewust niet.** Geen nee per etappe (keuze eigenaar: alle etappes). Geen
+> blok voor een etappe waarvan het eerste slot al begonnen is. Een tweede klik
+> op Ja doet niets (`RsvpPicker`); wie vóór deze ronde ja zei, krijgt de
+> etappes via Misschien → Ja, via Nu verversen op /beheer/frr-kalender, of
+> vanzelf via de cron vanaf twee dagen voor de tour.
+>
+> **Geverifieerd:** `tsc --noEmit` (alleen `uqr` ontbreekt, zoals eerder),
+> eslint, nieuwe unittest `frr-tour-blocks` (ja zet komende etappes, slaat een
+> etappe met slot en een gereden etappe over, slot laat etappeblok wijken, nee
+> laat het slotblok staan, tweede ja geeft geen tweede blok) en `frr`,
+> `event-workout-refresh`, `training-events`. Volle suite twee keer: vast alleen
+> `omnium-live` en `club-texts-render`, als eerder; daarnaast per run andere
+> (migratietests, `admin-areas`, `zwift-subgroup-results`, …) die los slagen,
+> dus belasting. **Niet** getest: de sync met echte
+> Zwift-inschrijvingen, het doorzetten naar intervals.icu en het schema in de
+> browser.
+
+### Gebouwd — FRR: meedoen aan een tour zonder tijdslot
+
+> **2026-12-01 — gebouwd, lokaal getest (unit), niet in de browser bekeken;
+> op 2026-12-01 gepusht naar `main`** (eigenaar: "Ja, push"). Commit
+> `b6b3578b`. Geen migratie:
 > `event_rsvps` en de RLS (`rsvps_upsert_own`, alleen je eigen rij) werken al
 > voor elk event; de trigger `event_rsvps_team_join` doet alleen iets bij ZRL.
 >
@@ -13286,7 +13353,9 @@ link naar `/live/[eventId]`, zie de update hierboven).
 >   houden de ja hier buiten:
 >   - schema: `applyEventBlock` zet geen blok (anders een race op dag één om de
 >     starttijd van het eerste slot). `loadScheduleEvents` liet het tourevent
->     als hoofdevent al weg;
+>     als hoofdevent al weg. *(Niet meer waar sinds de ronde "FRR: etappes in
+>     het schema bij een ja op de tour": nog steeds geen blok op de tour zelf,
+>     wel een per etappe.)*;
 >   - agendafeed (`calendar/feed.ts`) en vooruitblik van het weekoverzicht
 >     (`weekly-review/load.ts`);
 >   - Clubmens: `awards.ts`, de ranglijst (`stats/rankings`) en het
@@ -13300,7 +13369,8 @@ link naar `/live/[eventId]`, zie de update hierboven).
 > - De slot-ja uit Zwift laat de tour-ja staan: de opruiming bij een slotwissel
 >   gaat alleen over andere slots van dezelfde etappe.
 > - `/hulp` (Wedstrijden → FRR) noemt het: ja op de tour, niet in schema of
->   agenda. Zoektermen: aanmelden, meedoen, ja.
+>   agenda *(tekst bijgewerkt in de ronde hierboven)*. Zoektermen: aanmelden,
+>   meedoen, ja.
 > - `tests/unit/fake-db.ts` kent nu `or` (alleen `is`/`eq`, met `not.`).
 >
 > **Bewust niet.** Geen ja per etappe zonder slot: te fijnmazig, en de slot-ja
