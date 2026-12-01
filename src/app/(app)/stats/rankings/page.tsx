@@ -31,6 +31,7 @@ import { getRequestAccess, getRequestUser } from "@/lib/auth/request";
 import { StatsTabs } from "../_components/stats-tabs";
 import { getClub } from "@/lib/club";
 import { onlyVisibleProfiles } from "@/lib/profiles/test-accounts";
+import { NOT_FRR_TOUR_EVENT } from "@/lib/events/sub-events";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -114,6 +115,8 @@ async function loadClubEventRsvps(
   const { data: events } = await supabase
     .from("events")
     .select("id, start_at")
+    // Een ja op het FRR-tourevent is geen rit; die telt op het tijdslot.
+    .or(NOT_FRR_TOUR_EVENT)
     .gte("start_at", `${from}T00:00:00.000Z`)
     .lt("start_at", `${to}T00:00:00.000Z`);
   const startById = new Map(

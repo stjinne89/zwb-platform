@@ -7,6 +7,12 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — FRR: meedoen aan een tour zonder tijdslot (2026-12-01): de
+   commit die dit blok toevoegt, op 2026-12-01 gepusht naar `main` (eigenaar:
+   "Ja, bouw het" en "Ja, push"). Geen migratie.** Op het tourevent staat "Ben jij erbij?"; die ja
+   komt niet in het schema, de agendafeed, de vooruitblik of Clubmens. Open:
+   na de deploy op het tourevent van Tour Erupt in de browser bekijken. Zie
+   de ronde met dezelfde naam.
 0. **Gebouwd — Groepstraining: de stappen van de workout als blokken
    (2026-12-01): commit `b660bb68`, op 2026-12-01 gepusht naar `main`
    (eigenaar: "Ja, push"). Geen migratie.** Het eventblok
@@ -9246,7 +9252,8 @@ lid, ook buiten de kalender")*
 > - Tourpagina: sectie Etappes met per etappe de datum en de tijdslotknoppen
 >   (met aantal ZWB'ers), plus klassement en rivalen voor de eerstvolgende
 >   etappe. Een etappepagina toont de tijdsloten zoals eerder; een slotpagina de
->   gewone "Ben jij erbij?".
+>   gewone "Ben jij erbij?". *(Sinds 2026-12-01 ook de tourpagina, zonder blok
+>   in het schema; zie "FRR: meedoen aan een tour zonder tijdslot".)*
 > - De sync zoekt tijdsloten nu op `zwift_event_id` in plaats van op "heeft een
 >   parent", want etappes hebben er nu ook een.
 > - Schema en dashboard: zonder wijziging goed. Het tourevent en de etappes
@@ -13255,6 +13262,59 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Gebouwd — FRR: meedoen aan een tour zonder tijdslot
+
+> **2026-12-01 — gebouwd, lokaal getest (unit), niet in de browser bekeken;
+> op 2026-12-01 gepusht naar `main`** (eigenaar: "Ja, push"). Commit: de commit
+> die dit blok toevoegt. Geen migratie:
+> `event_rsvps` en de RLS (`rsvps_upsert_own`, alleen je eigen rij) werken al
+> voor elk event; de trigger `event_rsvps_team_join` doet alleen iets bij ZRL.
+>
+> **Waarom.** Bij de aankondiging van Tour Erupt (2–10 januari 2027, Zwift-tag
+> `frrerupt`) wilde de eigenaar "alvast kunnen zeggen dat ik er aan meedoe maar
+> nog niet welk tijdslot". Tot nu toe kon je alleen per tijdslot ja zeggen, en
+> die ja komt pas uit de inschrijving op Zwift (`sync.ts`). Voorgesteld (alleen
+> op het tourevent, niet per etappe) en goedgekeurd ("Ja, bouw het").
+>
+> **Nu.**
+> - Tourpagina (`frrLevel === "tour"`): "Ben jij erbij?" met de gewone
+>   `RsvpPicker`, boven de etappes. Etappes houden geen knoppen.
+> - De tour-ja is "ik rijd deze tour", geen race. `isFrrTourEvent` en
+>   `NOT_FRR_TOUR_EVENT` (`src/lib/events/sub-events.ts`) herkennen het
+>   tourevent (wel `frr_tour_id`, geen `frr_stage`, geen `zwift_event_id`), en
+>   houden de ja hier buiten:
+>   - schema: `applyEventBlock` zet geen blok (anders een race op dag één om de
+>     starttijd van het eerste slot). `loadScheduleEvents` liet het tourevent
+>     als hoofdevent al weg;
+>   - agendafeed (`calendar/feed.ts`) en vooruitblik van het weekoverzicht
+>     (`weekly-review/load.ts`);
+>   - Clubmens: `awards.ts`, de ranglijst (`stats/rankings`) en het
+>     dashboardblok (`club-stats.tsx`, cachesleutel `club-stats-moments` naar
+>     v3). Anders telde de tour als extra rit naast de slots.
+> - "Jouw races" op het dashboard toont de tour met "Aangemeld" tot je een
+>   tijdslot van die tour hebt; daarna staan alleen de slots er.
+> - De kalender telde ja's op het tourevent al mee op de tourregel (avatars),
+>   zonder dubbele namen; een nee verbergt de tour onder "voor mij", zoals bij
+>   elk event.
+> - De slot-ja uit Zwift laat de tour-ja staan: de opruiming bij een slotwissel
+>   gaat alleen over andere slots van dezelfde etappe.
+> - `/hulp` (Wedstrijden → FRR) noemt het: ja op de tour, niet in schema of
+>   agenda. Zoektermen: aanmelden, meedoen, ja.
+> - `tests/unit/fake-db.ts` kent nu `or` (alleen `is`/`eq`, met `not.`).
+>
+> **Bewust niet.** Geen ja per etappe zonder slot: te fijnmazig, en de slot-ja
+> komt toch uit Zwift. Geen automatische tour-ja bij een slot-inschrijving en
+> geen herinnering om een slot te kiezen. Geen nieuwe tabel voor "interesse":
+> de ja in `event_rsvps` met de uitzonderingen hierboven is genoeg.
+>
+> **Geverifieerd:** `tsc --noEmit` (alleen `uqr` ontbreekt, zoals eerder),
+> eslint op de gewijzigde bestanden, unittests `event-sub-events` (herkenning
+> en het `or`-filter tegen fake-db), `training-events` en
+> `achievement-week-awards`. Volle suite: alleen `omnium-live` en
+> `club-texts-render` faalden, als eerder (`intervals-ride-sync` en
+> `admin-areas` faalden één keer onder belasting en slagen los). **Niet**
+> getest: de tourpagina in de browser en een ja op productie.
 
 ### Gebouwd — Groepstraining: de stappen van de workout als blokken
 

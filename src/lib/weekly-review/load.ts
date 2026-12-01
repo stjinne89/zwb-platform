@@ -18,6 +18,7 @@ import {
   type PersonalRideRow,
 } from "@/lib/stats/personal";
 import { eventRouteSize } from "@/lib/events/route-size";
+import { isFrrTourEvent } from "@/lib/events/sub-events";
 import { CYCLING_SPORTS } from "@/lib/strava/sports";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { loadAvailability, weekdayOf } from "@/lib/training/availability";
@@ -72,6 +73,9 @@ type EventRef = {
   zwift_route_id?: number | string | null;
   laps?: number | string | null;
   duration_minutes?: number | string | null;
+  frr_tour_id?: string | null;
+  frr_stage?: number | null;
+  zwift_event_id?: number | string | null;
 };
 
 const dayOf = (iso: string) => amsterdamDayKey(new Date(iso));
@@ -357,7 +361,7 @@ export async function buildNextWeekFor(admin: Admin, profileId: string, weekStar
   const weekEnd = addDays(weekStart, 6);
   const window = isoWindow(weekStart, weekEnd);
   const select =
-    "events!inner(id, title, start_at, end_at, distance_km, elevation_m, gpx_path, zwift_route_id, laps, duration_minutes)";
+    "events!inner(id, title, start_at, end_at, distance_km, elevation_m, gpx_path, zwift_route_id, laps, duration_minutes, frr_tour_id, frr_stage, zwift_event_id)";
   const [availability, workouts, lineups, teamAvailability, rsvps] = await Promise.all([
     loadAvailability(admin, profileId, weekStart),
     loadWorkouts(admin, profileId, weekStart, weekEnd),
@@ -380,6 +384,8 @@ export async function buildNextWeekFor(admin: Admin, profileId: string, weekStar
 
   const toEvent = (ref: EventRef | null, status: NextEvent["status"]): NextEvent[] => {
     if (!ref?.id) return [];
+    // Een ja op het FRR-tourevent is geen rit op de eerste dag; de tijdsloten wel.
+    if (isFrrTourEvent(ref)) return [];
     const day = dayOf(ref.start_at);
     if (day < weekStart || day > weekEnd) return [];
     const size = eventRouteSize({ ...ref, distance_km: ref.distance_km ?? null, elevation_m: ref.elevation_m ?? null });

@@ -18,6 +18,7 @@ import {
 import { CYCLING_SPORTS } from "@/lib/strava/sports";
 import { uniqueRides } from "@/lib/rides/unique-rides";
 import { loadTestProfileIds, withoutTestProfiles } from "@/lib/profiles/test-accounts";
+import { NOT_FRR_TOUR_EVENT } from "@/lib/events/sub-events";
 import {
   RiderOfTheMonthCarousel,
   type RiderMetricSlide,
@@ -162,7 +163,8 @@ const loadClubMoments = unstable_cache(
     const from = `${monthStart}T00:00:00.000Z`;
     const testIds = await loadTestProfileIds(admin);
     const [{ data: events }, { data: live }] = await Promise.all([
-      admin.from("events").select("id, start_at").gte("start_at", from),
+      // Een ja op het FRR-tourevent is geen rit; die telt op het tijdslot.
+      admin.from("events").select("id, start_at").or(NOT_FRR_TOUR_EVENT).gte("start_at", from),
       admin
         .from("live_sessions")
         .select("profile_id, started_at, last_seen_at, ended_at")
@@ -189,7 +191,7 @@ const loadClubMoments = unstable_cache(
       live: withoutTestProfiles((live ?? []) as LiveRide[], testIds),
     };
   },
-  ["club-stats-moments", "v2"],
+  ["club-stats-moments", "v3"],
   { revalidate: 600 },
 );
 

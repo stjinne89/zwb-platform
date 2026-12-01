@@ -11,6 +11,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { amsterdamDateKey } from "@/lib/birthdays";
 import { eventLabel } from "@/lib/event-types";
 import { eventRouteSize } from "@/lib/events/route-size";
+import { isFrrTourEvent } from "@/lib/events/sub-events";
 import {
   eventWorkoutDefaults,
   withParentRoutes,
@@ -28,9 +29,15 @@ const PAST_DAYS = 60;
 const FUTURE_DAYS = 400;
 
 const EVENT_COLUMNS =
-  "id, title, type, kind, start_at, end_at, location, distance_km, elevation_m, gpx_path, zwift_route_id, laps, duration_minutes, zwift_event_type, zwift_tags, zwift_workout, parent_event_id";
+  "id, title, type, kind, start_at, end_at, location, distance_km, elevation_m, gpx_path, zwift_route_id, laps, duration_minutes, zwift_event_type, zwift_tags, zwift_workout, parent_event_id, frr_tour_id, frr_stage, zwift_event_id";
 
-export type FeedEvent = ClubEventRow & { kind?: string | null; location?: string | null };
+export type FeedEvent = ClubEventRow & {
+  kind?: string | null;
+  location?: string | null;
+  frr_tour_id?: string | null;
+  frr_stage?: number | null;
+  zwift_event_id?: number | string | null;
+};
 
 export type FeedWorkout = {
   id: string;
@@ -146,7 +153,11 @@ export async function loadCalendarFeed(
   for (const row of [...(rsvps.data ?? []), ...(lineups.data ?? [])] as Array<{
     events: FeedEvent | FeedEvent[] | null;
   }>) {
-    for (const event of joined(row.events)) byId.set(event.id, event);
+    for (const event of joined(row.events)) {
+      // Een ja op het FRR-tourevent is "ik rijd deze tour", geen afspraak op de
+      // eerste dag; de agenda krijgt de tijdsloten (sub-events.ts).
+      if (!isFrrTourEvent(event)) byId.set(event.id, event);
+    }
   }
   // Een ZRL-teamrace heeft zelf geen route; de duur volgt dan uit die van de
   // raceweek erboven.

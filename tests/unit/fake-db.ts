@@ -1,6 +1,7 @@
 // Minimale Supabase-nabootsing in het geheugen, voor tests die meer dan één
 // query per tabel doen. Kent alleen wat de geteste code gebruikt: select, eq,
-// neq, gt, gte, lt, lte, in, is, like, not(col, "is" | "like", …), order,
+// neq, gt, gte, lt, lte, in, is, like, not(col, "is" | "like", …), or (alleen
+// `col.is.null`, `col.eq.x`, met `not.` ervoor), order,
 // limit, range, maybeSingle, single, insert, upsert (onConflict), update en
 // delete. Een kolom mag een JSON-pad zijn (`raw->map->>summary_polyline`); `->>`
 // geeft net als in Postgres tekst terug.
@@ -27,6 +28,20 @@ function field(row: Row, column: string): unknown {
   if (value == null) return null;
   if (!/->>[^>]*$/.test(column)) return value;
   return typeof value === "object" ? JSON.stringify(value) : String(value);
+}
+
+/** Eén voorwaarde uit een PostgREST-`or`: `kolom.is.null`, `kolom.not.eq.3`. */
+function orCondition(part: string): Filter {
+  const [column, ...rest] = part.split(".");
+  const negate = rest[0] === "not";
+  const [operator, raw] = negate ? rest.slice(1) : rest;
+  const value = raw === "null" ? null : raw === "true" ? true : raw === "false" ? false : raw;
+  if (operator !== "is" && operator !== "eq") throw new Error(`fakeDb: or-operator ${operator}`);
+  return (row) => {
+    const actual = field(row, column) ?? null;
+    const hit = operator === "is" ? actual === value : String(actual) === String(value);
+    return negate ? !hit : hit;
+  };
 }
 
 function likePattern(pattern: string): RegExp {
@@ -135,6 +150,10 @@ export function fakeDb(
         operator === "like"
           ? add(`not like ${column}`, (row) => !likePattern(String(value)).test(String(field(row, column) ?? "")))
           : add(`not ${column}`, (row) => (field(row, column) ?? null) !== value),
+      or: (expression: string) => {
+        const conditions = expression.split(",").map(orCondition);
+        return add(`or ${expression}`, (row) => conditions.some((condition) => condition(row)));
+      },
       order: (column: string, opts?: { ascending?: boolean; nullsFirst?: boolean }) => {
         orderBy = {
           column,

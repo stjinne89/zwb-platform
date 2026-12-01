@@ -1679,6 +1679,17 @@ export default async function EventDetailPage({
         </section>
       )}
 
+      {/* FRR-tour: meedoen zeggen voordat je een tijdslot kiest (2026-12-01).
+          Geen race, dus geen blok in het schema; zie isFrrTourEvent. */}
+      {frrLevel === "tour" && (
+        <section className="space-y-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            Ben jij erbij?
+          </h2>
+          <RsvpPicker eventId={event.id} current={myRsvp ?? null} groups={grouped} />
+        </section>
+      )}
+
       {frrLevel === "tour" && frrStages.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">

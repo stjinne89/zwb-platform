@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   groupSubEvents,
+  isFrrTourEvent,
+  NOT_FRR_TOUR_EVENT,
   subEventLabel,
   withoutParentEvents,
 } from "@/lib/events/sub-events";
 import { eventGroupFitsMember, type MemberFit } from "@/lib/events/fit";
 import { generateZrlRound } from "@/lib/teams/zrl-season";
+import { fakeDb } from "./fake-db";
 
 describe("groupSubEvents", () => {
   it("hangt teamevents onder hun hoofdevent", () => {
@@ -129,5 +132,35 @@ describe("eventGroupFitsMember", () => {
 
   it("valt zonder teamevents terug op het event zelf", () => {
     expect(eventGroupFitsMember(parent, [], member).fits).toBe(true);
+  });
+});
+
+describe("isFrrTourEvent", () => {
+  it("herkent alleen het tourevent, niet de etappe of het tijdslot", () => {
+    expect(isFrrTourEvent({ frr_tour_id: "t1", frr_stage: null, zwift_event_id: null })).toBe(true);
+    expect(isFrrTourEvent({ frr_tour_id: "t1", frr_stage: 3, zwift_event_id: null })).toBe(false);
+    expect(isFrrTourEvent({ frr_tour_id: "t1", frr_stage: 3, zwift_event_id: 5123456 })).toBe(false);
+  });
+
+  it("telt een gewoon event zonder tour niet mee", () => {
+    expect(isFrrTourEvent({ frr_tour_id: null, frr_stage: null, zwift_event_id: null })).toBe(false);
+    expect(isFrrTourEvent({})).toBe(false);
+  });
+});
+
+describe("NOT_FRR_TOUR_EVENT", () => {
+  it("laat alleen het tourevent uit een events-query", async () => {
+    const db = fakeDb({
+      events: [
+        { id: "tour", frr_tour_id: "t1", frr_stage: null, zwift_event_id: null },
+        { id: "etappe", frr_tour_id: "t1", frr_stage: 1, zwift_event_id: null },
+        { id: "slot", frr_tour_id: "t1", frr_stage: 1, zwift_event_id: 5123456 },
+        { id: "rit", frr_tour_id: null, frr_stage: null, zwift_event_id: null },
+      ],
+    });
+    const { data } = (await db.from("events").select("id").or(NOT_FRR_TOUR_EVENT)) as {
+      data: Array<{ id: string }>;
+    };
+    expect(data.map((row) => row.id)).toEqual(["etappe", "slot", "rit"]);
   });
 });

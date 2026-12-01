@@ -42,7 +42,7 @@ const HELP_INDEX: HelpResult[] = [
     text: "Etappes en tijdsloten van Flamme Rouge Racing, klassement en renners om in de gaten te houden.",
     href: "/hulp/wedstrijden#teams",
     terms:
-      "frr flamme rouge racing tour ignite erupt oblivion etappe tijdslot slot inschrijven zwift klassement gc egap klasse rivalen tegenstanders renners volgen favoriet ster zwiftpower",
+      "frr flamme rouge racing tour ignite erupt oblivion etappe tijdslot slot inschrijven aanmelden meedoen ja zwift klassement gc egap klasse rivalen tegenstanders renners volgen favoriet ster zwiftpower",
   },
   {
     title: "Racefit",

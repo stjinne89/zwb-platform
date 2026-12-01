@@ -10,7 +10,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { deleteIntervalsWorkoutEvent } from "@/lib/intervals/client";
 import { hasOwnRoute, withParentRoute } from "@/lib/events/route-source";
 import { eventRouteSize } from "@/lib/events/route-size";
-import { withoutParentEvents } from "@/lib/events/sub-events";
+import { isFrrTourEvent, withoutParentEvents } from "@/lib/events/sub-events";
 import { scheduleEventsFilter, teamIdsForRaces, TEAM_RACE_TYPES } from "@/lib/events/team-races";
 import { routeFromZwiftId } from "@/lib/events/zwift-route";
 import { activeBasePlan } from "@/lib/training/active-plan";
@@ -888,6 +888,9 @@ export async function applyEventBlock(
   }
 
   if (!row) return unchanged;
+  // Een ja op het FRR-tourevent is "ik rijd deze tour", geen race op de eerste
+  // dag; het blok komt van het tijdslot (zie sub-events.ts).
+  if (await isFrrTourRow(admin, row as ClubEventRow)) return unchanged;
   const [event] = await withEventRoutes(admin, [row as ClubEventRow]);
 
   // Zonder lopend schema is er niets om het blok in te hangen. De toezegging is
@@ -948,6 +951,16 @@ export async function applyEventBlock(
   // op de fietscomputer.
   const { ok } = await pushWorkoutToIntervals(admin, created.id).catch(() => ({ ok: false }));
   return { inserted: true, removed: false, pushed: ok };
+}
+
+async function isFrrTourRow(admin: Admin, event: ClubEventRow): Promise<boolean> {
+  if (event.type !== "flamme_rouge" || event.parent_event_id) return false;
+  const { data } = await admin
+    .from("events")
+    .select("frr_tour_id, frr_stage, zwift_event_id")
+    .eq("id", event.id)
+    .maybeSingle();
+  return data ? isFrrTourEvent(data) : false;
 }
 
 /**

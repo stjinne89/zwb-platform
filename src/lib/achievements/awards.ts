@@ -15,6 +15,7 @@ import {
   type Ranking,
 } from "@/lib/rankings/rankings";
 import { weekOf, type ActivityRow } from "./week-scores";
+import { NOT_FRR_TOUR_EVENT } from "@/lib/events/sub-events";
 
 export { weeklyScores, type ActivityRow, type WeekScore } from "./week-scores";
 
@@ -211,7 +212,16 @@ const since = (query: Db, column: string, fromWeek: string | null) =>
 /** Clubmens: de ja's op events die in het venster begonnen, en de live-ritten. */
 async function loadClubSources(supabase: Db, fromWeek: string | null, toWeek: string, testIds: Set<string>) {
   const events = await loadPages<{ id: string; start_at: string }>(() =>
-    since(supabase.from("events").select("id, start_at").lt("start_at", `${toWeek}T00:00:00.000Z`), "start_at", fromWeek)
+    since(
+      supabase
+        .from("events")
+        .select("id, start_at")
+        // Een ja op het FRR-tourevent is geen rit; die telt op het tijdslot.
+        .or(NOT_FRR_TOUR_EVENT)
+        .lt("start_at", `${toWeek}T00:00:00.000Z`),
+      "start_at",
+      fromWeek,
+    )
       .order("id"),
   );
   const startById = new Map(events.map((event) => [event.id, event.start_at]));

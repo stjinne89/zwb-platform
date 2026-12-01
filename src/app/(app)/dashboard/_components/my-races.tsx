@@ -13,6 +13,7 @@ import Link from "next/link";
 import { Activity, Radio } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { CLUB_RACE_TYPES } from "@/lib/event-types";
+import { isFrrTourEvent } from "@/lib/events/sub-events";
 import { zwiftDsConfigured } from "@/lib/events/zwift-club";
 import { inDsWindow } from "@/lib/ds/schedule";
 import { inLadderLiveWindow } from "@/lib/club-ladder/live";
@@ -26,6 +27,8 @@ type RaceEvent = {
   team_id: string | null;
   parent_event_id: string | null;
   zwift_event_id: number | string | null;
+  frr_tour_id?: string | null;
+  frr_stage?: number | null;
   distance_km?: number | string | null;
   teams?: { name: string } | { name: string }[] | null;
 };
@@ -44,7 +47,8 @@ type MyRace = {
   dsHref: string | null;
 };
 
-const EVENT_COLUMNS = "id, title, type, start_at, team_id, parent_event_id, zwift_event_id, distance_km";
+const EVENT_COLUMNS =
+  "id, title, type, start_at, team_id, parent_event_id, zwift_event_id, frr_tour_id, frr_stage, distance_km";
 /** Een race die net begon blijft staan, zodat de live stand bereikbaar is. */
 const STARTED_GRACE_MS = 2 * 60 * 60 * 1000;
 const LIVE_LEAD_MS = 15 * 60 * 1000;
@@ -105,18 +109,26 @@ export async function MyRaces({ userId }: { userId: string }) {
   const teamEvents = (teamEventRows ?? []) as unknown as RaceEvent[];
 
   const teamEventIds = new Set(teamEvents.map((event) => event.id));
-  const rsvpEvents = ((rsvpRows ?? []) as unknown as Array<{
+  const allRsvpEvents = ((rsvpRows ?? []) as unknown as Array<{
     events: RaceEvent | RaceEvent[] | null;
   }>)
     .map((row) => (Array.isArray(row.events) ? row.events[0] : row.events))
-    .filter(
-      (event): event is RaceEvent =>
-        Boolean(event) &&
-        CLUB_RACE_TYPES.includes(event!.type) &&
-        event!.start_at >= fromIso &&
-        event!.start_at <= toIso &&
-        !teamEventIds.has(event!.id),
-    );
+    .filter((event): event is RaceEvent => Boolean(event));
+  // Een ja op het FRR-tourevent ("ik rijd deze tour") staat hier tot het lid
+  // een tijdslot heeft; daarna tonen de slots de tour.
+  const toursWithSlot = new Set(
+    allRsvpEvents
+      .filter((event) => event.frr_tour_id && event.zwift_event_id != null)
+      .map((event) => event.frr_tour_id as string),
+  );
+  const rsvpEvents = allRsvpEvents.filter(
+    (event) =>
+      CLUB_RACE_TYPES.includes(event.type) &&
+      event.start_at >= fromIso &&
+      event.start_at <= toIso &&
+      !teamEventIds.has(event.id) &&
+      !(isFrrTourEvent(event) && toursWithSlot.has(event.frr_tour_id as string)),
+  );
 
   if (teamEvents.length === 0 && rsvpEvents.length === 0) return null;
 

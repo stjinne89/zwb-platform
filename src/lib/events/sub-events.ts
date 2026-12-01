@@ -6,10 +6,30 @@
 // zonder team. Overzichten (kalender, dashboard) tonen het hoofdevent; alles
 // waar een lid zich voor opgeeft of op plant (RSVP, schema, verslagen) gebeurt
 // op het onderste event.
+//
+// Uitzondering sinds 2026-12-01: op het FRR-tourevent mag een lid ja zeggen
+// voordat het een tijdslot kiest ("ik rijd deze tour"). Die ja is geen race:
+// geen blok in het schema, geen regel in de agendafeed, geen rit voor Clubmens.
+// Zie isFrrTourEvent en NOT_FRR_TOUR_EVENT.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type ParentLink = { id: string; parent_event_id?: string | null };
+
+type FrrLevelFields = {
+  frr_tour_id?: string | null;
+  frr_stage?: number | null;
+  zwift_event_id?: number | string | null;
+};
+
+/** Het tourevent van een FRR-tour (migr. 0196): geen etappe en geen tijdslot. */
+export function isFrrTourEvent(row: FrrLevelFields): boolean {
+  return Boolean(row.frr_tour_id) && row.frr_stage == null && row.zwift_event_id == null;
+}
+
+/** PostgREST-`or`-filter dat FRR-tourevents uit een events-query laat. */
+export const NOT_FRR_TOUR_EVENT =
+  "frr_tour_id.is.null,frr_stage.not.is.null,zwift_event_id.not.is.null";
 
 /** Splitst een lijst events in losse/hoofdevents en teamevents per hoofdevent. */
 export function groupSubEvents<T extends ParentLink>(rows: T[]) {
