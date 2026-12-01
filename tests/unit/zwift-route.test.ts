@@ -195,7 +195,7 @@ describe("mapZwiftEvent", () => {
 });
 
 describe("sameZwiftWorkout", () => {
-  const workout = { name: "Twenty Torch", seconds: 1200, pct: 79, url: "https://cdn.zwift.com/x.xml" };
+  const workout = { name: "Twenty Torch", seconds: 1200, pct: 79, url: "https://cdn.zwift.com/x.xml", blocks: [] };
 
   it("vergelijkt per veld, los van de sleutelvolgorde van jsonb", () => {
     expect(sameZwiftWorkout(workout, { pct: 79, url: workout.url, name: "Twenty Torch", seconds: 1200 })).toBe(true);
@@ -203,6 +203,16 @@ describe("sameZwiftWorkout", () => {
     expect(sameZwiftWorkout(workout, null)).toBe(false);
     expect(sameZwiftWorkout(null, null)).toBe(true);
     expect(sameZwiftWorkout(null, workout)).toBe(false);
+  });
+
+  it("ziet gewijzigde blokken, en vult een workout van vóór de blokken aan", () => {
+    const blocks = [{ minutes: 20, low: 74, high: 84, kind: "steady" as const }];
+    const next = { ...workout, blocks };
+    expect(sameZwiftWorkout(next, { ...workout, blocks: [{ high: 84, kind: "steady", low: 74, minutes: 20 }] })).toBe(true);
+    expect(sameZwiftWorkout(next, { ...workout, blocks: [{ ...blocks[0], burstSeconds: 6 }] })).toBe(false);
+    const stored: Record<string, unknown> = { ...workout };
+    delete stored.blocks;
+    expect(sameZwiftWorkout(next, stored)).toBe(false);
   });
 });
 

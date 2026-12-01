@@ -7,6 +7,12 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — Groepstraining: de stappen van de workout als blokken
+   (2026-12-01): lokaal gecommit, niet gepusht. Geen migratie.** Het eventblok
+   van een Zwift-groepstraining bestaat nu uit de stappen van de workout,
+   afgerond op hele minuten, met een burst voor een korte sprint. Open: na de
+   push nakijken dat de trainingscron `blocks` bij beide warming-ups opslaat en
+   het eventblok bij de leden vervangt. Zie de ronde met dezelfde naam.
 0. **Hersteld — Lead-in in het Zwift-profiel (2026-12-01): de commit die dit
    blok toevoegt, op 2026-12-01 gepusht naar `main` (eigenaar: "Ja, push").
    Geen migratie.** Het hoogteprofiel van een Zwift-rit tekent de
@@ -13236,6 +13242,64 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Gebouwd — Groepstraining: de stappen van de workout als blokken
+
+> **2026-12-01 — gebouwd, lokaal getest (unit), niet in de browser bekeken,
+> lokaal gecommit en niet gepusht.** Commit: de commit die dit blok toevoegt.
+> Geen migratie: `events.zwift_workout` (jsonb, migratie 0376) krijgt er alleen
+> een sleutel `blocks` bij. Het kopcommentaar van 0376 noemt nog de oude vorm
+> `{name, seconds, pct, url}`; die migratie staat al op productie en is niet
+> aangepast.
+>
+> **Waarom.** De eigenaar zag in het schema nog steeds één blok voor de
+> warming-up ("Ik zie nu nog steeds enkel het hele blok niet de workout"). Dat
+> was de keuze van 2026-11-27, gemaakt voor Twenty Torch. Intussen staat de
+> echte warming-up in beide ZRL-warm-ups (Aqua 5821744 en Lime 5822116): INEOS
+> Pre-Race Warm-up, 20 minuten. Die bestaat uit stappen van hele minuten plus
+> drie sprints van 6 seconden en één stap van 30 s op 110%, en past dus bijna
+> precies in blokken van hele minuten. Voorgesteld en goedgekeurd ("Ja,
+> bouwen").
+>
+> **Nu.**
+> - `summarizeZwo` geeft ook `blocks`: `{minutes, low, high, kind,
+>   burstSeconds?}` (vermogen in %FTP, `kind` warmup/cooldown/steady/free).
+>   Regels in `zwoBlocks`: een stap van hooguit 30 s vanaf 120% is een sprint en
+>   wordt de burst vooraan de stap erna; een andere stap korter dan een minuut
+>   gaat op in het blok ervoor, met het bereik van beide; de grenzen worden vanaf
+>   het begin op hele minuten afgerond, zodat de som de afgeronde duur is; een
+>   blok van 0 minuten gaat op in het vorige. Hooguit 120 blokken.
+> - INEOS wordt: inrijden 5 min 35-55%, 2 min 60%, 2 min 70%, 2 min 85%, 2 min
+>   100-110% (de 30 s op 110% zit erin), 2 min 55%, drie keer 1 min 55% met een
+>   sprint van 6 s, uitrijden 2 min 35-55%. Hooguit 12 seconden van het
+>   bestand af. Ongeveer 17 TSS; als één blok was dat 15 (de burst rekent met
+>   150-200%, het bestand met minder).
+> - `eventWorkoutBlocks` zet die blokken in het schema. Naam: Inrijden,
+>   Uitrijden, Vrij rijden, Sprint (bij een burst) of de trainingsvorm van het
+>   midden; doel `low-high%`; de clubnotitie alleen bij het eerste blok. De
+>   duur van het event is de som van de blokken. Een opgeslagen workout zonder
+>   blokken of met een onbruikbaar blok blijft één blok.
+> - `sameZwiftWorkout` vergelijkt ook de blokken, dus de cron van elk uur slaat
+>   de blokken bij de bestaande warming-ups vanzelf op, en
+>   `refreshEventWorkouts` zet ze in dezelfde ronde door.
+> - `refreshEventWorkouts` vervangt de blokken van een groepstraining met
+>   gelezen stappen altijd, ook als het lid ze had aangepast. Bewust: in Zwift
+>   rijdt het lid toch de workout van het event. Zonder stappen geldt de oude
+>   regel (alleen bij één blok).
+> - `/hulp` (Schema → Clubevents in je schema): "met de stappen van de workout
+>   van het event, afgerond op hele minuten".
+>
+> **Bewust niet.** Geen stappen in seconden: een ladder als Twenty Torch
+> (60/45/30/15 s) blijft een grove benadering in minuten. Geen aan/uit-patroon
+> uit `IntervalsT` halen: de herhalingen worden losse stappen en daarna
+> afgerond. Geen workout per subgroep, zoals in de vorige ronde.
+>
+> **Geverifieerd:** `tsc --noEmit` (alleen `uqr` ontbreekt, zoals eerder), eslint, de unittests van `zwift-zwo` (blokken, afronding, sprint aan
+> het eind), `training-events` (blokken in het schema, terugval op één blok),
+> `zwift-route` (`sameZwiftWorkout` met blokken), `race-warmup` en
+> `link-prefill`; `eventWorkoutBlocks` gedraaid op het echte INEOS-bestand.
+> Volle suite: alleen `omnium-live` en `club-texts-render` faalden, als eerder.
+> **Niet** getest: de cron op productie en het schema in de browser.
+
 ### Gebouwd — Sprints en KOM's uit Zwifts tabel als zwift-data ze mist
 
 > **2026-12-01 — gebouwd en op 2026-12-01 gepusht naar `main`** (eigenaar: "Ja,
@@ -13941,7 +14005,9 @@ kwam: "Ja, bouwen".
 > endpoint per event geeft voor de warming-up dezelfde `customUrl`. Volgens de
 > eigenaar wordt Twenty Torch nog vervangen door een andere workout.
 >
-> **Keuze: één blok, geen stappen.** Een ZWB-blok duurt hele minuten. Seconden
+> **Keuze: één blok, geen stappen.** *(Achterhaald sinds 2026-12-01: het
+> schema krijgt nu de stappen als minuutblokken, zie "Groepstraining: de
+> stappen van de workout als blokken".)* Een ZWB-blok duurt hele minuten. Seconden
 > kunnen binnen een blok alleen als burst vooraan (≤30 s, altijd 150-200%) of
 > als vaste aan/uit-herhaling. De ladders van Twenty Torch (60/45/30/15 s met
 > 20 s rust, oplopend) passen daar niet in. Drie opties voorgelegd: één blok met
@@ -13962,7 +14028,8 @@ kwam: "Ja, bouwen".
 > - `mapZwiftEvent` geeft `workoutUrl`: de eerste subgroep met een link, anders
 >   die van het event, en alleen op cdn.zwift.com. `storeZwiftEventRules`, dat
 >   bij het opslaan van een event met Zwift-link al draait, slaat bij een
->   `GROUP_WORKOUT` ook `zwift_workout` op (`{name, seconds, pct, url}`). Is het
+>   `GROUP_WORKOUT` ook `zwift_workout` op (`{name, seconds, pct, url}`, sinds
+  2026-12-01 ook `blocks`). Is het
 >   bestand even niet te lezen, dan blijft de vorige staan; zonder link gaat hij
 >   eraf.
 > - `refreshZwiftWorkouts` in de trainingscron (`/api/training/adaptations/daily`,

@@ -20,6 +20,7 @@ import { zwiftRaceModelMinutes, type ZwiftRaceKind } from "@/lib/training/race-m
 import {
   intensityFromPct,
   normalizeWorkoutBlocks,
+  trainingFormForPct,
   type WorkoutBlock,
   type WorkoutIntensity,
 } from "@/lib/training/workouts";
@@ -222,8 +223,9 @@ export function zwiftRaceKind(event: ClubEventRow): ZwiftRaceKind | null {
  *
  * Sinds 2026-11-27 gaat de workout van het event zelf voor, als die is gelezen
  * (`zwift_workout`, migratie 0376): de duur van het bestand en het
- * belastingsgelijke vermogen (zwiftWorkoutOf). Eén blok, geen stappen: zie
- * lib/zwift/zwo.ts.
+ * belastingsgelijke vermogen (zwiftWorkoutOf). Sinds 2026-12-01 ook de stappen,
+ * als blokken van hele minuten met een burst voor een korte sprint (zie
+ * lib/zwift/zwo.ts); een workout van vóór die dag zonder blokken blijft één blok.
  */
 export type ZwiftGroupKind = "ride" | "workout";
 
@@ -249,11 +251,22 @@ export function zwiftGroupKind(event: ClubEventRow): ZwiftGroupKind | null {
 /** Zoveel %FTP ligt het doel van een groepstraining met workout onder en boven het gemiddelde. */
 const ZWIFT_WORKOUT_TARGET_SPREAD = 5;
 
+export type ZwiftWorkoutBlock = {
+  minutes: number;
+  low: number;
+  high: number;
+  kind: string;
+  burstSeconds?: number;
+};
+
 /**
- * De gelezen workout van een groepstraining: duur in seconden en het
- * belastingsgelijke vermogen in %FTP, of null als er geen bruikbare is. Puur.
+ * De gelezen workout van een groepstraining: duur in seconden, het
+ * belastingsgelijke vermogen in %FTP en de blokken (leeg bij een workout van
+ * vóór 2026-12-01), of null als er geen bruikbare is. Puur.
  */
-export function zwiftWorkoutOf(event: ClubEventRow): { seconds: number; pct: number } | null {
+export function zwiftWorkoutOf(
+  event: ClubEventRow,
+): { seconds: number; pct: number; blocks: ZwiftWorkoutBlock[] } | null {
   if (zwiftGroupKind(event) !== "workout") return null;
   const value = event.zwift_workout;
   if (!value || typeof value !== "object") return null;
@@ -261,7 +274,38 @@ export function zwiftWorkoutOf(event: ClubEventRow): { seconds: number; pct: num
   const seconds = Number(record.seconds);
   const pct = Number(record.pct);
   if (!Number.isFinite(seconds) || seconds < 60 || !Number.isFinite(pct) || pct <= 0 || pct > 300) return null;
-  return { seconds, pct: Math.round(pct) };
+  return { seconds, pct: Math.round(pct), blocks: zwiftWorkoutBlocksOf(record.blocks) };
+}
+
+/** Alleen als elk blok bruikbaar is; anders geen blokken, en dus één blok. */
+function zwiftWorkoutBlocksOf(value: unknown): ZwiftWorkoutBlock[] {
+  if (!Array.isArray(value) || value.length === 0) return [];
+  const blocks: ZwiftWorkoutBlock[] = [];
+  for (const row of value) {
+    const record = (row ?? {}) as Record<string, unknown>;
+    const minutes = Number(record.minutes);
+    const low = Number(record.low);
+    const high = Number(record.high);
+    if (!Number.isInteger(minutes) || minutes < 1 || !(low > 0) || !(high >= low) || high > 300) return [];
+    const burst = Number(record.burstSeconds);
+    blocks.push({
+      minutes,
+      low: Math.round(low),
+      high: Math.round(high),
+      kind: String(record.kind ?? "steady"),
+      ...(Number.isFinite(burst) && burst > 0 ? { burstSeconds: Math.round(burst) } : {}),
+    });
+  }
+  return blocks;
+}
+
+/** De naam van een blok uit de workout van een groepstraining. */
+function zwiftWorkoutBlockLabel(block: ZwiftWorkoutBlock, pct: number): string {
+  if (block.kind === "warmup") return "Inrijden";
+  if (block.kind === "cooldown") return "Uitrijden";
+  if (block.kind === "free") return "Vrij rijden";
+  if (block.burstSeconds) return "Sprint";
+  return trainingFormForPct(pct);
 }
 
 /** Geschatte duur van een groepsrit in minuten, of null zonder afstand of route. */
@@ -372,8 +416,11 @@ export function eventWorkoutDefaults(
   const workout = zwiftWorkoutOf(event);
   if (workout) {
     const spread = ZWIFT_WORKOUT_TARGET_SPREAD;
+    const minutes = workout.blocks.length > 0
+      ? workout.blocks.reduce((sum, block) => sum + block.minutes, 0)
+      : Math.round(workout.seconds / 60);
     return {
-      durationMinutes: Math.min(MAX_EVENT_MINUTES, Math.max(1, Math.round(workout.seconds / 60))),
+      durationMinutes: Math.min(MAX_EVENT_MINUTES, Math.max(1, minutes)),
       durationSource: "vast",
       intensity: intensityFromPct(workout.pct),
       target: `${Math.max(1, workout.pct - spread)}-${workout.pct + spread}%`,
@@ -416,12 +463,33 @@ function gravelMinutes(type: string, minutes: number | null): number | null {
   return minutes != null && type === "gravel_race" ? Math.round(minutes * GRAVEL_TIME_FACTOR) : minutes;
 }
 
-/** Het ene blok waaruit een event in het schema bestaat. */
+/**
+ * De blokken waaruit een event in het schema bestaat: de stappen van de
+ * workout van een groepstraining, anders één blok.
+ */
 export function eventWorkoutBlocks(
   event: ClubEventRow,
   options: EventWorkoutOptions = {},
 ): WorkoutBlock[] {
   const { durationMinutes, intensity, target } = eventWorkoutDefaults(event, options);
+  const workout = zwiftWorkoutOf(event);
+  if (workout && workout.blocks.length > 0) {
+    const note = eventBlockNote(options.clubShortName);
+    return normalizeWorkoutBlocks(
+      workout.blocks.map((block, index) => {
+        const mid = Math.round((block.low + block.high) / 2);
+        return {
+          label: zwiftWorkoutBlockLabel(block, mid),
+          durationMinutes: block.minutes,
+          target: block.low === block.high ? `${block.low}%` : `${block.low}-${block.high}%`,
+          notes: index === 0 ? note : "",
+          intensity: intensityFromPct(mid),
+          ...(block.burstSeconds ? { burstSeconds: block.burstSeconds } : {}),
+        };
+      }),
+      intensity,
+    );
+  }
   return normalizeWorkoutBlocks(
     [
       {
@@ -1119,7 +1187,9 @@ export async function refreshEventWorkouts(
         event.title,
       ),
     };
-    if (current.length === 1) {
+    // Een groepstraining met gelezen stappen volgt Zwift, ook als het lid de
+    // blokken had aangepast: in Zwift rijdt het lid toch de workout van het event.
+    if (current.length === 1 || (zwiftWorkoutOf(event)?.blocks.length ?? 0) > 0) {
       const options = { racePace: racePaces.get(workout.profile_id as string) ?? 1, clubShortName: clubTexts.shortName };
       const blocks = eventWorkoutBlocks(event, options);
       const { durationMinutes, intensity } = eventWorkoutDefaults(event, options);

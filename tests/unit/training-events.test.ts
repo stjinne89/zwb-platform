@@ -281,6 +281,55 @@ describe("Zwift-groepsritten", () => {
     expect(estimateTrainingLoad(eventWorkoutBlocks(warmup))).toBeCloseTo(20.8, 0);
   });
 
+  it("zet de stappen van de workout als blokken in het schema", () => {
+    const warmup = event({
+      title: "ZWB ZRL Aqua Warm up sessie",
+      type: "zwift",
+      start_at: "2026-12-01T19:35:00+01:00",
+      zwift_event_type: "GROUP_WORKOUT",
+      zwift_workout: {
+        name: "INEOS Pre-Race Warm-up",
+        seconds: 1200,
+        pct: 67,
+        url: "https://cdn.zwift.com/x.xml",
+        blocks: [
+          { minutes: 5, low: 35, high: 55, kind: "warmup" },
+          { minutes: 2, low: 85, high: 85, kind: "steady" },
+          { minutes: 1, low: 55, high: 55, kind: "steady", burstSeconds: 6 },
+          { minutes: 2, low: 35, high: 55, kind: "cooldown" },
+        ],
+      },
+    });
+    const blocks = eventWorkoutBlocks(warmup, { clubShortName: "Club" });
+    expect(blocks.map(({ label, durationMinutes, target, intensity, burstSeconds }) => ({
+      label,
+      durationMinutes,
+      target,
+      intensity,
+      burstSeconds,
+    }))).toEqual([
+      { label: "Inrijden", durationMinutes: 5, target: "35-55%", intensity: "recovery", burstSeconds: undefined },
+      { label: "Tempo", durationMinutes: 2, target: "85%", intensity: "tempo", burstSeconds: undefined },
+      { label: "Sprint", durationMinutes: 1, target: "55%", intensity: "recovery", burstSeconds: 6 },
+      { label: "Uitrijden", durationMinutes: 2, target: "35-55%", intensity: "recovery", burstSeconds: undefined },
+    ]);
+    // De notitie staat alleen bij het eerste blok.
+    expect(blocks.slice(1).every((block) => block.notes === "")).toBe(true);
+    expect(blocks[0].notes).not.toBe("");
+    // De duur is de som van de blokken.
+    expect(eventWorkoutDefaults(warmup).durationMinutes).toBe(10);
+  });
+
+  it("valt terug op één blok bij een onbruikbaar blok", () => {
+    const warmup = event({
+      type: "zwift",
+      zwift_event_type: "GROUP_WORKOUT",
+      zwift_workout: { seconds: 600, pct: 70, blocks: [{ minutes: 0, low: 50, high: 60, kind: "steady" }] },
+    });
+    expect(eventWorkoutBlocks(warmup)).toHaveLength(1);
+    expect(eventWorkoutDefaults(warmup).durationMinutes).toBe(10);
+  });
+
   it("valt terug op de schatting zonder bruikbare workout", () => {
     const base = { type: "zwift", zwift_event_type: "GROUP_WORKOUT" };
     expect(eventWorkoutDefaults(event({ ...base, zwift_workout: null })).target).toBe("80-90%");

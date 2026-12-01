@@ -470,8 +470,20 @@ export function sameZwiftWorkout(next: ZwiftWorkout | null, stored: unknown): bo
     old.name === next.name &&
     Number(old.seconds) === next.seconds &&
     Number(old.pct) === next.pct &&
-    old.url === next.url
+    old.url === next.url &&
+    blocksKey(old.blocks) === blocksKey(next.blocks)
   );
+}
+
+/** De blokken als vaste tekst, los van de sleutelvolgorde; een opgeslagen workout van vóór 2026-12-01 heeft er geen. */
+function blocksKey(value: unknown): string {
+  if (!Array.isArray(value)) return "";
+  return value
+    .map((block) => {
+      const row = (block ?? {}) as Record<string, unknown>;
+      return [row.minutes, row.low, row.high, row.kind, row.burstSeconds ?? 0].map(String).join(",");
+    })
+    .join("|");
 }
 
 /** Hoe ver vooruit de workout van een groepstraining elk uur wordt nagekeken. */
