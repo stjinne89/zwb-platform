@@ -121,15 +121,30 @@ export function dsRaceCard(input: {
 }
 
 /**
- * De routenaam zoals Sauce hem geeft. zwift-data zet bij zeven Watopia-routes de
- * wereld ervoor ("Watopia Figure 8 Reverse"); de kaart van de Director Sportif
- * voor ZRL W4 2026/27 heet "Figure 8 Reverse" en werkt in Sauce. Voor de andere
- * zes (Flat Route, Hilly Route, …) is dat een AANNAME: niet in Sauce nagekeken.
+ * De routenaam zoals Sauce hem geeft, want de Director Sportif gebruikt een
+ * kaart alleen op een route met precies die naam. zwift-data zet bij zeven
+ * Watopia-routes de wereld ervoor ("Watopia Figure 8 Reverse"); Sauce niet.
+ * Nagekeken tegen Sauce' `getRoutes` (2026-12-01); de vier die dan nog
+ * verschillen, staan in SAUCE_NAMES.
  */
-export function sauceRouteName(name: string, world: string | null): string {
+export function sauceRouteName(name: string, world: string | null, routeId?: number | null): string {
+  const own = routeId == null ? undefined : SAUCE_NAMES[routeId >>> 0];
+  if (own) return own;
   if (world?.toLowerCase() !== "watopia") return name;
   return name.replace(/^Watopia\s+/i, "");
 }
+
+/**
+ * Routes waar Sauce (de spelbestanden) een andere naam geeft dan zwift-data,
+ * ook na het weglaten van "Watopia". Uit `getRoutes` van Sauce 2.3.4 op de
+ * Sauce-pc, 2026-12-01: van de 347 routes die beide kennen, klopten er 343.
+ */
+const SAUCE_NAMES: Record<number, string> = {
+  764532081: "The PRL Half",
+  2196019512: "2015 Worlds Course",
+  2204461619: "The PRL Full",
+  2494975884: "The Pretzel",
+};
 
 /** Bestandsnaam: alleen letters, cijfers en streepjes. */
 export function dsRaceCardFilename(routeName: string, startAt: string | null): string {

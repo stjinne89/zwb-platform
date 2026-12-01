@@ -110,3 +110,11 @@ describe("sauceRouteName", () => {
     expect(sauceRouteName("London Loop", "london")).toBe("London Loop");
   });
 });
+
+describe("sauceRouteName met de namen uit Sauce", () => {
+  it("neemt de naam uit Sauce waar zwift-data afwijkt", () => {
+    expect(sauceRouteName("Watopia Pretzel", "watopia", 2494975884)).toBe("The Pretzel");
+    expect(sauceRouteName("Richmond UCI Worlds", "richmond", 2196019512)).toBe("2015 Worlds Course");
+    expect(sauceRouteName("Watopia Figure 8 Reverse", "watopia", 553661379)).toBe("Figure 8 Reverse");
+  });
+});

@@ -50,7 +50,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const result = await loadPacingRoute(supabase, routeEvent);
   if (!result.ok) return new NextResponse("route not loaded", { status: 404 });
   const loaded = result.loaded;
-  const routeName = loaded.routeName ? sauceRouteName(loaded.routeName, loaded.world) : null;
+  const routeName = loaded.routeName ? sauceRouteName(loaded.routeName, loaded.world, Number(routeEvent.zwift_route_id)) : null;
   if (!routeName) return new NextResponse("route not loaded", { status: 404 });
   const keyPoints = routeKeyPoints({
     segments: loaded.route.segments,

@@ -14639,8 +14639,8 @@ toegepast. Daarna gecontroleerd: `authenticated` leest van `tv_devices` alleen
     - Routenaam: de DS gebruikt een kaart alleen op een route met precies die
       naam. zwift-data zet "Watopia" voor zeven routes; de DS-kaart van ZRL W4
       heet "Figure 8 Reverse", dus dat voorvoegsel valt weg
-      (`sauceRouteName`). Voor de andere zes is dat een aanname. Een volledige
-      controle kan met Sauce' `getRoutes` op de Sauce-pc.
+      (`sauceRouteName`). *(Aangevuld 2026-12-01, zie "Routenamen tegen
+      Sauce" hieronder: nagekeken, vier routes kregen een eigen naam.)*
     - De route van de eigen subgroep staat bij ZRL al op het event
       (`zrl-route-sync`); de kaart volgt die.
     - Bewust niet: het eigen plan per sprint en de powerupkeuze (die vult het
@@ -14652,7 +14652,19 @@ toegepast. Daarna gecontroleerd: `authenticated` leest van `tv_devices` alleen
   ronde `omnium-live.test.ts` (geen `.env.local` in de worktree) en
   `club-texts-render` "beheer noemt ZWB niet"; `tsc` mist `uqr` in deze
   worktree. **Niet geverifieerd:** de knop in de browser, een download tegen
-  productiedata, het inladen in de DS en de routenamen in Sauce.
+  productiedata en het inladen in de DS. *(De eigenaar laadde op 2026-12-01
+  een racekaart in de DS op de Sauce-pc; of de mod hem aannam, staat alleen in
+  dat venster.)*
+- **Routenamen tegen Sauce (2026-12-01, de commit die dit blok toevoegt, op 2026-12-01 gepusht naar `main`; eigenaar: "Alleen pushen").** Met de Sauce-pc
+  aan (Sauce 2.3.4) `getRoutes` opgehaald en per route-ID naast
+  `sauceRouteName` gelegd: van de 347 routes die beide kennen, klopten er 343,
+  ook de Watopia-routes zonder voorvoegsel (Flat Route, Hilly Route, …). Vier
+  weken af en staan nu met de naam uit Sauce in `SAUCE_NAMES`: The PRL Half,
+  The PRL Full, 2015 Worlds Course, The Pretzel (die laatste ging door het
+  weglaten van "Watopia" juist mis). 31 routes van zwift-data en het
+  supplement kent Sauce niet. Wat opviel: `getRoutes` geeft per route ook de
+  bogen (`arches`: segment-ID, plek, `givesPowerUp`), voor 329 routes; de
+  racekaart kent nu maar vier archId's (`arch-ids.ts`). **Bewust niet** geëxporteerd: de eigenaar koos alleen de naamcorrectie te pushen. Open vraag als het later wel moet: of Sauce' `getSegments` per boog de archId geeft die `arch_powerup` nodig heeft.
 - **Race-analyse uit een DS-opname (2026-12-01, commit `559fe7a9`, op 2026-12-01
   gepusht naar `main`).** Vraag van de eigenaar: levert de opname extra informatie
   voor de race-analyse? Ja: de app weet wat een renner trapte, niet waar hij
