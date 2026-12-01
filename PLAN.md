@@ -7,6 +7,13 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Hersteld — Garmin-sessie bleef na de rit open (2026-12-01): de commit
+   die dit blok toevoegt, op 2026-12-01 gepusht naar `main` (eigenaar: "Ja").
+   Geen migratie.** Na de rit sluit een Garmin-sessie nu ook als het
+   ophalen faalt, na 30 minuten zonder punt; foutmeldingen noemen de stap;
+   een tweede start-mail geeft geen tweede melding. Open: de echte oorzaak van
+   de fouten na de rit uit de Netlify-logs halen. Zie de ronde met dezelfde
+   naam.
 0. **Gebouwd — Powerup-iconen in de tekst van het racebriefje (2026-12-01):
    de commit die dit blok toevoegt, op 2026-12-01 gepusht naar `main`
    (eigenaar: "Ja, bouw en push"). Geen migratie.** In Belangrijke punten en
@@ -13215,6 +13222,64 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Hersteld — Garmin-sessie bleef na de rit open
+
+> **2026-12-01 — gebouwd, lokaal getest (unit), op 2026-12-01 gepusht naar
+> `main` (eigenaar: "Ja").** Commit: de commit die dit blok toevoegt. Geen
+> migratie.
+>
+> **Waarom.** De eigenaar vroeg wat er misgaat met de Garmin LiveTrack-koppeling.
+> Productie bekeken via de Supabase-connector. Tijdens een rit gaat het goed:
+> sinds de fix van 2026-11-17 geen gat van meer dan 3 minuten in de posities,
+> ongeveer een punt per 10 s. De health-check `garmin_livetrack` slaagt
+> sindsdien elk uur, met tien time-outs (6 s) sinds 2026-11-13, de laatste op
+> 2026-12-01 08:00. Twee dingen gingen wel mis:
+> - **Na de rit.** Bij 3 van de ongeveer 9 Garmin-ritten sinds 2026-11-17
+>   faalde het ophalen zodra er geen nieuwe punten meer kwamen (2026-11-17,
+>   2026-11-19, 2026-11-28). `errorUpdate` sloot alleen 8 uur na de start, dus
+>   de sessie bleef open tot de cleanup hem 2 uur na het laatste punt sloot
+>   (2026-11-28: laatste punt 12:06, gesloten 14:15), en al die tijd werd Garmin
+>   elke 30 s bevraagd. Op `/live` viel het niet op: die verbergt een renner na
+>   15 minuten zonder teken van leven.
+> - **Dubbele start-mail.** Bij één lid kwam de LiveTrack-mail op 4, 17, 18 en
+>   19 november twee keer binnen, seconden na elkaar en met elk een andere
+>   sessielink. Elke mail gaf een nieuwe sessie (de eerste leeg en meteen
+>   gesloten) en een melding "… is live". Op 2026-11-28 kwam er midden in een
+>   rit een nieuwe link (10:00, laatste punt van de oude 09:51).
+>
+> **Wat.**
+> - `errorUpdate` sluit ook als `last_seen_at` (laatste punt of mail) meer dan
+>   30 minuten oud is (`SILENT_ENDED_AFTER_MS`), dezelfde regel als bij een
+>   geslaagde ronde. Geldt ook voor Wahoo, waar de 30 minuten al de regel was.
+> - Garmin-fouten noemen de stap: `Garmin pagina|sessie|trackpoints: HTTP 403`
+>   of `…: The operation was aborted due to timeout` (`garminStepError`). Tot
+>   nu toe zei een time-out niet welke aanroep het was. Dit staat alleen in de
+>   functielogs (`[live] garmin-sessie … niet uit te lezen`); in het detail van
+>   de health-check alleen voor de pagina-stap.
+> - Inbound-mail: vervangt een nieuwe link een open externe sessie die minder
+>   dan 30 minuten geleden nog iets liet zien (`continuesOpenRide`), dan gaat
+>   er geen tweede melding uit. Een open sessie die al langer stil is, telt als
+>   een nieuwe rit.
+>
+> **Bewust niet.** De oorzaak van de fouten na de rit is niet gevonden: die
+> staat in de Netlify-logs, die hier niet leesbaar zijn, en een proef tegen de
+> Garmin-API vanaf deze pc werd geweigerd. Daarom geen eigen afhandeling per
+> status. Geen kolom met de laatste fout op `live_sessions` (zou een migratie
+> vragen voor iets dat de logs al tonen). De sessie bij een nieuwe link niet
+> doorzetten in dezelfde rij: de rit van 28 november staat dus nog steeds in
+> twee delen op de kaart. Keerzijde van de nieuwe regel: valt Garmin halverwege
+> een rit 30 minuten uit, dan sluit de sessie en komt hij niet terug als
+> Garmin herstelt. Voorheen bleef hij tot 8 uur open, maar ook toen zonder
+> posities en na 15 minuten onzichtbaar op `/live`.
+>
+> **Geverifieerd:** `tsc --noEmit`, eslint op de gewijzigde bestanden,
+> `live-external-livetrack.test.ts` (nieuw: de rit van 28 november, de stap in
+> de fout, en dubbele/doorlopende links) en `health-checks.test.ts`. Volle
+> suite: alleen `club-texts-render` ("beheer noemt ZWB niet", al eerder, niet
+> door deze ronde) en `omnium-live` (geen `.env.local` in deze worktree);
+> `admin-areas` liep onder de load vast en was los groen. **Niet** getest: een
+> echte Garmin-rit, de inbound-mail tegen Resend, en of de push echt wegblijft.
+
 ### Gebouwd — Powerup-iconen in de tekst van het racebriefje
 
 > **2026-12-01 — gebouwd, gepusht naar `main` (eigenaar: "Ja, bouw en push").**
@@ -19006,7 +19071,9 @@ toegepast (check en standaard nagekeken, vier streams op `1920x1080`).**
   - Sessie en health-probe via `/api/v2/sessions/<id>` (`garminSessionPath`).
   - Mislukte ronde (`errorUpdate`): status `error`, `last_seen_at` blijft staan.
     Een storing telt dus niet meer als rijden; na 15 minuten valt de renner uit
-    de lijst, de sessie sluit nog steeds 8 uur na de start.
+    de lijst, de sessie sluit nog steeds 8 uur na de start. *(Achterhaald
+    sinds 2026-12-01: de sessie sluit ook na 30 minuten zonder teken van
+    leven; zie de ronde "Hersteld — Garmin-sessie bleef na de rit open".)*
   - Garmin sluit een sessie nu ook na 30 minuten zonder nieuw punt
     (`garminSessionUpdate`), net als Wahoo. Garmin zet `end` standaard op
     start + 24 uur, dus "einde voorbij" alleen is te laat. Punten komen ook bij

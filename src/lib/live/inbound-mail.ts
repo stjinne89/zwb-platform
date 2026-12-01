@@ -77,3 +77,23 @@ export function verifySvixSignature(
     return given.length === expected.length && timingSafeEqual(given, expected);
   });
 }
+
+/** Zo kort geleden nog een teken van leven: een nieuwe link is dezelfde rit. */
+export const SAME_RIDE_WINDOW_MS = 30 * 60 * 1000;
+
+/**
+ * Hoort een nieuwe LiveTrack-link bij een rit die nog loopt? Ja als een van de
+ * open externe sessies die hij vervangt binnen SAME_RIDE_WINDOW_MS iets liet
+ * zien. Een open sessie van uren geleden (een rit die nooit netjes sloot) telt
+ * niet: dan is het een nieuwe rit.
+ */
+export function continuesOpenRide(
+  openLastSeen: string[],
+  now: number,
+  windowMs = SAME_RIDE_WINDOW_MS,
+): boolean {
+  return openLastSeen.some((seen) => {
+    const ms = Date.parse(seen);
+    return Number.isFinite(ms) && now - ms <= windowMs;
+  });
+}

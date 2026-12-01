@@ -230,13 +230,37 @@ async function fetchWithTimeout(url: string, init: RequestInit = {}) {
 
 export type GarminAuth = { csrfToken: string; cookie: string };
 
+/**
+ * Fout van één Garmin-stap, met de stap in de melding: in de functielogs moet
+ * te zien zijn of de pagina, de sessie of de trackpoints faalden, en of het een
+ * HTTP-status of een time-out was.
+ */
+export function garminStepError(step: GarminStep, err: unknown): Error {
+  const detail = err instanceof Error ? err.message : String(err);
+  return new Error(`Garmin ${step}: ${detail}`);
+}
+
+export type GarminStep = "pagina" | "sessie" | "trackpoints";
+
+async function garminStep<T>(step: GarminStep, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (err) {
+    throw garminStepError(step, err);
+  }
+}
+
 /** CSRF-token en cookie uit de sessiepagina; bruikbaar voor elke sessie. */
 export async function garminAuth(link: GarminLink): Promise<GarminAuth> {
+  return garminStep("pagina", () => garminAuthUnlabelled(link));
+}
+
+async function garminAuthUnlabelled(link: GarminLink): Promise<GarminAuth> {
   const res = await fetchWithTimeout(
     `${GARMIN_ORIGIN}/session/${link.sessionId}/token/${link.token}`,
     { headers: { Accept: "text/html" } },
   );
-  if (!res.ok) throw new Error(`Garmin-pagina gaf HTTP ${res.status}.`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const html = await res.text();
   const csrfToken = html.match(/<meta[^>]+name="csrf-token"[^>]+content="([^"]+)"/)?.[1];
   const cookie = res.headers
@@ -244,11 +268,24 @@ export async function garminAuth(link: GarminLink): Promise<GarminAuth> {
     .map((c) => c.split(";")[0])
     .filter((c) => c.startsWith("livetrack_csrf="))
     .join("; ");
-  if (!csrfToken || !cookie) throw new Error("Garmin-pagina gaf geen CSRF-token.");
+  if (!csrfToken || !cookie) throw new Error("geen CSRF-token");
   return { csrfToken, cookie };
 }
 
-async function garminJson(auth: GarminAuth, path: string, params: Record<string, string>) {
+async function garminJson(
+  step: GarminStep,
+  auth: GarminAuth,
+  path: string,
+  params: Record<string, string>,
+) {
+  return garminStep(step, () => garminJsonUnlabelled(auth, path, params));
+}
+
+async function garminJsonUnlabelled(
+  auth: GarminAuth,
+  path: string,
+  params: Record<string, string>,
+) {
   const url = new URL(path, GARMIN_ORIGIN);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   const res = await fetchWithTimeout(url.toString(), {
@@ -259,7 +296,7 @@ async function garminJson(auth: GarminAuth, path: string, params: Record<string,
     },
   });
   if (res.status === 404) return { status: 404 as const, data: null };
-  if (!res.ok) throw new Error(`Garmin-API gaf HTTP ${res.status}.`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return { status: 200 as const, data: (await res.json()) as unknown };
 }
 
@@ -273,13 +310,14 @@ export async function fetchGarminSession(
   link: GarminLink,
   after: string | null,
 ): Promise<GarminFetchResult> {
-  const session = await garminJson(auth, garminSessionPath(link.sessionId), {
+  const session = await garminJson("sessie", auth, garminSessionPath(link.sessionId), {
     token: link.token,
   });
   if (session.status === 404) return { state: "gone" };
   const { live, start } = garminSessionState(session.data);
   const begin = after ?? start;
   const track = await garminJson(
+    "trackpoints",
     auth,
     `/api/sessions/${link.sessionId}/track-points/common`,
     begin ? { token: link.token, begin } : { token: link.token },

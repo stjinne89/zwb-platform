@@ -4,6 +4,7 @@ import {
   garminPointsAfter,
   garminSessionPath,
   garminSessionState,
+  garminStepError,
   normalizeGarminPoint,
   parseGarminLink,
   parseWahooPage,
@@ -18,6 +19,7 @@ import {
   thinPoints,
 } from "@/lib/live/external-refresh";
 import {
+  continuesOpenRide,
   inboundDomain,
   mailAddressForCode,
   mailCodeFromRecipients,
@@ -164,12 +166,47 @@ describe("rit-status", () => {
   });
 
   it("mislukte ronde telt niet als gezien en sluit na de maximale duur", () => {
-    expect(errorUpdate({ started_at: "2026-09-28T09:00:00Z" }, now)).toEqual({ external_status: "error" });
+    expect(
+      errorUpdate({ started_at: "2026-09-28T09:00:00Z", last_seen_at: "2026-09-28T09:50:00Z" }, now),
+    ).toEqual({ external_status: "error" });
     const oud = new Date(now - LINK_ONLY_MAX_MS - 1000).toISOString();
-    expect(errorUpdate({ started_at: oud }, now)).toEqual({
+    expect(errorUpdate({ started_at: oud, last_seen_at: "2026-09-28T09:59:00Z" }, now)).toEqual({
       ended_at: new Date(now).toISOString(),
       external_status: "error",
     });
+  });
+
+  it("mislukte ronde sluit na 30 minuten zonder teken van leven (rit 2026-11-28)", () => {
+    // Laatste punt 12:06, daarna alleen fouten: tot 2026-12-01 bleef de sessie
+    // open tot de cleanup hem om 14:15 sloot.
+    const row = { started_at: "2026-11-28T10:00:47Z", last_seen_at: "2026-11-28T12:06:05Z" };
+    expect(errorUpdate(row, Date.parse("2026-11-28T12:30:00Z")).ended_at).toBeUndefined();
+    const at = Date.parse("2026-11-28T12:36:30Z");
+    expect(errorUpdate(row, at)).toEqual({
+      ended_at: new Date(at).toISOString(),
+      external_status: "error",
+    });
+  });
+
+  it("Garmin-fout noemt de stap", () => {
+    expect(garminStepError("trackpoints", new Error("HTTP 403")).message).toBe(
+      "Garmin trackpoints: HTTP 403",
+    );
+    expect(
+      garminStepError("sessie", new DOMException("The operation was aborted due to timeout", "TimeoutError"))
+        .message,
+    ).toBe("Garmin sessie: The operation was aborted due to timeout");
+  });
+
+  it("nieuwe link binnen een lopende rit geeft geen tweede melding", () => {
+    const t = Date.parse("2026-11-19T09:46:31Z");
+    // Tweede start-mail 54 s na de eerste.
+    expect(continuesOpenRide(["2026-11-19T09:45:37Z"], t)).toBe(true);
+    // Nieuwe link midden in de rit, laatste punt 9 minuten eerder.
+    expect(continuesOpenRide(["2026-11-28T09:51:07Z"], Date.parse("2026-11-28T10:00:47Z"))).toBe(true);
+    // Geen open sessie, of een die al uren stil is: nieuwe rit.
+    expect(continuesOpenRide([], t)).toBe(false);
+    expect(continuesOpenRide(["2026-11-19T06:00:00Z"], t)).toBe(false);
   });
 
   it("Wahoo: status uit de data-attributen van de live-pagina", () => {

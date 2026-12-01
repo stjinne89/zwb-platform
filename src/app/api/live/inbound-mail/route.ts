@@ -4,6 +4,7 @@ import { sendNotificationToMembers } from "@/lib/push/send";
 import { rateLimitHit } from "@/lib/rate-limit";
 import { extractExternalLink } from "@/lib/live/external-livetrack";
 import {
+  continuesOpenRide,
   hashMailCode,
   inboundDomain,
   mailCodeFromRecipients,
@@ -151,13 +152,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, sessionId: existing.id });
   }
 
-  // Een nieuwe link is een nieuwe rit: de vorige externe sessie is voorbij.
-  await admin
+  // Een nieuwe link vervangt de vorige externe sessie. Garmin stuurt soms twee
+  // start-mails vlak na elkaar, of midden in de rit een nieuwe link; dan is
+  // het dezelfde rit en krijgen de leden geen tweede melding.
+  const { data: open } = await admin
     .from("live_sessions")
     .update({ ended_at: nowIso })
     .eq("profile_id", tokenRow.profile_id)
     .in("source", ["garmin", "wahoo", "external"])
-    .is("ended_at", null);
+    .is("ended_at", null)
+    .select("last_seen_at");
+  const continuing = continuesOpenRide(
+    (open ?? []).map((row) => row.last_seen_at as string),
+    Date.parse(nowIso),
+  );
 
   const { data: session, error } = await admin
     .from("live_sessions")
@@ -174,6 +182,8 @@ export async function POST(request: NextRequest) {
   if (error) {
     return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
   }
+
+  if (continuing) return NextResponse.json({ ok: true, sessionId: session.id });
 
   await sendNotificationToMembers(
     "on_live_started",

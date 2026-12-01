@@ -19,7 +19,10 @@
 // - Uitlezen mislukt: status "error" en last_seen_at blijft staan, zodat een
 //   storing niet als rijden telt (tot 2026-11-17 hield dat Garmin-ritten na de
 //   Garmin-wijziging van 2026-10-26 acht uur lang "live" zonder posities).
-//   De sessie sluit LINK_ONLY_MAX_MS na de start.
+//   De sessie sluit na 30 minuten zonder teken van leven, net als bij een
+//   geslaagde ronde, en uiterlijk LINK_ONLY_MAX_MS na de start. Tot 2026-12-01
+//   gold alleen die maximale duur: Garmin gaf na het einde van een rit soms
+//   fouten, en dan bleef de sessie open tot de cleanup hem na twee uur sloot.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -44,6 +47,8 @@ const WAHOO_DETECT_EVERY_MS = 3 * 60 * 1000;
 export const LINK_ONLY_MAX_MS = 8 * 60 * 60 * 1000;
 const WAHOO_ENDED_AFTER_S = 30 * 60;
 export const GARMIN_ENDED_AFTER_MS = 30 * 60 * 1000;
+/** Zo lang zonder teken van leven sluit ook een sessie waarvan het uitlezen faalt. */
+export const SILENT_ENDED_AFTER_MS = 30 * 60 * 1000;
 const ROUND_BUDGET_MS = 7000;
 const MAX_POINTS_PER_FETCH = 5000;
 const MIN_POINT_SPACING_MS = 10 * 1000;
@@ -115,9 +120,18 @@ function linkOnlyUpdate(row: ExternalSessionRow, now: number): SessionUpdate {
     : { last_seen_at: nowIso, external_status: "link" };
 }
 
-/** Na een mislukte ophaalronde: niet als gezien tellen, wel op tijd sluiten. */
-export function errorUpdate(row: Pick<ExternalSessionRow, "started_at">, now: number): SessionUpdate {
-  const expired = now - Date.parse(row.started_at) > LINK_ONLY_MAX_MS;
+/**
+ * Na een mislukte ophaalronde: niet als gezien tellen, wel op tijd sluiten.
+ * last_seen_at is het laatste echte teken van leven (punt of mail); kwam dat
+ * 30 minuten geleden, dan is de rit voorbij, wat de bron ook antwoordt.
+ */
+export function errorUpdate(
+  row: Pick<ExternalSessionRow, "started_at" | "last_seen_at">,
+  now: number,
+): SessionUpdate {
+  const expired =
+    now - Date.parse(row.started_at) > LINK_ONLY_MAX_MS ||
+    now - Date.parse(row.last_seen_at) > SILENT_ENDED_AFTER_MS;
   return expired
     ? { ended_at: new Date(now).toISOString(), external_status: "error" }
     : { external_status: "error" };
