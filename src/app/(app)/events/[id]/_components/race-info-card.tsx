@@ -5,6 +5,7 @@ import {
   Bike,
   BookOpen,
   ClipboardList,
+  Download,
   Flag,
   Gauge,
   Trophy,
@@ -134,6 +135,7 @@ export function RaceInfoCard({
   briefingHref,
   liveHref,
   dsHref,
+  raceCardHref = null,
   racepasses,
   signupUrl,
   zwiftLinks,
@@ -147,6 +149,8 @@ export function RaceInfoCard({
   liveHref: string | null;
   /** ZWB DS: het raceoverzicht, rond de start van een race met Zwift-event. */
   dsHref: string | null;
+  /** Zwift-route: racekaart voor de Sauce-mod Director Sportif (JSON-download). */
+  raceCardHref?: string | null;
   /** ZRL: de WTRL-racepass(es) waarmee je je aanmeldt. */
   racepasses: RaceLink[];
   signupUrl: string | null;
@@ -155,7 +159,9 @@ export function RaceInfoCard({
   powerups?: EventPowerups | null;
   links: RaceLink[];
 }) {
-  const hasActions = Boolean(pacingHref || briefingHref || liveHref || dsHref || signupUrl || racepasses.length > 0);
+  const hasActions = Boolean(
+    pacingHref || briefingHref || liveHref || dsHref || raceCardHref || signupUrl || racepasses.length > 0,
+  );
   if (!hasActions && !powerups && zwiftLinks.length === 0 && links.length === 0) {
     return null;
   }
@@ -207,6 +213,12 @@ export function RaceInfoCard({
               <Activity className="size-3.5" />
               <ModuleName module="live_race" />
             </Link>
+          )}
+          {raceCardHref && (
+            <a href={raceCardHref} download className={cn(buttonVariants({ size: "sm", variant: "outline" }))}>
+              <Download className="size-3.5" />
+              Racekaart
+            </a>
           )}
           {signupUrl && (
             <a

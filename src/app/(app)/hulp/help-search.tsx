@@ -30,6 +30,13 @@ const HELP_INDEX: HelpResult[] = [
       "sauce for zwift mod saucemods venster overlay zrl live stand punten teams scratch boog bogen downloaden installeren bijwerken update nieuwe versie windows pc",
   },
   {
+    title: "Director Sportif: wiel en draft",
+    text: "Gratis Sauce-mod die toont hoe ver je achter het wiel zit en hoeveel draft je echt krijgt.",
+    href: "/hulp/wedstrijden#director-sportif",
+    terms:
+      "director sportif ds sauce mod draft slipstream wiel wielafstand penalty box box groep peloton plek positie netto draft caffecter racekaart",
+  },
+  {
     title: "{m:livestream}",
     text: "Je race live uitzenden op je eigen YouTube-kanaal, met OBS of een screencast-app.",
     href: "/hulp/wedstrijden#livestreamen",

@@ -1591,6 +1591,7 @@ export default async function EventDetailPage({
               : null
         }
         dsHref={dsHref}
+        raceCardHref={user && routeEvent.zwift_route_id ? `/api/events/${event.id}/racekaart` : null}
         racepasses={ownRacepasses}
         signupUrl={event.type === "zrl" ? null : zwiftSignupUrl}
         zwiftLinks={[

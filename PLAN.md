@@ -7,6 +7,19 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Onderzocht en gebouwd — Director Sportif en de "penalty box" (2026-12-01),
+   geen migratie.** Zwift Insider-artikel en de broncode van de Sauce-mod Director
+   Sportif getoetst; live meten kon niet (Sauce-pc onbereikbaar). De eigenaar
+   koos 1, 2 en 5 ("Ja, bouwen" op het voorstel voor 2). **Gebouwd: de commit die dit blok
+   toevoegt, niet gepusht (eigenaar: "Ja" op committen), geen migratie:** de hulptekst (`/hulp/wedstrijden#director-sportif`),
+   de knop Racekaart op de eventpagina (`/api/events/[id]/racekaart`) en het
+   meetscript `scripts/ds-capture-draft.mjs`. **Open:** de knop en een kaart in
+   de browser en in de DS bekijken (lokaal niet te doen: geen `.env.local` in
+   de worktree, Sauce-pc onbereikbaar); de meting (5) vraagt een rit met de DS
+   op de Sauce-pc. Zie
+   de ronde met dezelfde naam en
+   [docs/director-sportif-penalty-box.md](docs/director-sportif-penalty-box.md).
+
 0. **Gebouwd — FRR: etappes in het schema bij een ja op de tour
    (2026-12-01): de commit die dit blok toevoegt, op 2026-12-01 gepusht naar
    `main` (eigenaar: "Ja, alle etappes" en "Ja, push"). Geen migratie.** Een tour-ja zet elke
@@ -14566,6 +14579,77 @@ toegepast. Daarna gecontroleerd: `authenticated` leest van `tv_devices` alleen
     streams die in beeld zijn.
   - Niet gezien: een echte code aanmaken, goedkeuren en de sleutel krijgen
     (kan pas na de deploy), het profielblok, en een echte tv-browser.
+
+### Onderzocht en gebouwd — Director Sportif en de "penalty box"
+
+**2026-12-01. Geen migratie.** Eerst alleen onderzocht; daarna voorstel 1, 2 en 5 gebouwd (onderaan). Details, getallen en bronnen in
+[docs/director-sportif-penalty-box.md](docs/director-sportif-penalty-box.md).
+
+- **Waarom.** De eigenaar vroeg het Zwift Insider-artikel over de penalty box
+  (30 november 2026) te toetsen, te kijken wat de Sauce-mod Director Sportif
+  (DS) doet en wat ZWB ermee kan.
+- **Conclusie.**
+  - Geen officiële Zwift-functie: afgeleid door de maker van de DS uit eigen
+    opnames. Recht achter een renner op 1–2 m past Zwift ~8 % draft toe terwijl
+    het ~36 % toont; 3–4 m wielafstand is de beste plek. Het artikel klopt met
+    de broncode (v0.74.2), maar de code is genuanceerder: diep in een groep
+    krijg je ~22 %, niet 8 %.
+  - De box vraagt zijwaartse positie en meters op 1 Hz: kan alleen in Sauce,
+    niet in ZWB DS (de webpagina).
+  - Ons pacingplan (`DRAFT_CDA_FACTOR` 0,7) klopt voor een renner die goed zit,
+    is ~50 W te optimistisch voor wie op het wiel plakt. Bewust niet aangepast
+    zonder eigen meting.
+- **Voorstellen (niets gekozen).** Leden op `/hulp` naar de DS wijzen;
+  racekaarten in het DS-formaat downloaden vanaf de eventpagina; wielafstand in
+  het venster ZWB TTT-plan (na een meting in een TTT); de 3–4 m-tip in de
+  pacingprompt; zelf meten met de DS op de Sauce-pc.
+- **Bewust niet.** De box in ZWB DS (te grove data), de DS-calls nabouwen
+  (dubbel met een gratis mod), DS-opnames in de ZRL-analyse (data van
+  tegenstanders; alleen op verzoek, met de privacyverklaring).
+- **Niet geverifieerd.** Niets live gemeten; alle box-getallen komen uit één
+  bron.
+- **Keuze eigenaar (2026-12-01): 1, 2 en 5.**
+  - **1, gebouwd.** Sectie "Director Sportif: wiel en draft" op
+    `/hulp/wedstrijden#director-sportif` (module `teams`, zoals de Sauce-mod),
+    met de downloadlink naar de releases op GitHub en een zoekresultaat. Zegt
+    "niet van de club" in plaats van ZWB: de hulp mag bij een andere club ZWB
+    niet noemen (`club-texts-render.test.ts`).
+  - **5, gebouwd.** `scripts/ds-capture-draft.mjs` leest een opname van de DS
+    (`ds-capture-*.ndjson.gz`) en zet per wielafstand getoonde en uit het
+    vermogen gemeten draft naast elkaar, met de eigen CdA uit seconden zonder
+    draft; plus een TT-fietscontrole. Unit-test met een nagebouwde opname. Niet
+    op een echte opname gedraaid.
+  - **2, gebouwd (eigenaar: "Ja, bouwen").** Knop **Racekaart** in de
+    Raceinfo-kaart bij elk event met een Zwift-route (ook die van de
+    raceweek), voor ingelogde leden. `GET /api/events/[id]/racekaart` leest het
+    event met de rechten van het lid en geeft een JSON in het kaartformaat van
+    de DS (`src/lib/ds/race-card.ts`, versie 1.1):
+    - km's uit `routeKeyPoints`, net als de racebriefing en het pacingplan;
+      sprints en KOM's per passage met lengte en Zwifts segment-ID; een sprint
+      op de streep wordt de finish.
+    - `scored`: sprints en KOM's alleen bij een ZRL-puntenrace of Race of
+      Truth; de finish ook bij scratch; niets bij TTT en andere races.
+    - Bogen via `archPowerupList` (zoals de briefing): alleen waar archId en
+      beloning bekend zijn, of RANDOM bij een powerupmix. Verschilt
+      `arch_powerup` per subgroep (de tags staan samengevoegd op het event),
+      dan geen bogen; bij `NO_POWERUPS` ook niet.
+    - Routenaam: de DS gebruikt een kaart alleen op een route met precies die
+      naam. zwift-data zet "Watopia" voor zeven routes; de DS-kaart van ZRL W4
+      heet "Figure 8 Reverse", dus dat voorvoegsel valt weg
+      (`sauceRouteName`). Voor de andere zes is dat een aanname. Een volledige
+      controle kan met Sauce' `getRoutes` op de Sauce-pc.
+    - De route van de eigen subgroep staat bij ZRL al op het event
+      (`zrl-route-sync`); de kaart volgt die.
+    - Bewust niet: het eigen plan per sprint en de powerupkeuze (die vult het
+      lid in de DS in), naamloze klimmen, segmentkaarten met pacing.
+    - Hulp: een zin over de knop in de sectie Director Sportif.
+- **Getest:** `ds-capture-draft.test.ts`, `ds-race-card.test.ts` (de regels
+  van `validateCard` in de DS nagebouwd, niet de DS-code zelf gedraaid), `tsc`,
+  ESLint op de gewijzigde bestanden, de unit-suite. Daarin falen los van deze
+  ronde `omnium-live.test.ts` (geen `.env.local` in de worktree) en
+  `club-texts-render` "beheer noemt ZWB niet"; `tsc` mist `uqr` in deze
+  worktree. **Niet geverifieerd:** de knop in de browser, een download tegen
+  productiedata, het inladen in de DS en de routenamen in Sauce.
 
 ### Onderzocht — Streamcenter op de tv: alle routes (geen code)
 
