@@ -109,17 +109,33 @@ export function expectedApplied(shown, share) {
 }
 
 /** Het wiel recht voor je: afstand hart-op-hart, zijwaarts en sluitsnelheid. Null zonder wiel binnen 25 m. */
+/** Zelfde weg en richting als jij. */
+export function sameRoad(me, o) {
+  const s = me?.state;
+  return Boolean(s) && o.roadId === s.roadId && !!o.reverse === !!s.reverse;
+}
+
+/**
+ * Hoeveel meter een renner voor je rijdt (negatief: achter je), op jouw moment
+ * gelegd met zijn `worldTime` en snelheid. Null zonder gat of snelheid.
+ */
+export function leadOf(me, o) {
+  const s = me?.state;
+  if (!s || !Number.isFinite(o.gapCm) || !Number.isFinite(o.speed100)) return null;
+  const dt = Number.isFinite(o.worldTime) && Number.isFinite(s.worldTime) ? o.worldTime - s.worldTime : 0;
+  // Sauce' gapDistance is negatief voor wie voor de gevolgde renner rijdt.
+  return -o.gapCm / 100 - (Math.abs(dt) <= ALIGN_MAX_MS ? (dt / 1000) * (o.speed100 / 100 / 3.6) : 0);
+}
+
 export function wheelAhead(me, riders) {
   const s = me?.state;
   if (!s) return null;
   let best = null;
   for (const o of riders) {
-    if (o.roadId !== s.roadId || !!o.reverse !== !!s.reverse) continue;
-    if (!Number.isFinite(o.gapCm) || !Number.isFinite(o.speed100)) continue;
+    if (!sameRoad(me, o)) continue;
+    const along = leadOf(me, o);
+    if (along === null) continue;
     const kmh = o.speed100 / 100;
-    const dt = Number.isFinite(o.worldTime) && Number.isFinite(s.worldTime) ? o.worldTime - s.worldTime : 0;
-    // Sauce' gapDistance is negatief voor wie voor de gevolgde renner rijdt.
-    const along = -o.gapCm / 100 - (Math.abs(dt) <= ALIGN_MAX_MS ? (dt / 1000) * (kmh / 3.6) : 0);
     const aside = (((s.roadPosition ?? 0) - (o.roadPosition ?? 0)) / UNIT_PER_M) * (s.reverse ? -1 : 1);
     if (!(along > 0 && along <= 25) || Math.abs(aside) >= IN_LINE_M) continue;
     if (!best || along < best.along) best = { along, aside, closingKmh: (s.speed ?? 0) - kmh };

@@ -202,6 +202,45 @@ opname: het formaat komt uit `docs/RECORDING.md` en `capture.mjs` van de DS
 (`me.state.speed` in km/u, `grade` als fractie, `draft` in W,
 `me.athlete.weight`) zijn die van Sauce zoals de DS ze gebruikt.
 
+## Race-analyse uit een opname (2026-12-01)
+
+Vraag van de eigenaar: levert de opname van de DS extra informatie voor de
+race-analyse van ZWB? Ja: de app weet nu wat een renner trapte (uitslag,
+segmenten, intervals.icu), niet waar hij reed. De eigenaar koos eerst een
+script voor de eerste echte opname, voordat er iets in de app komt.
+
+`scripts/ds-capture-race.mjs <opname> [--kaart racekaart.json]`:
+
+1. **Waar je reed**, per seconde: alleen, op kop, in de box, op de rand ervan,
+   achter een wiel vrij van de box (≤ 6 m), of in de groep naast de lijn. Een
+   groep splitst bij meer dan 1 s, zoals in de DS. Plus wat de box kostte in
+   kJ, geschat met de regel van de DS en de eigen CdA uit de opname (anders
+   0,30).
+2. **Sprints en KOM's** van de racekaart: plek in de groep 30 s voor de banner
+   en op de banner, en het gemiddelde vermogen in het segment.
+3. **Gelost:** uit een groep van minstens 3, met minstens 2 renners voor je,
+   rijdt de helft van wie er nog is binnen 30 s meer dan 2 s weg. Het moment
+   is de eerste seconde dat een van hen niet meer in je groep zit; daarbij het
+   vermogen, de draft en de helling van de 30 s ervoor, en of je binnen 3
+   minuten terugkwam.
+4. **Powerups:** waar `activePowerUp` aangaat, met de plek ervoor en 15 s later.
+
+Grenzen: alleen de renners die Sauce rond de opnemer ziet; alleen renners op
+dezelfde weg (bij een wegovergang kan een groep een seconde uiteenvallen); de
+km's van de kaart moeten passen bij `eventDistance` uit Sauce.
+
+**Getest:** `tests/unit/ds-capture-race.test.ts` (een nagebouwde race van vier
+minuten) en het script één keer vanaf de opdrachtregel op een nagemaakt
+`.ndjson.gz`. **Niet** op een echte opname.
+
+**Bewust niet (nog):** in de app. Dat wordt een upload bij de eigen race op
+`/zwbeter-worden/racen/[eventId]`, in de browser gelezen, met alleen de eigen
+uitkomsten bewaard; eerst een echte opname bekijken. Ook niet: kopbeurten in
+een ploegentijdrit. Daarvoor moeten de anonieme renners aan ploeggenoten
+gekoppeld worden (via gewicht en lengte), en dat maakt de anonimisering van
+de DS ongedaan; alleen met toestemming van de ploeg en een regel in de
+privacyverklaring.
+
 **Bewust niet:**
 
 - **De box in ZWB DS (de webpagina).** Te grove data: zie de toetsing.

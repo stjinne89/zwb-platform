@@ -16,7 +16,10 @@ gaat stabiliteit voor nieuwe features.
    meetscript `scripts/ds-capture-draft.mjs`. **Open:** de knop en een kaart in
    de browser en in de DS bekijken (lokaal niet te doen: geen `.env.local` in
    de worktree, Sauce-pc onbereikbaar); de meting (5) vraagt een rit met de DS
-   op de Sauce-pc. Zie
+   op de Sauce-pc. **Daarna, de commit die dit toevoegt, niet gepusht:**
+   `scripts/ds-capture-race.mjs`, race-analyse uit een DS-opname (waar je
+   reed, plek voor elke sprint en KOM, lossen, powerups), ook in de skill
+   `zrl-analyse`. Eerst een echte opname, dan pas een voorstel voor de app. Zie
    de ronde met dezelfde naam en
    [docs/director-sportif-penalty-box.md](docs/director-sportif-penalty-box.md).
 
@@ -14650,6 +14653,27 @@ toegepast. Daarna gecontroleerd: `authenticated` leest van `tv_devices` alleen
   `club-texts-render` "beheer noemt ZWB niet"; `tsc` mist `uqr` in deze
   worktree. **Niet geverifieerd:** de knop in de browser, een download tegen
   productiedata, het inladen in de DS en de routenamen in Sauce.
+- **Race-analyse uit een DS-opname (2026-12-01, de commit die dit toevoegt,
+  niet gepusht).** Vraag van de eigenaar: levert de opname extra informatie
+  voor de race-analyse? Ja: de app weet wat een renner trapte, niet waar hij
+  reed. Keuze eigenaar: "Ja, uitbreiden", eerst als script.
+  - `scripts/ds-capture-race.mjs <opname> [--kaart racekaart.json]`: tijd
+    alleen / op kop / in de box / rand van de box / achter het wiel / naast de
+    lijn, met de geschatte kJ die de box kostte; plek 30 s voor en op elke
+    sprint en KOM van de racekaart, met het vermogen erin; lossen (de helft van
+    wie voor je in je groep zat, rijdt binnen 30 s meer dan 2 s weg), met
+    vermogen, draft en helling ervoor en of je terugkwam; powerups met de plek
+    ervoor en erna. Gedeelde helpers (`leadOf`, `sameRoad`) uit
+    `ds-capture-draft.mjs`.
+  - Skill `zrl-analyse`: nieuwe bron 5, de DS-opname; de oude bron 5 is 6.
+  - **Bewust niet:** in de app (eerst een echte opname; het idee: upload bij
+    de eigen race, in de browser gelezen, alleen de eigen uitkomsten bewaard).
+    Kopbeurten in een TTT: vraagt de anonieme renners aan ploeggenoten te
+    koppelen, wat de anonimisering van de DS ongedaan maakt; alleen met
+    toestemming van de ploeg en een regel in de privacyverklaring.
+  - **Getest:** `ds-capture-race.test.ts` (nagebouwde race van vier minuten)
+    en het script één keer vanaf de opdrachtregel op een nagemaakte opname.
+    **Niet** op een echte opname.
 
 ### Onderzocht — Streamcenter op de tv: alle routes (geen code)
 

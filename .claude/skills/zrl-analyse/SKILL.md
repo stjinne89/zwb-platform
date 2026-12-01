@@ -114,7 +114,24 @@ in `bronnen.md` wat lukte en wat niet.
    het kopvermogen en de kopduur, en de doelsnelheid op het vlakke. Zonder de
    links gelden de planregels uit het logboek, maar dan ontbreekt deel 1.
 
-5. **Wat de eigenaar zelf kan aanvullen.** De ZwiftPower-pagina van de race
+5. **Opname van de Director Sportif.** Reed een renner met de Sauce-mod
+   Director Sportif en opname aan, dan staat in zijn Downloads
+   `ds-capture-<datum>.ndjson.gz`: per seconde zijn eigen Sauce-gegevens en de
+   renners om hem heen, anoniem. Met de racekaart van de eventpagina (knop
+   Racekaart):
+
+   ```
+   node scripts/ds-capture-race.mjs <ds-capture-....ndjson.gz> --kaart <racekaart.json>
+   node scripts/ds-capture-draft.mjs <ds-capture-....ndjson.gz>
+   ```
+
+   Het eerste geeft waar hij reed (alleen, op kop, in de box, achter het wiel),
+   zijn plek voor elke sprint en KOM, waar hij gelost werd en zijn powerups; het
+   tweede getoonde tegen gemeten draft. Alleen over die ene renner: koppel de
+   anonieme renners niet aan ploeggenoten of tegenstanders. Zie
+   `docs/director-sportif-penalty-box.md`.
+
+6. **Wat de eigenaar zelf kan aanvullen.** De ZwiftPower-pagina van de race
    (als export of tekst), FIT-bestanden, de eindplaats op WTRL, en wie er wel of
    niet in Discord zat.
 
