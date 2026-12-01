@@ -15,8 +15,11 @@ import {
   isNoticeKind,
   noticeKindTemplate,
   NOTICE_INTEGRATIONS,
+  PLAN_DRAFT_NOTICE,
+  TRAINER_DRAFT_NOTICE,
   type NoticeKind,
 } from "@/lib/integrations/notices";
+import { staleDraftPlans } from "@/lib/training/stale-drafts";
 import { helpVideo, helpVideoDuration, helpVideoHref } from "@/lib/help-videos";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -54,8 +57,9 @@ export async function loadOpenIntegrationNotices(
   if (rows.length === 0) return [];
 
   const admin = createAdminClient();
-  // Alleen meldingen over een ontbrekende koppeling lossen vanzelf op; de
-  // melding over ritten via Strava (0343) blijft tot het lid hem zag.
+  // Meldingen over een ontbrekende koppeling en over liggende concepten (0380)
+  // lossen vanzelf op; de melding over ritten via Strava (0343) blijft tot het
+  // lid hem zag.
   const needsCheck = rows.some((row) => isNoticeIntegration(row.integration));
   const [member] = needsCheck
     ? await loadMemberIntegrationInputs(admin, { profileIds: [profileId] })
@@ -67,7 +71,14 @@ export async function loadOpenIntegrationNotices(
           .map((item) => item.key as string)
       : NOTICE_INTEGRATIONS,
   );
-  const stillOpen = (integration: string) => !isNoticeIntegration(integration) || missing.has(integration);
+  // Liggende concepten (0380): open zolang er nog een concept ligt, bij het
+  // lid zelf of bij een renner van deze trainer.
+  const draftsOpen = await draftNoticesOpen(admin, profileId, rows);
+  const stillOpen = (integration: string) => {
+    if (integration === PLAN_DRAFT_NOTICE) return draftsOpen.plan;
+    if (integration === TRAINER_DRAFT_NOTICE) return draftsOpen.trainer;
+    return !isNoticeIntegration(integration) || missing.has(integration);
+  };
 
   const resolved = rows.filter((row) => !stillOpen(row.integration)).map((row) => row.id);
   if (resolved.length > 0) {
@@ -115,4 +126,37 @@ export async function loadOpenIntegrationNotices(
         : null,
     };
   });
+}
+
+/**
+ * Liggen er nog concepten? Bij een fout blijft de melding open: liever een
+ * keer te veel dan dat hij verdwijnt terwijl het concept er nog ligt.
+ */
+async function draftNoticesOpen(
+  admin: Client,
+  profileId: string,
+  rows: { integration: string }[],
+): Promise<{ plan: boolean; trainer: boolean }> {
+  const wantsPlan = rows.some((row) => row.integration === PLAN_DRAFT_NOTICE);
+  const wantsTrainer = rows.some((row) => row.integration === TRAINER_DRAFT_NOTICE);
+  const result = { plan: true, trainer: true };
+  if (wantsPlan) {
+    result.plan = await staleDraftPlans(admin, [profileId])
+      .then((drafts) => drafts.has(profileId))
+      .catch(() => true);
+  }
+  if (wantsTrainer) {
+    result.trainer = await (async () => {
+      const { data, error } = await admin
+        .from("training_coach_assignments")
+        .select("athlete_id")
+        .eq("trainer_id", profileId)
+        .eq("status", "active");
+      if (error) return true;
+      const athletes = ((data ?? []) as { athlete_id: string }[]).map((row) => row.athlete_id);
+      const drafts = await staleDraftPlans(admin, athletes);
+      return drafts.size > 0;
+    })().catch(() => true);
+  }
+  return result;
 }

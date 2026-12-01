@@ -34,6 +34,11 @@ export function TrainerNav({ riders }: { riders: TrainerRider[] }) {
   const requested = searchParams.get("athlete");
   const selected = riders.find((rider) => rider.id === requested) ?? riders[0];
   const totalPending = riders.reduce((sum, rider) => sum + rider.pendingReviews, 0);
+  // Concept dat ligt of ritten die niet binnenkomen: zonder ingreep van de
+  // trainer verandert er niets, dus de kiezer verraadt het ook dichtgeklapt.
+  const needsAttention = riders.filter(
+    (rider) => rider.staleDrafts > 0 || rider.unreadableRides > 0,
+  ).length;
   if (!selected) return null;
 
   return (
@@ -52,6 +57,14 @@ export function TrainerNav({ riders }: { riders: TrainerRider[] }) {
             className="tg-link tg-zwbeter flex min-h-11 items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-semibold transition hover:bg-accent"
           >
             {selected.name}
+            {needsAttention > 0 ? (
+              <span
+                className="size-2 rounded-full bg-destructive"
+                aria-label={
+                  needsAttention === 1 ? "1 renner vraagt aandacht" : `${needsAttention} renners vragen aandacht`
+                }
+              />
+            ) : null}
             <ChevronDown
               className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")}
             />
@@ -106,6 +119,18 @@ export function TrainerNav({ riders }: { riders: TrainerRider[] }) {
                               : `${rider.goalsAwaitingPlan} doelen zonder schema`}
                           </span>
                         ) : null}
+                        {rider.staleDrafts > 0 ? (
+                          <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
+                            {rider.staleDrafts === 1
+                              ? "Concept wacht"
+                              : `${rider.staleDrafts} concepten wachten`}
+                          </span>
+                        ) : null}
+                        {rider.unreadableRides > 0 ? (
+                          <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+                            Ritten onleesbaar
+                          </span>
+                        ) : null}
                         {rider.openChatMessages > 0 ? (
                           <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                             {rider.openChatMessages} in de chat
@@ -130,6 +155,16 @@ export function TrainerNav({ riders }: { riders: TrainerRider[] }) {
         >
           {selected.adviceLabel}
         </span>
+        {selected.staleDrafts > 0 ? (
+          <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
+            {selected.staleDrafts === 1 ? "Concept wacht" : `${selected.staleDrafts} concepten wachten`}
+          </span>
+        ) : null}
+        {selected.unreadableRides > 0 ? (
+          <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+            Ritten onleesbaar
+          </span>
+        ) : null}
         <Link
           href={`/leden/${selected.id}`}
           className="ml-auto inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"

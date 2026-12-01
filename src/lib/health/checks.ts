@@ -183,6 +183,48 @@ export function evaluateIntervalsRides(
   };
 }
 
+/**
+ * Draait de nacht-cron van de trainingsschema's? Maat is het aantal rijen in
+ * `training_adaptation_runs` van de laatste 24 uur tegen het daggemiddelde van
+ * de zeven dagen daarvoor. Op 9-10 november 2026 haalde hij 6 runs tegen
+ * gemiddeld 23 en bleven 19 generaties in de rij staan, zonder dat iemand het
+ * merkte (doorlichting 2026-12). Onder `minAverage` is er te weinig om te
+ * vergelijken en telt een stille dag niet als storing.
+ */
+export function evaluateTrainingCron(
+  last24h: number,
+  previousWeek: number,
+  minAverage = 5,
+): HealthCheckResult {
+  const source = "training_cron";
+  const average = previousWeek / 7;
+  if (average < minAverage) {
+    return { source, ok: true, detail: `${last24h} runs in 24u (te weinig om te vergelijken)` };
+  }
+  const rounded = Math.round(average);
+  if (last24h < average / 2) {
+    return { source, ok: false, detail: `${last24h} runs in 24u, gemiddeld ${rounded} per dag` };
+  }
+  return { source, ok: true, detail: `${last24h} runs in 24u, gemiddeld ${rounded} per dag` };
+}
+
+/**
+ * Weigert de AI-aanbieder de sleutel? Twee generaties met een 401 binnen 24 uur
+ * is geen toeval meer. Op 23 november 2026 faalden er vier in vier minuten, en
+ * dat bleek pas uit de doorlichting. Of de sleutel er is, meet "openai" al.
+ */
+export function evaluateAiAuthFailures(failures: number, threshold = 2): HealthCheckResult {
+  const source = "ai_auth";
+  if (failures >= threshold) {
+    return { source, ok: false, detail: `${failures} generaties met 401 in 24u` };
+  }
+  return {
+    source,
+    ok: true,
+    detail: failures === 0 ? "geen 401 in 24u" : `${failures} generatie met 401 in 24u`,
+  };
+}
+
 export function evaluateEnvPresent(
   source: string,
   present: boolean,
@@ -307,6 +349,38 @@ export async function runIntegrationHealthChecks(): Promise<HealthCheckResult[]>
         }[]
       ).filter((row) => !withStrava.has(row.profile_id));
       return evaluateIntervalsRides(rows, 3);
+    }),
+    guard("training_cron", async () => {
+      const { createAdminClient } = await import("@/lib/supabase/admin");
+      const admin = createAdminClient();
+      const now = Date.now();
+      const dayAgo = new Date(now - 86_400_000).toISOString();
+      const weekBefore = new Date(now - 8 * 86_400_000).toISOString();
+      const [recent, previous] = await Promise.all([
+        admin
+          .from("training_adaptation_runs")
+          .select("id", { count: "exact", head: true })
+          .gte("created_at", dayAgo),
+        admin
+          .from("training_adaptation_runs")
+          .select("id", { count: "exact", head: true })
+          .gte("created_at", weekBefore)
+          .lt("created_at", dayAgo),
+      ]);
+      const error = recent.error ?? previous.error;
+      if (error) return { source: "training_cron", ok: false, detail: error.message };
+      return evaluateTrainingCron(recent.count ?? 0, previous.count ?? 0);
+    }),
+    guard("ai_auth", async () => {
+      const { createAdminClient } = await import("@/lib/supabase/admin");
+      const { count, error } = await createAdminClient()
+        .from("training_ai_generations")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "failed")
+        .gte("created_at", new Date(Date.now() - 86_400_000).toISOString())
+        .or("error.ilike.%401%,error.ilike.%authentication_error%");
+      if (error) return { source: "ai_auth", ok: false, detail: error.message };
+      return evaluateAiAuthFailures(count ?? 0);
     }),
     guard("strava_webhook", async () => {
       const { createAdminClient } = await import("@/lib/supabase/admin");

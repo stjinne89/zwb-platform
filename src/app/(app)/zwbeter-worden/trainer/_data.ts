@@ -19,6 +19,8 @@ import {
 import { computeZwbStatus, zwbeterWordenAdvice } from "@/lib/training/zwbeterworden";
 import { unansweredCounts } from "@/lib/training/coach-chat";
 import { goalsAwaitingPlan } from "@/lib/training/goals-awaiting-plan";
+import { staleDraftPlans } from "@/lib/training/stale-drafts";
+import { unreadableRideProfiles } from "@/lib/training/unreadable-rides";
 import { requireViewer, type Viewer } from "../_data";
 import { byProfile, formatKm, formatNumber, loadSummary, paramString } from "../_components/format";
 import type {
@@ -186,6 +188,10 @@ export type TrainerRider = {
   openChatMessages: number;
   /** Doelen zonder schema en zonder lopende generatie. */
   goalsAwaitingPlan: number;
+  /** Conceptschema's die langer dan een paar dagen liggen (stale-drafts.ts). */
+  staleDrafts: number;
+  /** Ritten via Strava die intervals.icu niet vrijgeeft (unreadable-rides.ts). */
+  unreadableRides: number;
 };
 
 /**
@@ -238,10 +244,12 @@ export async function loadRiders(
     pending.set(row.profile_id, (pending.get(row.profile_id) ?? 0) + 1);
   }
 
-  const [status, unanswered, awaiting] = await Promise.all([
+  const [status, unanswered, awaiting, drafts, unreadable] = await Promise.all([
     loadRiderStatus(viewer, athleteIds, profiles),
     unansweredCounts(viewer.admin, athleteIds).catch(() => new Map<string, number>()),
     goalsAwaitingPlan(viewer.admin, athleteIds).catch(() => new Map<string, string[]>()),
+    staleDraftPlans(viewer.admin, athleteIds).catch(() => new Map<string, number>()),
+    unreadableRideProfiles(viewer.admin, athleteIds).catch(() => new Map<string, number>()),
   ]);
 
   return assignments.map((assignment) => {
@@ -261,6 +269,8 @@ export async function loadRiders(
       pendingReviews: pending.get(assignment.athlete_id) ?? 0,
       openChatMessages: unanswered.get(assignment.athlete_id) ?? 0,
       goalsAwaitingPlan: awaiting.get(assignment.athlete_id)?.length ?? 0,
+      staleDrafts: drafts.get(assignment.athlete_id) ?? 0,
+      unreadableRides: unreadable.get(assignment.athlete_id) ?? 0,
     };
   });
 }

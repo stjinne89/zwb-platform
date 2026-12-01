@@ -17,6 +17,8 @@ const SOURCE_LABELS: Record<string, string> = {
   openai: "Training-AI",
   signup_notification: "Melding bij nieuwe aanmelding",
   strava_webhook: "Strava-webhooks",
+  training_cron: "Nacht-cron trainingsschema's",
+  ai_auth: "Training-AI sleutel",
 };
 
 // Compact statusoverzicht van de externe integraties, gevoed door

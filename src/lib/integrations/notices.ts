@@ -30,9 +30,27 @@ export function isNoticeIntegration(value: unknown): value is NoticeIntegration 
  */
 export const STRAVA_STUB_NOTICE = "intervals-strava" as const;
 
-export type NoticeKind = NoticeIntegration | typeof STRAVA_STUB_NOTICE;
+/**
+ * Een conceptschema dat blijft liggen (0380, doorlichting 2026-12): de trainer
+ * van de renner moet het publiceren, en het lid kan zo nodig een andere
+ * trainer kiezen. Beide lossen vanzelf op zodra er geen liggend concept meer is
+ * (lib/training/stale-drafts.ts); de tekst per melding schrijft de beheerder.
+ */
+export const TRAINER_DRAFT_NOTICE = "trainer-concept" as const;
+export const PLAN_DRAFT_NOTICE = "schema-concept" as const;
 
-export const NOTICE_KINDS = [...NOTICE_INTEGRATIONS, STRAVA_STUB_NOTICE] as const;
+export type NoticeKind =
+  | NoticeIntegration
+  | typeof STRAVA_STUB_NOTICE
+  | typeof TRAINER_DRAFT_NOTICE
+  | typeof PLAN_DRAFT_NOTICE;
+
+export const NOTICE_KINDS = [
+  ...NOTICE_INTEGRATIONS,
+  STRAVA_STUB_NOTICE,
+  TRAINER_DRAFT_NOTICE,
+  PLAN_DRAFT_NOTICE,
+] as const;
 
 export function isNoticeKind(value: unknown): value is NoticeKind {
   return (NOTICE_KINDS as readonly string[]).includes(String(value));
@@ -137,11 +155,31 @@ export function noticeTemplate(
   }
 }
 
-/** De vaste titel en links per meldingstype, ook voor STRAVA_STUB_NOTICE. */
+/** De vaste titel en links per meldingstype, ook voor de soorten buiten de koppelingen. */
 export function noticeKindTemplate(
   kind: NoticeKind,
   options: { stravaCapFull?: boolean } = {},
 ): NoticeTemplate {
+  if (kind === TRAINER_DRAFT_NOTICE) {
+    return {
+      title: "Schema's wachten op jou",
+      body: "Je bent de trainer van een renner wiens schema al dagen als concept staat. Zolang jij het niet publiceert, staat het niet in intervals.icu of op de fietscomputer en wordt het niet bijgestuurd. Publiceer of verwijder het.",
+      href: "/zwbeter-worden/trainer",
+      linkLabel: "Naar het trainersoverzicht",
+      helpHref: "/hulp/schema#trainingsschema",
+      video: null,
+    };
+  }
+  if (kind === PLAN_DRAFT_NOTICE) {
+    return {
+      title: "Je schema staat nog als concept",
+      body: "Je schema is nog niet gepubliceerd door je trainer. Daardoor staat het niet in intervals.icu of op je fietscomputer en wordt het niet bijgestuurd. Wil je een andere trainer, dan kies je die bij Doelen.",
+      href: "/zwbeter-worden/doelen",
+      linkLabel: "Naar Doelen",
+      helpHref: "/hulp/schema#trainingsschema",
+      video: null,
+    };
+  }
   if (kind === STRAVA_STUB_NOTICE) {
     return {
       title: "Je ritten via Strava komen niet binnen",

@@ -20,6 +20,19 @@ gaat stabiliteit voor nieuwe features.
    benaderde lead-in gestippeld en zonder vlak, en de klimdetectie zoekt daar
    niet meer. Open: op een Zwift-event in de browser bekijken. Zie
    de ronde met dezelfde naam.
+
+0. **Gebouwd — Opvolging doorlichting ZWBeter Worden december 2026
+   (2026-12-01): de commit die dit blok toevoegt, op 2026-12-01 gepusht naar
+   `main` (eigenaar: "Eens met B en C", "ja doe maar").** Migratie
+   `0380_integration_notice_draft_plans.sql` **nog niet toegepast**: de
+   Supabase-connector wijst sinds vandaag naar een ander account. Bij de trainer
+   "Concept wacht" en "Ritten onleesbaar" per renner; healthchecks
+   `training_cron` en `ai_auth`; pop-ups `trainer-concept` en `schema-concept`.
+   Open: 0380 toepassen, dan de melding aan Bart de Groot over Rick en Moniek
+   klaarzetten en de controle na 5 dagen inplannen; na de deploy nagaan dat de
+   twee nieuwe healthbronnen verschijnen. Logboek: besluit op 2027-01-01. Zie de
+   ronde met dezelfde naam.
+
 0. **Hersteld — Garmin-sessie bleef na de rit open (2026-12-01): de commit
    die dit blok toevoegt, op 2026-12-01 gepusht naar `main` (eigenaar: "Ja").
    Geen migratie.** Na de rit sluit een Garmin-sessie nu ook als het
@@ -13393,6 +13406,93 @@ link naar `/live/[eventId]`, zie de update hierboven).
 > alleen `club-texts-render` ("beheer noemt ZWB niet", al eerder) en
 > `omnium-live` (geen `.env.local`); de rest die onder de load uitliep, was
 > los groen. **Niet** bekeken: de grafiek in de browser.
+
+### Gebouwd — Opvolging doorlichting ZWBeter Worden december 2026
+
+> **2026-12-01 — gebouwd, lokaal getest (unit, typecheck, ESLint), op
+> 2026-12-01 gepusht naar `main` (eigenaar: "Eens met B en C en laat D tot 1
+> januari staan", daarna voor de pop-ups "ja doe maar").** Commit: de commit
+> die dit blok toevoegt. Migratie `0380_integration_notice_draft_plans.sql`
+> geschreven, **niet toegepast** (zie onder).
+>
+> **Waarom.** De maandelijkse doorlichting van 2026-12-01 (meetreeks in
+> [docs/zwbeterworden-metingen.md](docs/zwbeterworden-metingen.md), nu ook in
+> git) vond drie dingen die zonder ingreep niemand merkt:
+> - **Concepten die blijven liggen.** De schema's van Rick van Bergen en Moniek
+>   Groothuis staan sinds 2026-10-22 op `draft` (trainer Bart de Groot): zes
+>   weken zonder schema in intervals.icu. "Doelen zonder schema" zag ze niet,
+>   want er hangt wel een schema aan het doel. Eerst dacht de doorlichting aan
+>   een publicatiefout; de 53 trainingen op `publish_status = pending` bleken
+>   dit te zijn.
+> - **Onleesbare Strava-ritten.** 42% van de intervals-activiteiten in 8 weken
+>   is een lege Strava-rij. Martijn Wesseling: 0 van 30 trainingen herkend. Het
+>   lid kreeg op 2026-11-19 eenmalig de pop-up uit `0343`; de trainer zag niets.
+> - **Storingen zonder melding.** 9-10 november: 6 cron-runs tegen gemiddeld
+>   23 en 19 generaties stilgezet. 23 november: vier generaties met een 401.
+>
+> **Wat er veranderde.**
+> - `lib/training/stale-drafts.ts`: root-schema op `draft`, ouder dan 3 dagen,
+>   niet verlopen. `lib/training/unreadable-rides.ts`: in 14 dagen minstens 2
+>   dagen met alleen lege Strava-rijen (zelfde herkenning als `isStravaStub`)
+>   en geen leesbare activiteit, bij een lid zonder werkende Strava-koppeling of
+>   met "Ritten via intervals.icu" (die vlag staat op `intervals_connections`,
+>   niet op `strava_connections`). Een dag met ook een leesbare rit telt niet:
+>   wie zijn toestel rechtstreeks én via Strava koppelt, mist niets.
+> - De rennerkiezer van de trainer toont per renner "Concept wacht" en
+>   "Ritten onleesbaar", de gekozen renner ook in de kop, en de knop krijgt een
+>   rode stip zodra een renner een van beide heeft.
+> - Healthcheck (`lib/health/checks.ts`): `training_cron` faalt als de laatste
+>   24 uur minder dan de helft van het daggemiddelde van de week ervoor haalt
+>   (vanaf gemiddeld 5 per dag); `ai_auth` faalt bij twee of meer generaties met
+>   een 401 in 24 uur. De bestaande push naar beheerders bij ok → faalt dekt de
+>   melding. Labels in `/beheer/event-scan`.
+> - De opdracht van de geplande doorlichting meet nu ook lege Strava-rijen,
+>   liggende concepten, `ai_usage` per soort en aanleiding (met kosten), het
+>   verloop per herziening en de twee nieuwe healthchecks.
+>
+> **Proefdraai op productie (alleen lezen).** "Concept wacht": Rick, Moniek en
+> Gonda Beltman (2). "Ritten onleesbaar": 11 leden, onder wie Martijn, Koen
+> Jansen, Larissa Heijboer en de eigenaar (3 dagen; "Ritten via intervals.icu"
+> aan). De eerste versie las `rides_via_intervals` op de verkeerde tabel, faalde
+> stil en telde iedereen als zonder Strava; nu gooit een mislukte query een
+> fout en valt het signaal weg.
+>
+> **Bewust niet.**
+> - Geen eigen melding op het dashboard van het lid: de pop-up uit `0343` is er
+>   al, en een tweede zegt hetzelfde. Wel vangt het trainersignaal nieuwe gevallen.
+> - Geen aparte vastlegging van de aanleiding van een herziening (advies B4):
+>   `ai_usage` legt die al vast. `plan_update` met `follow_up` is een herziening
+>   na een wijziging van het lid: 137 in 31 dagen, $46,58 van de $91,07. De nul
+>   bij `request`/`availability` in `training_adaptation_runs` is geen fout:
+>   een geslaagde herziening schrijft daar geen eigen rij.
+> - Geen rem op herzieningen of kleiner model: eerst het verloop per herziening
+>   meten (staat in de doorlichting).
+> - Logboek (`symptom_logs`, drie metingen op rij 0): de eigenaar besluit op
+>   2027-01-01; de januarironde legt de keuze voor.
+>
+> **Pop-ups over een liggend concept (0380).** De eigenaar vroeg een pop-up
+> voor Bart de Groot (trainer van Rick en Moniek), en als die het niet binnen
+> vijf dagen oppakt een pop-up voor Rick en Moniek dat ze ook een andere
+> trainer kunnen kiezen. De enige pop-up per lid uit de database is die van
+> `integration_notices` (0307), met vaste soorten; daarom twee nieuwe waarden,
+> `trainer-concept` en `schema-concept`, in `lib/integrations/notices.ts`, met
+> vaste titel en knop (trainersoverzicht, Doelen) en de tekst per melding.
+> Ze lossen vanzelf op (`member-notices.ts`): de melding van het lid zodra hij
+> geen concept ouder dan 3 dagen meer heeft, die van de trainer zodra geen van
+> zijn renners er een heeft. Bij een fout blijft de melding open. De test
+> vergelijkt nu de check in 0380 met `NOTICE_KINDS`.
+> - **Niet toegepast.** De Supabase-connector kan het project zwb-platform
+>   sinds 2026-12-01 niet meer zien (hij toont alleen de projecten van een
+>   ander account), en `supabase db push` zou alle lokale migraties proberen,
+>   omdat de geschiedenis in productie op tijdstempels staat. Tot 0380 is
+>   toegepast, kan er geen melding van de nieuwe soorten worden ingevoegd; de
+>   code doet zonder die rijen niets anders.
+> - **Bewust niet.** Geen verstuurknop in `/beheer/koppelingen`: dit gaat nu
+>   één keer met de hand, net als bij 0343.
+>
+> **Niet lokaal te verifiëren.** De healthchecks draaien pas na de deploy, via
+> cron-job.org. Of de badges bij een trainer goed staan, is alleen met echte
+> toewijzingen te zien. De pop-ups zijn niet in de browser bekeken.
 
 ### Hersteld — Garmin-sessie bleef na de rit open
 

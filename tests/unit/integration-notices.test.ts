@@ -8,8 +8,10 @@ import {
   NOTICE_KINDS,
   noticeKindTemplate,
   noticeTemplate,
+  PLAN_DRAFT_NOTICE,
   STRAVA_STUB_NOTICE,
   stravaStubNoticeBody,
+  TRAINER_DRAFT_NOTICE,
 } from "@/lib/integrations/notices";
 import { readFile, stat } from "node:fs/promises";
 import { helpHrefForAnchor } from "@/lib/help-categories";
@@ -63,7 +65,7 @@ describe("pop-up nog niet gekoppeld", () => {
   it("staat in de check van de migratie met precies dezelfde soorten", async () => {
     const created = await readFile("supabase/migrations/0307_integration_notices.sql", "utf8");
     expect(created).toContain(`between 1 and ${NOTICE_BODY_MAX}`);
-    const sql = await readFile("supabase/migrations/0343_integration_notice_strava_stub.sql", "utf8");
+    const sql = await readFile("supabase/migrations/0380_integration_notice_draft_plans.sql", "utf8");
     const match = /check \(integration in \(([^)]*)\)\)/.exec(sql);
     expect(match).not.toBeNull();
     const ids = [...match![1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
@@ -83,5 +85,17 @@ describe("pop-up nog niet gekoppeld", () => {
       expect(body).toMatch(/Settings → Connections/);
     }
     expect(stravaStubNoticeBody("part")).toMatch(/^Een deel/);
+  });
+
+  it("heeft meldingen voor een liggend concept, voor trainer en lid", () => {
+    for (const kind of [TRAINER_DRAFT_NOTICE, PLAN_DRAFT_NOTICE]) {
+      expect(isNoticeKind(kind)).toBe(true);
+      expect(isNoticeIntegration(kind)).toBe(false);
+      const template = noticeKindTemplate(kind);
+      expect(cleanNoticeBody(template.body)).toBe(template.body);
+      expect(template.href.startsWith("/")).toBe(true);
+      expect(helpHrefForAnchor(template.helpHref.split("#")[1])).toBe(template.helpHref);
+    }
+    expect(noticeKindTemplate(PLAN_DRAFT_NOTICE).href).toBe("/zwbeter-worden/doelen");
   });
 });
