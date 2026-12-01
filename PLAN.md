@@ -21,7 +21,7 @@ gaat stabiliteit voor nieuwe features.
    de fouten na de rit uit de Netlify-logs halen. Zie de ronde met dezelfde
    naam.
 0. **Gebouwd — Powerup-iconen in de tekst van het racebriefje (2026-12-01):
-   de commit die dit blok toevoegt, op 2026-12-01 gepusht naar `main`
+   commit `8c9561ad`, op 2026-12-01 gepusht naar `main`
    (eigenaar: "Ja, bouw en push"). Geen migratie.** In Belangrijke punten en
    Onthouden worden powerupnamen (aero, draft, ghost/spook, veer, …) het
    Zwift-icoon. Open: Bon Voyage heeft in zwift-data geen segmenten, dus het
@@ -13335,7 +13335,7 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ### Gebouwd — Powerup-iconen in de tekst van het racebriefje
 
 > **2026-12-01 — gebouwd, gepusht naar `main` (eigenaar: "Ja, bouw en push").**
-> Commit: de commit die dit blok toevoegt. Geen migratie.
+> Commit `8c9561ad`. Geen migratie.
 >
 > **Waarom.** De eigenaar zette de race day sheet van ZRL R2 W3 (Bon Voyage,
 > A + B) op het briefje: per sprint wanneer je aero, draft of ghost gebruikt.
@@ -13358,6 +13358,12 @@ link naar `/live/[eventId]`, zie de update hierboven).
 > een puntenrace plus vier regels over de powerups. Profiel: de tien sprints als
 > `sprint`-markering. Plan en rollen zijn niet aangeraakt.
 >
+> Daarna, met de C + D-sheet (Gentil 8, route 1538375239), C en Zwiftladies C.
+> Daar kende zwift-data alleen de Petit KOM, en de app zette de laatste boog op
+> 10,7 km (de top van de KOM). Volgens de sheet geeft ook boog 5 (Dos d'Âne,
+> ±19,9 km) nog een powerup, dus staat de laatste boog nu op 19,85 km. Gentil 8
+> heeft hetzelfde gat als Bon Voyage: in zwift-data alleen de KOM.
+>
 > **Open.** zwift-data 2.x kent Bon Voyage (`bon-voyage`) zonder segmenten,
 > en het profiel haalt sprints en KOM's alleen daaruit. In
 > `route-segments.json` (de Sauce-export) staan ze wel. Een terugval op die
@@ -13368,9 +13374,10 @@ link naar `/live/[eventId]`, zie de update hierboven).
 > profiel (SVG). Let op komt uit waarschuwingen van de app, en in het profiel
 > is daar geen ruimte voor.
 >
-> **Niet geverifieerd.** Lokaal niet in de browser bekeken, want daarvoor is
-> een productielogin nodig. Unit-tests, typecheck en lint zijn schoon. Na de
-> deploy het briefje van A1 bekijken.
+> **Geverifieerd.** Unit-tests, typecheck en lint zijn schoon. Na de deploy
+> zijn de briefjes van A1 en C op productie bekeken: iconen in de regel, sprints
+> op het profiel. Een lange waarde in Onthouden ("herkenningspunten") liep over
+> de tekst heen; die heet nu "km's". De kolom is 8,5 rem breed.
 
 ### Hersteld — Clubrit volgt het parcours van Zwift (0379)
 
