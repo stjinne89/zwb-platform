@@ -20,8 +20,9 @@ gaat stabiliteit voor nieuwe features.
    Commit `f4f8776d`, op 2026-12-02 gepusht naar `main` (eigenaar: "Ja, push"). `npm run wtrl` draait nu zelf tot drie keer en stopt
    als er niets nieuws meer is; `scripts/wtrl-import.bat` met een snelkoppeling
    "ZWB WTRL-import" op het bureaublad van de eigenaar. Geen knop in de app,
-   bewust. **Open:** de snelkoppeling wijst naar de hoofdmap; die werkt pas als
-   deze commit daar staat. Zie de ronde "Gebouwd — WTRL-import met een
+   bewust. De hoofdmap is op 2026-12-02 bijgewerkt; de snelkoppeling wijst naar
+   een bestaand bestand en een map met `.env.local`. **Open:** de eerste echte
+   dubbelklik door de eigenaar. Zie de ronde "Gebouwd — WTRL-import met een
    dubbelklik".
 
 0. **Onderzocht — losse site om een vermoeden over één renner te toetsen
