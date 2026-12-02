@@ -16,13 +16,16 @@ gaat stabiliteit voor nieuwe features.
    opnieuw deployen; op cron-job.org een dagelijkse job naar `POST
    /api/meetcheck/daily`; beslissen of de tekst op `/privacy#meetcheck` zonder
    nieuwe privacyversie mag (voorstel: ja, zoals ZWBriljant). **Stand
-   2026-12-02, via de connector nagekeken:** 0381 is níet toegepast (geen
-   tabel, geen functie); 0380, de trainerfunctie en `zrl_race_snapshots` staan
-   erop, dus 0381 kan zo. De pagina's vangen de ontbrekende tabel op (geen
-   signalen), er is niets kapot. `MEETCHECK_SECRET` stond niet in Netlify en er
-   was geen job op cron-job.org; beide formulieren zijn in Chrome klaargezet
-   (naam, geheim, scopes; titel, URL, dagelijks 06:10 Europe/Amsterdam, POST,
-   header `Authorization`), zonder waarde en niet opgeslagen. Fase 2 (captain)
+   2026-12-02:** 0381 stond er nog niet op (de pagina's vingen dat op: geen
+   signalen, niets kapot) en is op 2026-12-02 via de connector toegepast
+   (eigenaar: "Ja, toepassen"). Nagekeken: RLS aan, één select-policy, 0
+   rijen, `authenticated` mag de racefunctie niet en niet schrijven, `anon`
+   niet lezen, `service_role` wel de functie, de notice-check kent
+   `meetcheck`, de racefunctie geeft rijen. `MEETCHECK_SECRET` en de job
+   "ZWB Meetcheck" (dagelijks 06:10 Europe/Amsterdam, POST, Bearer-header) zijn
+   door mij in Chrome klaargezet en door de eigenaar ingevuld en opgeslagen.
+   Een verzoek zonder token gaf daarna nog "niet gezet op de server": er moet
+   nog een nieuwe deploy komen. Fase 2 (captain)
    en 3 (tegenstanders) staan in het plannenboek. Zie de rondes "Gebouwd —
    Meetcheck fase 1" en "Voorstel — Meetcheck".
 
