@@ -15,7 +15,9 @@ gaat stabiliteit voor nieuwe features.
    0381 in de SQL-editor draaien; `MEETCHECK_SECRET` in Netlify zetten en
    opnieuw deployen; op cron-job.org een dagelijkse job naar `POST
    /api/meetcheck/daily`; beslissen of de tekst op `/privacy#meetcheck` zonder
-   nieuwe privacyversie mag (voorstel: ja, zoals ZWBriljant). Fase 2 (captain)
+   nieuwe privacyversie mag (voorstel: ja, zoals ZWBriljant). Op 2026-12-02
+   opnieuw nagevraagd; de Supabase-connector ziet alleen de VitalWilly-projecten,
+   dus 0381 is niet via de connector na te kijken. Fase 2 (captain)
    en 3 (tegenstanders) staan in het plannenboek. Zie de rondes "Gebouwd —
    Meetcheck fase 1" en "Voorstel — Meetcheck".
 
@@ -13299,6 +13301,34 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Hersteld — Twee testfouten die elke ronde terugkwamen
+
+**2026-12-02. De commit die dit blok toevoegt; lokaal, niet gepusht. Geen
+migratie.** Sinds weken meldde bijna elke ronde dezelfde twee fouten in de
+volle suite "al eerder, niet door deze ronde". Dat maakte nieuwe fouten
+onzichtbaar.
+
+- **`club-texts-render` "beheer noemt ZWB niet".** De hulptekst bij TTT
+  Planner en exports (`src/app/(app)/hulp/_data.ts`) noemde het Sauce-venster
+  letterlijk "ZWB TTT-plan" (sinds `d475feda`), dus een andere club zag ZWB in
+  zijn hulp. Nu "het venster TTT-plan". Het venster zelf heet in de Sauce-mod
+  nog "ZWB TTT-plan" (`sauce-mod/zwb-zrl-live/manifest.json`); niet hernoemd,
+  want de mod is van ZWB en een nieuwe naam vraagt elke renner de mod opnieuw
+  te installeren. Wie zoekt op "TTT-plan" vindt hem.
+- **`omnium-live` zonder `.env.local`.** Het bestand las `.env.local` en maakte
+  de Supabase-clients bovenaan, vóór de `skipIf`, en had de opruimhooks buiten
+  de `describe`. Nu gebeurt dat alleen met `OMNIUM_LIVE=1`; de clients worden in
+  `beforeAll` binnen de `describe` gemaakt, zodat ze met de tests overgeslagen
+  worden. Met `OMNIUM_LIVE=1` werkt het als voorheen (niet opnieuw tegen de
+  database gedraaid).
+- **Getest.** Volle suite in de worktree: 437 van 440 bestanden groen,
+  `omnium-live` netjes overgeslagen. Twee time-outs van 5 s onder belasting
+  (`admin-areas`, `intervals-ride-sync`) slagen los. `tsc` mist `uqr`, omdat
+  de worktree de achterlopende `node_modules` van de hoofdcheckout gebruikt;
+  niet door deze ronde.
+- **Bewust niet gedaan.** De `package-lock.json` bijwerken voor `npm ci`
+  (mist `@emnapi/runtime` en `@emnapi/core`): eerst aan de eigenaar gevraagd.
+
 ### Gebouwd — Meetcheck fase 1: signalen voor het lid en de trainer (0381)
 
 **2026-12-02. Commit `3faceb95`, op 2026-12-02 gepusht naar `main` (eigenaar: "push
@@ -13348,7 +13378,8 @@ metingen in de ronde "Voorstel — Meetcheck" hieronder.
   `integration-notices.test.ts` leest nu 0381. Typecheck en lint schoon. De
   volledige suite: alles groen behalve twee bestaande fouten die ook zonder
   deze ronde falen (`omnium-live` zoekt `.env.local`; `club-texts-render`
-  "beheer noemt ZWB niet"). Migratie 0381 toegepast op een lokale Postgres 16
+  "beheer noemt ZWB niet"; beide hersteld in "Hersteld — Twee testfouten die
+  elke ronde terugkwamen"). Migratie 0381 toegepast op een lokale Postgres 16
   met een nagebouwd schema (rollen, `auth.uid()`, de trainerfunctie,
   `integration_notices`, snapshots): de racefunctie geeft de juiste rijen en
   slaat een subgroep zonder start over, `authenticated` mag de functie niet en
