@@ -7,6 +7,14 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — WTRL-import met een dubbelklik (2026-12-02), geen migratie.**
+   Nog niet gecommit. `npm run wtrl` draait nu zelf tot drie keer en stopt
+   als er niets nieuws meer is; `scripts/wtrl-import.bat` met een snelkoppeling
+   "ZWB WTRL-import" op het bureaublad van de eigenaar. Geen knop in de app,
+   bewust. **Open:** de snelkoppeling wijst naar de hoofdmap; die werkt pas als
+   deze commit daar staat. Zie de ronde "Gebouwd — WTRL-import met een
+   dubbelklik".
+
 0. **Onderzocht — losse site om een vermoeden over één renner te toetsen
    (2026-12-02), geen code, geen migratie.** Commit `79f2a64d`, op 2026-12-02
    gepusht naar `main` (eigenaar: "push maar"). Advies: niet als open website; wel een juridische toets (samen
@@ -16727,6 +16735,55 @@ kan niet lezen. Niet lokaal getest (geen Docker of Supabase-config).**
   "Gebouwd — WTRL-uitslag leidend in het ZRL-overzicht".
 - **Niet geverifieerd.** Alleen `tsc` en ESLint; niet in de browser bekeken.
 
+### Gebouwd — WTRL-import met een dubbelklik
+
+**2026-12-02. Geen migratie, geen deploy nodig: alleen `scripts/`.**
+
+- **Aanleiding.** De eigenaar zag dat de racepagina's van ZRL R2 W3 (1 december)
+  nog naar de live stand wezen en dacht dat de WTRL-uitslag vanzelf kwam. Dat
+  doet hij niet: de laatste import was van 25 november. De racepagina toont de
+  WTRL-plaats pas als `zrl_wtrl_results` hem heeft, en die vult alleen het
+  script. Eerste run: "My Teams: geen teams gevonden" (WTRL geeft zonder geldige
+  sessie gewoon 200); de eigenaar zette een nieuwe `wtrl_sid` in `.env.local`.
+  Daarna drie runs met de hand (57 verzoeken, geen 429): race 3 van alle negen
+  klassen, race 1 en 2 van A2 en de stand na race 3. Acht van de negen
+  racepagina's van W3 vinden nu hun WTRL-plaats (A2 zonder rang van WTRL).
+- **Wat er veranderde.** `scripts/wtrl-sync.mjs` draait zelf tot `MAX_RUNS` (3)
+  keer zolang het platform "nog N bij een volgende run" meldt. Het stopt
+  eerder als een run alleen nog uitslagen vraagt die het deze keer al ophaalde:
+  zonder iets nieuws vraagt het platform elke run dezelfde acht voorlopige
+  uitslagen (gemeten: drie gelijke runs, 57 verzoeken; met de stop 30). Een
+  verlopen sessie (401, een redirect, of My Teams zonder teams) geeft
+  afsluitcode 2. `scripts/wtrl-import.bat` start het script in de projectmap,
+  houdt het venster open en opent bij code 2 wtrl.racing en `.env.local` in
+  Kladblok. De snelkoppeling "ZWB WTRL-import" op het bureaublad wijst naar die
+  `.bat` in `C:\Users\sjmma\Projects\zwb-platform`.
+- **Bewust niet.**
+  - *Een knop in de app.* Dan roept de server WTRL aan: vanaf Netlify gaf dat in
+    september meteen een 429, de voorwaarden van WTRL verbieden het zonder
+    toestemming, en de WTRL-cookie zou de pc verlaten. Voorgelegd met een
+    bookmarklet op wtrl.racing als tweede route (niet getoetst of de site dat
+    toelaat); de eigenaar koos de snelkoppeling.
+  - *Een geplande taak.* Het blijft een start door de eigenaar, zoals in de ronde
+    hieronder, tot WTRL antwoordt.
+  - *Het platform laten weten wat al opgehaald is.* Dan zou de rest ("nog 9")
+    ook aan de beurt komen, maar dat vraagt een deploy; de voorlopige uitslagen
+    van race 2 worden zo pas opnieuw opgehaald als race 3 definitief is.
+- **Gevonden, niet opgelost.** ZWB Zwiftladies C staat in geen van de drie
+  WTRL-uitslagen van klasse 0430C10 (8 teams), ook niet zonder rang. De
+  racepagina blijft daar naar de live stand wijzen. Niet nagekeken in WTRL zelf.
+  A1 en A2 hebben bij W2 (24 november) geen Zwift-event en krijgen daar dus geen
+  WTRL-plaats.
+- **Getest.** `node --check` en ESLint op het script. Twee echte runs vanuit de
+  hoofdmap met het nieuwe script: drie runs als er nog iets openstaat, met de
+  stop na run 2 (30 verzoeken). De `.bat` los getest met een nepscript voor
+  code 0 en 2, zonder het openen van browser en Kladblok. Niet getest: de
+  snelkoppeling zelf (het doel staat pas in de hoofdmap na deze commit) en het
+  uitlopen op My Teams zonder teams.
+- **Claims die niet meer kloppen.** In de ronde hieronder stond dat de rest bij
+  een volgende run komt, alsof je die zelf start. Het script start hem nu zelf,
+  tot drie keer; die zin is daar aangepast.
+
 ### Gebouwd — WTRL-import vanaf de eigen pc
 
 **2026-11-25, commit `5cc0cc2b`, op 2026-11-25 gepusht naar `main`. Migratie
@@ -16773,7 +16830,8 @@ Gecontroleerd: de 220 bestaande indelingen staan op `manual`. Niet lokaal getest
   (JSON) en het uitslagmenu, dan de uitslagen van de ronde die nog niet
   definitief verwerkt zijn. Alleen de divisies van teams die aan een ZWB-team
   hangen; hoogstens 8 uitslagen per run (`MAX_RESULTS_PER_RUN`): eerst wat
-  nog nooit is opgehaald, dan de nieuwste race. De rest komt bij een volgende run. Een run kost zo
+  nog nooit is opgehaald, dan de nieuwste race. De rest komt bij een volgende
+  run; sinds 2026-12-02 start het script die zelf, tot drie keer. Een run kost zo
   hoogstens 9 + 1 + 8 + 1 verzoeken.
 - **Wat het vervangt.**
   - *De My Teams-plak.* De teamgegevens komen als JSON en gaan door dezelfde
