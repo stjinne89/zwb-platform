@@ -303,7 +303,9 @@ export function weightFinding(races: MeetcheckRace[], today: string): MeetcheckF
     const next = drop(weighed[i + 1].weightKg as number);
     if (now < RULES.weightPct || next < RULES.weightPct) continue;
     if (!isRecent("gewicht", race.day, today)) continue;
-    return { kind: "gewicht", since: race.day, value: round1(Math.min(now, next)), detail: {} };
+    let streak = 2;
+    while (i + streak < weighed.length && drop(weighed[i + streak].weightKg as number) >= RULES.weightPct) streak += 1;
+    return { kind: "gewicht", since: race.day, value: round1(Math.min(now, next)), detail: { races: streak } };
   }
   return null;
 }

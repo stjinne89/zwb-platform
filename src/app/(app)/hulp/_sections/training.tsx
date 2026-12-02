@@ -463,14 +463,59 @@ export function TrainingHelp() {
             <p className="mt-2 text-sm text-muted-foreground">
               Jij ziet al je signalen. Een trainer aan wie je toegang gaf, ziet
               alleen de twee signalen uit je ritten (twee meters en een nieuw
-              apparaat), ook als je ze afsloot, met je toelichting. Je gewicht
-              en je racevermogen ziet alleen jij. Een signaal verdwijnt 60
+              apparaat), ook als je ze afsloot, met je toelichting. De captain
+              van je ZRL-team ziet je signaal over racevermogen, een week nadat
+              het opkwam, met je toelichting; zo heb je eerst tijd om het zelf
+              uit te zoeken. Je gewicht ziet alleen jij. Een signaal verdwijnt 60
               dagen nadat het niet meer opvalt. Hoe de gegevens bewaard worden,
               staat in de{" "}
               <Link href="/privacy#meetcheck" className="text-primary hover:underline">
                 privacyverklaring
               </Link>
               .
+            </p>
+          </article>
+
+          <article
+            id="meetcheck-tegenstander"
+            className="scroll-mt-20 rounded-md border bg-background p-4 lg:col-span-2"
+          >
+            <h3 className="text-sm font-semibold">Tegenstander nakijken</h3>
+            <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
+              {[
+                "Reed je een ZRL-race mee, of ben je captain van het team, dan kun je in de race-analyse een renner uit je startgroep nakijken. Alleen renners zonder account bij de club staan in de lijst.",
+                "Er valt iets op als in twee races op rij zijn beste 20 minuten minstens 8 % boven zijn beste van de 90 dagen ervoor ligt en zijn gewicht minstens 3 % lager is. Of als een van de twee in drie races op rij opvalt.",
+                "Je ziet alleen de uitslag van Zwift: W/kg over 20 minuten, de verandering van het gewicht in procenten en of het vermogen geschat is. Kilo's zie je niet.",
+                "Er wordt niets bewaard en de renner krijgt geen bericht. Het is geen bewijs: een nieuwe trainer of een gewicht dat eindelijk klopt, geeft hetzelfde beeld.",
+              ].map((item) => (
+                <li key={item} className="flex gap-2">
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+            <h4 className="mt-4 text-sm font-semibold">Waar je het indient</h4>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Kopieer de klachttekst en plak hem in het{" "}
+              <a
+                href="https://support.zwift.com/contact/zwiftpower-reporting-BkosGwEDO"
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary hover:underline"
+              >
+                meldformulier van ZwiftPower
+              </a>
+              . Gaat het om de ZRL, meld het dan ook bij{" "}
+              <a
+                href="https://support.wtrl.racing/hc/en-us/requests/new"
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary hover:underline"
+              >
+                WTRL
+              </a>
+              . Zwift kijkt vooral naar renners die in meerdere races opvielen,
+              en WTRL laat de uitkomst niet weten.
             </p>
           </article>
         </div>

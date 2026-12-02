@@ -229,7 +229,13 @@ const HELP_INDEX: HelpResult[] = [
     title: "Meetcheck",
     text: "Wat het betekent als een meting opvalt, en wat je kunt doen.",
     href: "/hulp/training#meetcheck",
-    terms: "meetcheck meting valt op signaal vermogensmeter trainer kalibreren kalibratie spindown nulpunt cranklengte dubbele registratie twee meters hartslag gewicht zwift-gewicht racevermogen afwijking opgelost toelichting",
+    terms: "meetcheck meting valt op signaal vermogensmeter trainer kalibreren kalibratie spindown nulpunt cranklengte dubbele registratie twee meters hartslag gewicht zwift-gewicht racevermogen afwijking opgelost toelichting captain",
+  },
+  {
+    title: "Tegenstander nakijken",
+    text: "Een renner uit je ZRL-startgroep nakijken en een klacht indienen bij Zwift of WTRL.",
+    href: "/hulp/training#meetcheck-tegenstander",
+    terms: "meetcheck tegenstander tegenstanders valsspelen gewicht klacht melden zwiftpower wtrl indienen startgroep zrl",
   },
   {
     title: "Watt, W/kg of % FTP",

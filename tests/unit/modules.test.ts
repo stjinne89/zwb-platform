@@ -139,8 +139,8 @@ describe("moduleregister", () => {
 
   it("zet modules uit die een uitgeschakelde module vereisen", () => {
     const off = resolveDisabled(["teams", "bestaat-niet"]);
-    expect([...off].sort()).toEqual(["live_race", "managerspel", "teams"]);
-    expect(dependentsOf("teams").sort()).toEqual(["live_race", "managerspel"]);
+    expect([...off].sort()).toEqual(["live_race", "managerspel", "meetcheck_tegenstanders", "teams"]);
+    expect(dependentsOf("teams").sort()).toEqual(["live_race", "managerspel", "meetcheck_tegenstanders"]);
     expect(pathAllowed("/ds/abc", off)).toBe(false);
     expect(pathAllowed("/dashboard", off)).toBe(true);
   });

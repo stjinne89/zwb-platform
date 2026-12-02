@@ -15,6 +15,13 @@ import {
 } from "@/lib/meetcheck/rules";
 import { cleanMeetcheckNote, meetcheckLine, meetcheckNoticeBody } from "@/lib/meetcheck/text";
 import { cleanNoticeBody } from "@/lib/integrations/notices";
+import {
+  opponentCheck,
+  opponentComplaintText,
+  opponentLines,
+  opponentTriggered,
+  type OpponentRace,
+} from "@/lib/meetcheck/opponent";
 
 // Dezelfde gevallen als de lokale test van docs/meetcheck-fase0-v2.sql.
 const TODAY = "2026-12-02";
@@ -239,5 +246,66 @@ describe("meetcheck: teksten", () => {
     expect(cleanMeetcheckNote("  nieuwe   trainer\n gekalibreerd ")).toBe("nieuwe trainer gekalibreerd");
     expect(cleanMeetcheckNote("   ")).toBeNull();
     expect(cleanMeetcheckNote("x".repeat(281))).toBeNull();
+  });
+});
+
+describe("meetcheck: tegenstander (fase 3)", () => {
+  const opp = (daysAgo: number, patch: Partial<OpponentRace> = {}): OpponentRace => ({
+    ...race(daysAgo),
+    zwiftEventId: `e${daysAgo}`,
+    eventName: `ZRL ${daysAgo}`,
+    powerType: "POWER_METER",
+    ...patch,
+  });
+  // Zes wekelijkse races.
+  const weeks = [36, 29, 22, 15, 8, 1];
+
+  it("geeft niets bij racevermogen in twee races op rij zonder gewicht", () => {
+    const list = weeks.map((ago, i) => opp(ago, { cp20Watts: i >= 4 ? 330 : 300 }));
+    expect(raceFinding(list, TODAY)).not.toBeNull();
+    expect(opponentCheck(list, TODAY)).toEqual({ status: "none" });
+  });
+
+  it("geeft feiten bij racevermogen in drie races op rij", () => {
+    const list = weeks.map((ago, i) => opp(ago, { cp20Watts: i >= 3 ? 330 : 300 }));
+    const check = opponentCheck(list, TODAY);
+    expect(check.status).toBe("signal");
+    if (check.status !== "signal") return;
+    expect(check.race?.detail.races).toBe(3);
+    expect(check.raceBest).toBe(4);
+    expect(check.weight).toBeNull();
+    expect(check.races.filter((r) => r.marked)).toHaveLength(3);
+    // Gewicht alleen als er een gewichtssignaal is.
+    expect(check.races.every((r) => r.weightPct === null)).toBe(true);
+    expect(opponentLines(check)[0]).toContain("3 races op rij");
+  });
+
+  it("geeft feiten bij racevermogen en gewicht tegelijk, gewicht in procenten", () => {
+    const list = weeks.map((ago, i) => opp(ago, { cp20Watts: i >= 4 ? 330 : 300, weightKg: i >= 4 ? 72 : 75 }));
+    const check = opponentCheck(list, TODAY);
+    expect(check.status).toBe("signal");
+    if (check.status !== "signal") return;
+    expect(check.race).not.toBeNull();
+    expect(check.weight).toMatchObject({ kind: "gewicht", detail: { races: 2 } });
+    expect(check.races.at(-1)?.weightPct).toBe(-4);
+    const text = opponentComplaintText(check, { name: "A. Rider", zwiftId: 123 }, { title: "ZRL", day: TODAY, zwiftEventId: "e1" });
+    expect(text).toContain("https://zwiftpower.com/profile.php?z=123");
+    expect(text).toContain("https://zwiftpower.com/events.php?zid=e1");
+    expect(text).toContain("weight -4.0%");
+    expect(text).not.toMatch(/\d\s?kg\b/);
+    expect(text).toContain("It is not an accusation");
+  });
+
+  it("geeft niets bij één lagere race en te weinig races", () => {
+    expect(opponentCheck(weeks.map((ago, i) => opp(ago, { weightKg: i === 5 ? 70 : 75 })), TODAY).status).toBe("none");
+    expect(opponentCheck([opp(8), opp(1)], TODAY).status).toBe("none");
+  });
+
+  it("de strenge regel", () => {
+    const f = (kind: "racevermogen" | "gewicht", races: number) => ({ kind, since: TODAY, value: 9, detail: { races } });
+    expect(opponentTriggered(f("racevermogen", 2), null)).toBe(false);
+    expect(opponentTriggered(f("racevermogen", 3), null)).toBe(true);
+    expect(opponentTriggered(null, f("gewicht", 3))).toBe(true);
+    expect(opponentTriggered(f("racevermogen", 2), f("gewicht", 2))).toBe(true);
   });
 });

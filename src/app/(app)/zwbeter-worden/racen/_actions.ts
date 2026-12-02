@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getRequestUser } from "@/lib/auth/request";
 import { zwiftEventIdFromInput } from "@/lib/zrl-analysis/activity";
 import { calendarEventForZwift } from "@/lib/zrl-analysis/load";
+import { checkOpponent, type OpponentCheckView } from "@/lib/meetcheck/opponent-server";
 
 export type OpenRaceState = { error: string | null };
 
@@ -15,4 +16,23 @@ export async function openZwiftRace(_prev: OpenRaceState, formData: FormData): P
   if (!id) return { error: "Dat is geen link naar een Zwift-event." };
   const calendarId = await calendarEventForZwift(id);
   redirect(calendarId ? `/zwbeter-worden/racen/${calendarId}` : `/zwbeter-worden/racen/zwift/${id}`);
+}
+
+export type OpponentCheckResult =
+  | { ok: true; view: OpponentCheckView }
+  | { ok: false; error: string };
+
+/** Meetcheck fase 3 (0382): één tegenstander uit de eigen startgroep nakijken. */
+export async function checkMeetcheckOpponent(eventId: string, zwiftId: number): Promise<OpponentCheckResult> {
+  const user = await getRequestUser();
+  if (!user) return { ok: false, error: "Niet ingelogd." };
+  const id = Number(zwiftId);
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, error: "Kies een renner." };
+  try {
+    const view = await checkOpponent(String(eventId), user.id, id);
+    if (!view) return { ok: false, error: "Deze renner kun je hier niet nakijken." };
+    return { ok: true, view };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Nakijken lukte niet." };
+  }
 }

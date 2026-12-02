@@ -321,3 +321,33 @@ export async function hasOpenMeetcheckSignal(admin: Client, profileId: string): 
   if (error) return true;
   return (data ?? []).length > 0;
 }
+
+export type MeetcheckTeamSignal = MeetcheckSignalRow & { profileId: string };
+
+/**
+ * Fase 2 (0382): de signalen racevermogen van leden van een team, voor de
+ * captain. Met de client van de kijker, zodat de RLS beslist: alleen een
+ * captain van dat ZRL-team, en pas 7 dagen nadat het lid het signaal kreeg.
+ * Voor ieder ander leeg, ook zonder 0382.
+ */
+export async function loadTeamMeetcheckSignals(supabase: Client, profileIds: string[]): Promise<MeetcheckTeamSignal[]> {
+  if (profileIds.length === 0) return [];
+  const { data, error } = await supabase
+    .from("meetcheck_signals")
+    .select("id, profile_id, kind, since, value, detail, closed_at, close_reason, note")
+    .in("profile_id", profileIds)
+    .eq("kind", "racevermogen")
+    .order("since", { ascending: false });
+  if (error || !data) return [];
+  return (data as Array<Record<string, unknown>>).map((row) => ({
+    id: String(row.id),
+    profileId: String(row.profile_id),
+    kind: "racevermogen" as const,
+    since: String(row.since),
+    value: Number(row.value),
+    detail: (row.detail ?? {}) as Record<string, unknown>,
+    closedAt: (row.closed_at as string | null) ?? null,
+    closeReason: (row.close_reason as MeetcheckSignalRow["closeReason"]) ?? null,
+    note: (row.note as string | null) ?? null,
+  }));
+}

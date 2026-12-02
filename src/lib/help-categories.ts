@@ -97,6 +97,7 @@ export const HELP_CATEGORIES = [
       "vermogen",
       "watt-wkg",
       "meetcheck",
+      "meetcheck-tegenstander",
       "zwbriljant",
       "strava-samenvatting",
     ],

@@ -39,7 +39,8 @@ export type ModuleKey =
   | "livestream"
   | "src"
   | "omnium"
-  | "managerspel";
+  | "managerspel"
+  | "meetcheck_tegenstanders";
 
 export type ModuleDef = {
   key: ModuleKey;
@@ -179,6 +180,15 @@ export const MODULES: readonly ModuleDef[] = [
     label: "Managerspel",
     group: "zwift",
     paths: ["/zwbgame"],
+    requires: ["teams"],
+  },
+  // Meetcheck fase 3 (0382): een tegenstander nakijken in de race-analyse.
+  // Geen eigen pagina; uit betekent dat het blok in de race-analyse wegvalt.
+  {
+    key: "meetcheck_tegenstanders",
+    label: "Meetcheck tegenstanders",
+    group: "zwift",
+    paths: [],
     requires: ["teams"],
   },
 ];

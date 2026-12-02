@@ -7,6 +7,14 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — Meetcheck fase 2 (captain) en 3 (tegenstanders) (2026-12-02),
+   migratie `0382`.** Lokaal gecommit, niet gepusht; 0382 nog niet toegepast
+   en moet vóór of met de push. Fase 3 staat meteen aan, zonder juridische
+   toets vooraf (eigenaar: "Bouwen en meteen aan"). **Open:** 0382 toepassen,
+   pushen, beide schermen in de browser bekijken, een uitsluitlijst bij het
+   eerste bezwaar, en de strenge regel over een paar maanden opnieuw meten.
+   Zie de ronde "Gebouwd — Meetcheck fase 2 en 3".
+
 0. **Gebouwd — WTRL-import met een dubbelklik (2026-12-02), geen migratie.**
    Commit `f4f8776d`, op 2026-12-02 gepusht naar `main` (eigenaar: "Ja, push"). `npm run wtrl` draait nu zelf tot drie keer en stopt
    als er niets nieuws meer is; `scripts/wtrl-import.bat` met een snelkoppeling
@@ -44,9 +52,10 @@ gaat stabiliteit voor nieuwe features.
    Een verzoek zonder token gaf daarna nog "niet gezet op de server"; de push
    van 2026-12-02 (eigenaar: "Ja, push naar main") is de deploy die dat
    oplost. Eerste (test)run dezelfde dag: 2 signalen bij 2 leden, zie
-   "Gemeten — Meetcheck: eerste run op productie". Fase 2 (captain)
-   en 3 (tegenstanders) staan in het plannenboek. Zie de rondes "Gebouwd —
-   Meetcheck fase 1" en "Voorstel — Meetcheck".
+   "Gemeten — Meetcheck: eerste run op productie". De privacytekst gaat zonder
+   nieuwe versie (eigenaar 2026-12-02: "Ja, tekst aanpassen"). Fase 2 en 3
+   zijn gebouwd, zie het punt hierboven. Zie de rondes "Gebouwd — Meetcheck
+   fase 1" en "Voorstel — Meetcheck".
 
 0. **Onderzocht en gebouwd — Director Sportif en de "penalty box" (2026-12-01),
    geen migratie.** Zwift Insider-artikel en de broncode van de Sauce-mod Director
@@ -13328,6 +13337,69 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Gebouwd — Meetcheck fase 2 en 3: de captain en tegenstanders (0382)
+
+**2026-12-02. Lokaal gecommit, niet gepusht. Migratie `0382` (nummer vrij op
+`origin/main` bij het schrijven), nog niet toegepast.** Opdracht van de
+eigenaar: "Bouw fase 2 en 3 dan maar". Op het voorstel antwoordde de eigenaar:
+fase 3 "Bouwen en meteen aan" (zonder juridische toets vooraf), gewicht van
+tegenstanders "Alleen in procenten", privacy "Ja, tekst aanpassen" (geen nieuwe
+privacyversie, ook niet voor de tekst van fase 1).
+
+- **Fase 2, de captain.** De captain of co-captain van een ZRL-team (zoals
+  `captainTeamIds`: rol in `team_members` of `teams.captain_id`, met subteams)
+  ziet op de teampagina een Meetcheck-kaart met de signalen over
+  racevermogen van zijn renners: naam, regel, en Opgelost / de toelichting /
+  Nog open. Pas 7 dagen nadat het signaal opkwam, zodat het lid het eerst zelf
+  kan uitzoeken. Gewicht en de signalen uit trainingsdata ziet de captain niet.
+  Dat regelt de RLS: de select-policy van `meetcheck_signals` krijgt een derde
+  tak met de nieuwe functie `current_user_captains_profile`. De pagina leest
+  met de client van de kijker, dus wie geen captain is, krijgt niets.
+- **Fase 3, tegenstanders.** In de race-analyse van een voorbije ZRL-race
+  (`/zwbeter-worden/racen/[eventId]`) staat het blok "Tegenstander nakijken"
+  voor wie meereed of captain is van het team in die race. De keuzelijst is
+  de eigen startgroep zonder eigen renners en zonder iemand met een profiel,
+  zonder markering. Na "Nakijken" rekent de server uit de bevroren uitslagen
+  (`meetcheck_race_facts`, alleen service role) de strenge regel uit:
+  racevermogen en gewicht samen, of een van de twee in drie races op rij.
+  Uitkomst: "Niets opvallends" of de feiten (20 min W/kg per race, gewicht als
+  verandering in procenten, geschat vermogen, ZwiftPower-links) en een
+  Engelse klachttekst om te kopiëren. Niets wordt bewaard. Een nieuwe module
+  `meetcheck_tegenstanders` (vereist `teams`) zet het blok aan of uit; geen
+  `club_modules`-rij, dus aan, op verzoek van de eigenaar.
+- **Regels.** `weightFinding` geeft nu ook het aantal races op rij
+  (`detail.races`), nodig voor "drie op rij". Dat komt ook in de details van
+  nieuwe gewichtssignalen van leden; de tekst verandert niet.
+- **Teksten.** `/hulp/training#meetcheck` ("Wie het ziet" met de captain) en
+  een nieuw artikel `#meetcheck-tegenstander` met de klachtroutes:
+  ZwiftPower-meldformulier van Zwift en WTRL-support (bron: WTRL "Reporting
+  Unfair Play" op wtrl.racing/zrl/resources; WTRL meldt de uitkomst niet
+  terug). `/privacy#meetcheck` noemt de captain, `/privacy#meetcheck-tegenstander`
+  is nieuw (art. 14 openbaar gemaakt, gerechtvaardigd belang, bezwaar per
+  mail). De veertiende uitzondering in `src/lib/privacy.ts` staat nu als
+  besloten. De belangenafweging staat in
+  [docs/meetcheck-fase3-belangenafweging.md](docs/meetcheck-fase3-belangenafweging.md).
+- **Getest.** Unit (strenge regel, procenten zonder kilo's, klachttekst,
+  modules), de volledige suite op de bekende flakes na groen, typecheck en
+  lint schoon.
+- **Niet getest.** 0382 zelf (geen lokale database), de RLS-tak voor de
+  captain, `meetcheck_race_facts` op echte snapshots, en beide schermen in de
+  browser. Zonder 0382 geeft "Nakijken" "De racegegevens zijn nu niet te
+  lezen." en ziet de captain geen kaart; 0382 moet dus vóór of met de push.
+- **Bewust niet gebouwd.** Geen log en geen limiet op opvragen (kleine, bekende
+  groep; bij misbruik eerst een log). Geen uitsluitlijst voor bezwaar: de
+  privacyverklaring noemt het mailadres, maar een bezwaar vraagt nu nog een
+  kleine wijziging (een tabel met Zwift-ID's die `loadOpponentScope`
+  overslaat). Geen ZwiftRacing-profiel als bron, geen lijst of markering van
+  renners met een signaal, ZWB dient zelf niets in.
+- **Wat hiermee niet meer klopt.** In de rondes over fase 1 stond dat fase 2 pas
+  na een paar weken fase 1 komt, fase 3 pas na de juridische toets, en dat de
+  strenge regel vóór fase 3 opnieuw gemeten wordt. Fase 2 is gebouwd voordat
+  bekend is hoe vaak een signaal onterecht is, fase 3 zonder juridische toets,
+  en de strenge regel is niet opnieuw gemeten (in fase 0: 0 van de 855
+  tegenstanders). Die meting blijft staan, over een paar maanden; tot dan zal
+  "Nakijken" vrijwel altijd "Niets opvallends" geven.
+
 ### Bijgesteld — Meetcheck: profielgewicht alleen als Zwift lichter is
 
 **2026-12-02. Commit `faec2b5d`, op 2026-12-02 gepusht naar `main` (eigenaar:
@@ -13511,8 +13583,9 @@ metingen in de ronde "Voorstel — Meetcheck" hieronder.
   pop-up, en of de Strava-filter op `raw->>device_watts` via PostgREST
   hetzelfde oplevert als in de SQL-query.
 - **Bewust niet in deze ronde.** Fase 2 (de captain ziet racesignalen) en
-  fase 3 (tegenstanders): volgens het plan pas na een paar weken fase 1, en
-  fase 3 na de juridische toets. Watt per hartslag zonder nieuw apparaat (zie
+  fase 3 (tegenstanders). Het plan was: pas na een paar weken fase 1, en
+  fase 3 na de juridische toets; beide zijn op 2026-12-02 toch gebouwd, zie
+  "Gebouwd — Meetcheck fase 2 en 3". Watt per hartslag zonder nieuw apparaat (zie
   hierboven). Een signaal bij een Zwift-opname die lager meet dan de tweede
   meter: het plan gaat over te hoog meten.
 
@@ -13602,8 +13675,9 @@ opvallende metingen als signaal"); hier alleen wat de repo raakt.
   drempels zoals in de tweede run; watt per hartslag zonder nieuw apparaat
   geeft geen signaal (14 %, en zonder correctie voor fitheid niet van een goed
   trainingsblok te onderscheiden); de strenge regel voor tegenstanders blijft
-  staan en wordt na een paar maanden extra racedata opnieuw gemeten, vóór
-  fase 3.
+  staan en wordt na een paar maanden extra racedata opnieuw gemeten (bedoeld
+  vóór fase 3; fase 3 is op 2026-12-02 eerder gebouwd, de meting staat nog
+  open).
 - **Bewust niet.** Zie het plannenboek: geen gevolgen voor leden, geen lijst of
   score van verdachte renners, geen curve binnen tegenover buiten, geen
   hartslag uit de Zwift-uitslag, geen tegenstanders in races zonder ZWB.
