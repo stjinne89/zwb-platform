@@ -7,6 +7,14 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Onderzocht — losse site om een vermoeden over één renner te toetsen
+   (2026-12-02), geen code, geen migratie.** De commit die dit blok toevoegt,
+   niet gepusht. Advies: niet als open website; wel een juridische toets (samen
+   met Meetcheck fase 3) en, als de maker van ZwiftRacing.app meewerkt, precisie
+   meten met alleen aantallen. **Open, bij de eigenaar:** de zes beslispunten in
+   §14 van [docs/renner-toetsen-onderzoek-2026-12-02.md](docs/renner-toetsen-onderzoek-2026-12-02.md).
+   Plan in het plannenboek ("Renner toetsen"). Zie de ronde met dezelfde naam.
+
 0. **Gebouwd — Meetcheck fase 1: signalen voor het lid en de trainer
    (2026-12-02), migratie `0381`.** Commit `3faceb95`, op 2026-12-02 gepusht naar
    `main` (eigenaar: "push naar main"); of 0381 toen al was toegepast, is niet
@@ -13309,6 +13317,46 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Onderzocht — Losse site om een vermoeden over één renner te toetsen (geen code)
+
+**2026-12-02. De commit die dit blok toevoegt, niet gepusht. Geen migratie, geen
+app-code, geen gegevens over renners opgehaald.** Onderzoek in
+[docs/renner-toetsen-onderzoek-2026-12-02.md](docs/renner-toetsen-onderzoek-2026-12-02.md);
+het plan in het plannenboek ("Renner toetsen: een losse site voor een vermoeden
+over één renner"), met een zin bij Meetcheck fase 3 dat de juridische toets voor
+beide in één ronde kan.
+
+- **Vraag.** Een site los van ZWB: Zwift-ID van een renner invullen die je niet
+  vertrouwt, en zien wat het vermoeden bevestigt en nuanceert. Niets automatisch
+  naar een organisator; geen gegevens van ZWB.
+- **Uitkomst.** Niet als open website. Drie redenen:
+  - Geen schone bron. Zwift verbiedt automatisch ophalen en toepassingen zonder
+    schriftelijke toestemming (voorwaarden 2 juni 2026, art. 5(a)(x)–(xiii));
+    de activiteitenlijst van een renner die het account niet volgt, geeft
+    401/403/404; ZwiftPower vraagt een login. Alleen ZwiftRacing.app blijft over,
+    en die toont vermogen alleen van renners met opt-in bij ZwiftPower. Een
+    Hobby API-sleutel is "for personal projects, club tools and spreadsheets",
+    uitslagen alleen voor organisatoren in overleg.
+  - De AVG: renners die het niet weten, een vermoeden, prestaties evalueren.
+    Dat raakt items 1, 2, 3 en 15 van de DPIA-lijst van de AP; de AP vindt
+    scrapen door particulieren bijna altijd onrechtmatig (mei 2024). Het recht
+    van bezwaar maakt de site blind voor wie er het meest reden toe heeft.
+  - Precisie onbekend: 6 van de 855 tegenstanders gaven in fase 0 een sprong
+    twee races op rij; wie vanaf het begin te hoog meet, geeft er geen.
+- **Advies.** Fase 0 (juridische toets, samen met Meetcheck fase 3), fase 1
+  alleen met ZwiftRacing.app, fase 2 een besloten proef met een stichting of
+  partner als verantwoordelijke, openbaar pas na een nieuw besluit en dan eerder
+  voor organisatoren. Meetcheck fase 3 blijft en gaat voor.
+- **Bewust niet.** Lengte naast gewicht (in feite een BMI van iemand die niet
+  weet dat je kijkt; mogelijk een gezondheidsgegeven), hartslag, gegevens van
+  ZWB, het serviceaccount van ZWB, een score of kans, een deelbare link.
+  Fase 3 van de Meetcheck vervangen door deze site: die is al de kleine vorm.
+- **Niet geverifieerd.** Of de rennerpagina van ZwiftRacing.app een
+  racegeschiedenis met W/kg per race heeft; of een code in het Zwift-profiel
+  werkt om je ID te bewijzen; de velden van het meldformulier van Zwift; de
+  uitspraken KNLTB en Österreichische Post zelf (alleen samenvattingen); prijzen.
+  Alles juridisch staat als vragen voor een jurist in §4.6.
 
 ### Hersteld — Twee testfouten die elke ronde terugkwamen
 
