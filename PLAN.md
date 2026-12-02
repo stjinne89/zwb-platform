@@ -13,7 +13,7 @@ gaat stabiliteit voor nieuwe features.
    ja op alles, ook op tegenstanders. De eerste run van fase 0 draaide de
    eigenaar op 2026-12-02 op productie: watt per hartslag gaf 12 van de 27
    leden een signaal, door binnen- en buitenritten door elkaar.
-   **Open:** de eigenaar draait de bijgestelde
+   Commit `ec1ce60f` (gepusht naar `main`). **Open:** de eigenaar draait de bijgestelde
    [docs/meetcheck-fase0-v2.sql](docs/meetcheck-fase0-v2.sql) in de SQL-editor
    (de Supabase-connector ziet het project niet) en plakt de uitkomst terug;
    daarna beslissen over de drempels en fase 1 bouwen. Zie de ronde met
@@ -13364,7 +13364,8 @@ opvallende metingen als signaal"); hier alleen wat de repo raakt.
   race: de eerste query gaf daar 3 leden een signaal, de tweede alleen het
   bedoelde. Bij het schrijven gevonden: `least()` slaat lege waarden over,
   waardoor een sprong zonder volgende race als bevestigd zou tellen; uitgeschreven.
-  Nog niet op productie gedraaid.
+  Nog niet op productie gedraaid. Commit `ec1ce60f`, op 2026-12-02 gepusht naar
+  `main` (eigenaar: "push naar main").
 - **Bewust niet.** Zie het plannenboek: geen gevolgen voor leden, geen lijst of
   score van verdachte renners, geen curve binnen tegenover buiten, geen
   hartslag uit de Zwift-uitslag, geen tegenstanders in races zonder ZWB.
