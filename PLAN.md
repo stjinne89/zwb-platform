@@ -13322,7 +13322,7 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Bijgesteld — Meetcheck: profielgewicht alleen als Zwift lichter is
 
-**2026-12-02. Commit `97a4a2f9`, op 2026-12-02 gepusht naar `main` (eigenaar:
+**2026-12-02. Commit `faec2b5d`, op 2026-12-02 gepusht naar `main` (eigenaar:
 "Ja, push en verwijder"). Geen migratie.**
 
 - **Waarom.** De eerste run gaf een profielgewicht-signaal van +6,0 kg: in
