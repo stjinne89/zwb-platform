@@ -13320,14 +13320,39 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Bijgesteld — Meetcheck: profielgewicht alleen als Zwift lichter is
+
+**2026-12-02. De commit die dit blok toevoegt; lokaal, niet gepusht. Geen
+migratie.**
+
+- **Waarom.** De eerste run gaf een profielgewicht-signaal van +6,0 kg: in
+  Zwift 6 kg zwaarder dan op het profiel. De eigenaar: "Een zwaarder gewicht
+  van plus 6 lijkt mij geen signaal om te volgen, omdat dit enkel in het
+  nadeel is." Het plan zei "anders dan op het profiel"; dat geldt niet meer.
+- **Veranderd.** `profileWeightFinding` (`src/lib/meetcheck/rules.ts`) geeft
+  alleen nog een signaal als het Zwift-gewicht in de laatste twee races
+  minstens 3 kg ónder het profiel ligt; de waarde is dan negatief. De hulp
+  (`/hulp/training#meetcheck`) zegt "onder" in plaats van "naast". De
+  privacytekst noemt de richting niet en blijft gelijk. `docs/meetcheck-fase0-v2.sql`
+  telt nog in beide richtingen; als meetverslag laten staan.
+- **Getest.** Nieuwe unittest: 6 kg zwaarder in Zwift geeft geen signaal;
+  `meetcheck.test.ts` en `club-texts-render.test.ts` groen, lint schoon,
+  typecheck schoon op het bekende `uqr` na.
+- **Nog open.** Het al bewaarde signaal van +6,0 kg (en de pop-up erbij) blijft
+  staan tot het 60 dagen niet meer gevonden is, tenzij het met de hand wordt
+  verwijderd. Het plannenboek noemt mogelijk nog "anders dan op het profiel";
+  niet bijgewerkt.
+
 ### Gemeten — Meetcheck: eerste run op productie
 
 **2026-12-02, test run op cron-job.org door de eigenaar (na de deploy van
 `3e897d0a`). De commit die dit blok toevoegt; geen code, geen migratie.**
 Nagekeken via de connector, alleen aantallen.
 
-- **Uitkomst.** 2 signalen bij 2 leden: 1 racevermogen, 1 profielgewicht;
-  2 open pop-ups; nog niets afgesloten. Fase 0 (tweede run) gaf 3 leden:
+- **Uitkomst.** 2 signalen bij 2 leden: 1 racevermogen (+12,4 %, vier gewone
+  ZRL-races op rij), 1 profielgewicht (+6,0 kg, Zwift zwaarder; telt sinds
+  "Bijgesteld — Meetcheck: profielgewicht alleen als Zwift lichter is" niet
+  meer); 2 open pop-ups; nog niets afgesloten. Fase 0 (tweede run) gaf 3 leden:
   racevermogen, gewicht en profielgewicht, elk 1.
 - **Het verschil is bedoeld.** Het gewichtssignaal uit fase 0 viel op één race:
   het lid woog alleen in de laatste race minstens 3 % minder dan de mediaan van

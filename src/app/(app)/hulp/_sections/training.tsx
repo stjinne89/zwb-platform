@@ -430,7 +430,7 @@ export function TrainingHelp() {
                 "Twee meters zijn het oneens: je rijdt in Zwift en neemt dezelfde rit ook op met een eigen meter, bijvoorbeeld pedalen op een Garmin, en Zwift meet in minstens drie ritten 4 % of meer hoger.",
                 "Een nieuw apparaat: na een wissel van trainer of meter trap je twee weken op rij minstens 8 % meer watt bij dezelfde hartslag. Binnen vergelijken we met binnen en buiten met buiten, en alleen duurritten met een bekende FTP tellen.",
                 "Racevermogen: je beste 20 minuten ligt in twee ZRL-races op rij minstens 8 % boven je beste van de 90 dagen ervoor, bij dezelfde soort race.",
-                "Gewicht: je gewicht in Zwift ligt in twee races op rij minstens 3 % lager dan in je races daarvoor, of minstens 3 kg naast het gewicht op je profiel.",
+                "Gewicht: je gewicht in Zwift ligt in twee races op rij minstens 3 % lager dan in je races daarvoor, of minstens 3 kg onder het gewicht op je profiel.",
               ].map((item) => (
                 <li key={item} className="flex gap-2">
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />

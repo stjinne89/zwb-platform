@@ -174,6 +174,11 @@ describe("meetcheck: gewicht", () => {
     expect(profileWeightFinding(onlyLast, 75, TODAY)).toBeNull();
     expect(profileWeightFinding(list, null, TODAY)).toBeNull();
   });
+
+  it("geeft geen signaal als Zwift zwaarder is dan het profiel", () => {
+    const heavier = [21, 14, 7].map((ago) => race(ago, { weightKg: 81 }));
+    expect(profileWeightFinding(heavier, 75, TODAY)).toBeNull();
+  });
 });
 
 describe("meetcheck: alles samen", () => {

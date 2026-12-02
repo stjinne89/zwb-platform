@@ -42,7 +42,7 @@ export const RULES = {
   /** Gewicht: 3 % lager dan de mediaan van de hooguit 3 races ervoor in 6 weken. */
   weightPct: 3,
   weightRaces: 3,
-  /** Zwift-gewicht 3 kg of meer naast het profiel, in de laatste twee races. */
+  /** Zwift-gewicht 3 kg of meer onder het profiel, in de laatste twee races. */
   profileKg: 3,
   /** Hoe ver terug een signaal mag beginnen om nog mee te tellen. */
   recentDays: { "twee-meters": 90, apparaat: 42, racevermogen: 90, gewicht: 42, profielgewicht: 42 } satisfies Record<
@@ -85,7 +85,7 @@ export type MeetcheckFinding = {
   kind: MeetcheckKind;
   /** De eerste dag van wat opvalt. */
   since: string;
-  /** Procent, op één decimaal; bij profielgewicht kg (positief: Zwift hoger). */
+  /** Procent, op één decimaal; bij profielgewicht kg (negatief: Zwift lichter). */
   value: number;
   detail: Record<string, string | number | boolean>;
 };
@@ -309,8 +309,10 @@ export function weightFinding(races: MeetcheckRace[], today: string): MeetcheckF
 }
 
 /**
- * Het Zwift-gewicht van de laatste twee races ligt allebei minstens 3 kg naast
+ * Het Zwift-gewicht van de laatste twee races ligt allebei minstens 3 kg onder
  * het gewicht op het profiel. Het begin is de eerste race van die reeks.
+ * Zwaarder in Zwift telt niet: dat is alleen in het nadeel van de renner
+ * (besluit eigenaar, 2026-12-02).
  */
 export function profileWeightFinding(
   races: MeetcheckRace[],
@@ -319,7 +321,7 @@ export function profileWeightFinding(
 ): MeetcheckFinding | null {
   if (profileKg == null || profileKg <= 0) return null;
   const weighed = races.filter((race) => race.weightKg != null && race.weightKg > 0).sort(byTime);
-  const off = (race: MeetcheckRace) => Math.abs((race.weightKg as number) - profileKg) >= RULES.profileKg;
+  const off = (race: MeetcheckRace) => profileKg - (race.weightKg as number) >= RULES.profileKg;
   let start = weighed.length;
   while (start > 0 && off(weighed[start - 1])) start -= 1;
   const streak = weighed.slice(start);
