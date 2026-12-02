@@ -46,6 +46,8 @@ import {
 import { getRequestAccess, getRequestUser } from "@/lib/auth/request";
 import { loadWeightMissing } from "@/lib/teams/missing-weight";
 import { MissingWeightNotice } from "@/components/missing-weight-notice";
+import { MeetcheckTeamCard } from "@/components/meetcheck/meetcheck-team-card";
+import { loadTeamMeetcheckSignals } from "@/lib/meetcheck/server";
 import { WhatsAppShareLink } from "@/components/whatsapp-share-link";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -477,6 +479,14 @@ export default async function TeamDetailPage({
       (member.role === "captain" || member.role === "co-captain"),
   );
   const canManage = canManageRoster || canManageResults || isCaptain;
+  // Meetcheck fase 2 (0382): de RLS geeft alleen een captain van dit ZRL-team iets terug.
+  const meetcheckSignals =
+    team.type === "zrl" && user
+      ? await loadTeamMeetcheckSignals(supabase, [...new Set(memberRows.map((member) => member.profile_id))])
+      : [];
+  const meetcheckNames = Object.fromEntries(
+    memberRows.map((member) => [member.profile_id, member.profiles?.display_name ?? "Lid"]),
+  );
   // Bewerken: de hoofdteams om uit te kiezen, en of type en hoofdteam nog los zitten.
   const [editParents, structureLocked] = canManageRoster
     ? await Promise.all([
@@ -977,6 +987,8 @@ export default async function TeamDetailPage({
           </ul>
         )}
       </section>
+
+      <MeetcheckTeamCard signals={meetcheckSignals} names={meetcheckNames} />
 
       {canManage && (
         <AdminPanel

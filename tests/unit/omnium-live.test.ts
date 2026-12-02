@@ -14,10 +14,15 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-// vitest laadt .env.local niet zelf.
-for (const line of readFileSync(".env.local", "utf8").split(/\r?\n/)) {
-  const match = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
-  if (match && !process.env[match[1]]) process.env[match[1]] = match[2];
+const LIVE = process.env.OMNIUM_LIVE === "1";
+
+// vitest laadt .env.local niet zelf. Alleen nodig als de test echt draait:
+// zonder OMNIUM_LIVE wordt het bestand ook zonder .env.local overgeslagen.
+if (LIVE) {
+  for (const line of readFileSync(".env.local", "utf8").split(/\r?\n/)) {
+    const match = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
+    if (match && !process.env[match[1]]) process.env[match[1]] = match[2];
+  }
 }
 
 const { createAdminClient } = await import("@/lib/supabase/admin");
@@ -30,8 +35,9 @@ const { parseOmniumResults } = await import("@/lib/omnium/parse-results");
 const { scoreParsedRows, nameKeyOf } = await import("@/lib/omnium/import");
 const { recomputeEditionStandings } = await import("@/lib/omnium/standings");
 
-const admin = createAdminClient();
-const anon = createPublicClient();
+// Pas in beforeAll aangemaakt: zonder OMNIUM_LIVE zijn er geen sleutels.
+let admin: ReturnType<typeof createAdminClient>;
+let anon: ReturnType<typeof createPublicClient>;
 
 const SLUG = process.env.OMNIUM_KEEP === "1" ? "test-omnium-preview" : `test-omnium-${Date.now()}`;
 const RUBY = "DIAMOND-RUBY";
@@ -50,24 +56,29 @@ async function purgeTestData() {
   await admin.from("omnium_riders").delete().like("display_name", "% Testrider");
 }
 
-beforeAll(purgeTestData);
+describe.skipIf(!LIVE)("Omnium tegen de echte database", () => {
+  // De hooks staan binnen de describe, zodat ze met de tests overgeslagen worden.
+  beforeAll(async () => {
+    admin = createAdminClient();
+    anon = createPublicClient();
+    await purgeTestData();
+  });
 
-afterAll(async () => {
-  // Met OMNIUM_KEEP=1 blijft de testdata staan om de publieke pagina's in de
-  // browser te kunnen bekijken; opruimen gebeurt dan apart.
-  if (process.env.OMNIUM_KEEP === "1") {
-    console.log(`[omnium] testdata bewaard, seizoen ${SLUG}`);
-    return;
-  }
-  // Alles wat aan het seizoen hangt cascade't mee; renners en kalenderitems
-  // niet, dus die expliciet weg.
-  await purgeTestData();
-  if (createdEventIds.length > 0) {
-    await admin.from("events").delete().in("id", createdEventIds);
-  }
-});
+  afterAll(async () => {
+    // Met OMNIUM_KEEP=1 blijft de testdata staan om de publieke pagina's in de
+    // browser te kunnen bekijken; opruimen gebeurt dan apart.
+    if (process.env.OMNIUM_KEEP === "1") {
+      console.log(`[omnium] testdata bewaard, seizoen ${SLUG}`);
+      return;
+    }
+    // Alles wat aan het seizoen hangt cascade't mee; renners en kalenderitems
+    // niet, dus die expliciet weg.
+    await purgeTestData();
+    if (createdEventIds.length > 0) {
+      await admin.from("events").delete().in("id", createdEventIds);
+    }
+  });
 
-describe.skipIf(process.env.OMNIUM_LIVE !== "1")("Omnium tegen de echte database", () => {
   it("maakt een seizoen met zes edities en vier onderdelen per editie", async () => {
     const { data: season, error } = await admin
       .from("omnium_seasons")

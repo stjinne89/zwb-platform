@@ -13,6 +13,7 @@ import { memberIntegrations } from "@/lib/integrations/member-overview";
 import {
   isNoticeIntegration,
   isNoticeKind,
+  MEETCHECK_NOTICE,
   noticeKindTemplate,
   NOTICE_INTEGRATIONS,
   PLAN_DRAFT_NOTICE,
@@ -20,6 +21,7 @@ import {
   type NoticeKind,
 } from "@/lib/integrations/notices";
 import { staleDraftPlans } from "@/lib/training/stale-drafts";
+import { hasOpenMeetcheckSignal } from "@/lib/meetcheck/server";
 import { helpVideo, helpVideoDuration, helpVideoHref } from "@/lib/help-videos";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -74,9 +76,14 @@ export async function loadOpenIntegrationNotices(
   // Liggende concepten (0380): open zolang er nog een concept ligt, bij het
   // lid zelf of bij een renner van deze trainer.
   const draftsOpen = await draftNoticesOpen(admin, profileId, rows);
+  // Meetcheck (0381): open zolang het lid nog een open signaal heeft.
+  const meetcheckOpen = rows.some((row) => row.integration === MEETCHECK_NOTICE)
+    ? await hasOpenMeetcheckSignal(admin, profileId)
+    : false;
   const stillOpen = (integration: string) => {
     if (integration === PLAN_DRAFT_NOTICE) return draftsOpen.plan;
     if (integration === TRAINER_DRAFT_NOTICE) return draftsOpen.trainer;
+    if (integration === MEETCHECK_NOTICE) return meetcheckOpen;
     return !isNoticeIntegration(integration) || missing.has(integration);
   };
 

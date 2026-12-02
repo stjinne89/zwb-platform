@@ -3,6 +3,8 @@
 
 import { ftpCheck, loadFtpTests } from "@/lib/training/ftp-test";
 import { FtpCheckNotice } from "../_components/ftp-check-notice";
+import { MeetcheckCard } from "@/components/meetcheck/meetcheck-card";
+import { loadMeetcheckSignals } from "@/lib/meetcheck/server";
 import { loadSubjectiveRecovery } from "@/lib/training/subjective-recovery";
 import { Calendar, Mountain } from "lucide-react";
 import { EmptyState } from "@/components/app-ui";
@@ -68,7 +70,7 @@ export default async function TrainerOverviewPage({ searchParams }: SearchParams
   const since21 = new Date(now);
   since21.setDate(since21.getDate() - 21);
 
-  const [athlete, connection, { data: activityRows }, { data: workoutRows }, { data: planRows }] =
+  const [athlete, connection, { data: activityRows }, { data: workoutRows }, { data: planRows }, meetcheck] =
     await Promise.all([
       loadAthlete(viewer, athleteId),
       loadAthleteConnection(viewer, athleteId),
@@ -92,6 +94,9 @@ export default async function TrainerOverviewPage({ searchParams }: SearchParams
         .select("*")
         .eq("profile_id", athleteId)
         .order("created_at", { ascending: false }),
+      // Meetcheck (0381): de RLS laat de trainer alleen de signalen uit
+      // trainingsdata zien, ook afgesloten, met de toelichting van het lid.
+      loadMeetcheckSignals(viewer.supabase, athleteId, { openOnly: false }),
     ]);
 
   const [intervals, subjective, lastTests, { data: sportSettings }] = await Promise.all([
@@ -197,6 +202,8 @@ export default async function TrainerOverviewPage({ searchParams }: SearchParams
             own={false}
           />
         ) : null}
+
+        <MeetcheckCard signals={meetcheck} own={false} />
 
         <div className="grid gap-3 sm:grid-cols-2">
           <MetricCard

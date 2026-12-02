@@ -15,6 +15,11 @@
 //   WTRL_IMPORT_URL     het adres van het platform, zonder pad
 //
 // Geeft WTRL een nieuwe wtrl_sid terug, dan zet het script die in .env.local.
+//
+// Het platform geeft per run hoogstens 8 uitslagen. Blijft er iets over, dan
+// draait het script zelf nog een keer, tot MAX_RUNS. Met een dubbelklik:
+// scripts/wtrl-import.bat (de snelkoppeling op het bureaublad).
+// Afsluitcode 2: de WTRL-sessie is verlopen.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -26,6 +31,9 @@ const DELAY_MS = 5000;
 const MAX_RETRY_WAIT_S = 90;
 const MAX_REQUESTS = 40;
 const MAX_ROUNDS = 6;
+// Na een ZRL-avond waren er op 2026-12-02 drie runs nodig (57 verzoeken, geen 429).
+const MAX_RUNS = 3;
+const SESSION_EXPIRED = 2;
 const USER_AGENT = "ZWB-WTRL-script/1.0 (handmatig gestart door de teambeheerder)";
 
 // Gelijk aan WTRL_PATHS in src/lib/wtrl/import.ts.
@@ -37,9 +45,13 @@ const ALLOWED = [
   /^\/api\/zrl\/league\/(\d{1,4})\/(\d{4}[A-E]\d{1,2}\d)\/(\d{1,2})$/,
 ];
 
-function fail(message) {
+function fail(message, code = 1) {
   console.error(`\n✗ ${message}`);
-  process.exit(1);
+  process.exit(code);
+}
+
+function expired() {
+  fail("De WTRL-sessie is verlopen. Log in op wtrl.racing in Chrome en zet de nieuwe wtrl_sid in .env.local.", SESSION_EXPIRED);
 }
 
 if (!existsSync(ENV_FILE)) fail(`${ENV_FILE} niet gevonden. Start het script in de projectmap.`);
@@ -61,14 +73,17 @@ function saveSid(value) {
   writeFileSync(ENV_FILE, next);
 }
 
+/** Verzoeken in deze run (hoogstens MAX_REQUESTS) en in totaal. */
 let requests = 0;
+let total = 0;
 const RATE_LIMITED = Symbol("429");
 
 async function fromWtrl(path, retried = false) {
   if (!ALLOWED.some((pattern) => pattern.test(path))) fail(`Het platform vroeg een onbekend pad: ${path}`);
   if (requests >= MAX_REQUESTS) fail(`Meer dan ${MAX_REQUESTS} verzoeken; gestopt.`);
-  if (requests > 0) await sleep(DELAY_MS);
+  if (total > 0) await sleep(DELAY_MS);
   requests += 1;
+  total += 1;
   const res = await fetch(`${WTRL}${path}`, {
     headers: {
       Cookie: `wtrl_sid=${sid}`,
@@ -89,9 +104,7 @@ async function fromWtrl(path, retried = false) {
     console.log("  (WTRL gaf een nieuwe sessie; bijgewerkt in .env.local)");
   }
   const body = await res.text();
-  if (res.status === 401 || (res.status >= 300 && res.status < 400)) {
-    fail("De WTRL-sessie is verlopen. Log in op wtrl.racing in Chrome en zet de nieuwe wtrl_sid in .env.local.");
-  }
+  if (res.status === 401 || (res.status >= 300 && res.status < 400)) expired();
   if (res.status === 429) {
     const hint = res.headers.get("retry-after");
     const wait = Number(hint);
@@ -119,28 +132,59 @@ async function toPlatform(pages, carry) {
   return JSON.parse(text);
 }
 
-console.log("WTRL-import gestart.");
-let step = await toPlatform([], null);
-let limited = false;
-for (let round = 1; round <= MAX_ROUNDS && step.fetch?.length && !limited; round += 1) {
-  const pages = [];
-  for (const path of step.fetch) {
-    const page = await fromWtrl(path);
-    if (page === RATE_LIMITED) {
-      limited = true;
-      break;
+const RESULT_PAGE = /^\/api\/zrl\/(results|league)\/\d{1,4}\/\d{4}[A-E]\d{1,2}\d\/\d{1,2}$/;
+/** Uitslagen en standen die deze keer al zijn opgehaald. */
+const seen = new Set();
+
+/** Eén run: het platform zegt wat het nodig heeft, tot het niets meer vraagt. */
+async function runOnce() {
+  requests = 0;
+  let step = await toPlatform([], null);
+  let more = false;
+  for (let round = 1; round <= MAX_ROUNDS && step.fetch?.length; round += 1) {
+    // Niets nieuws meer: het platform vraagt dan steeds dezelfde voorlopige
+    // uitslagen opnieuw (gezien op 2026-12-02, drie keer dezelfde acht).
+    if (step.fetch.every((path) => seen.has(path))) return "repeat";
+    for (const path of step.fetch) if (RESULT_PAGE.test(path)) seen.add(path);
+    const pages = [];
+    let limited = false;
+    for (const path of step.fetch) {
+      const page = await fromWtrl(path);
+      if (page === RATE_LIMITED) {
+        limited = true;
+        break;
+      }
+      pages.push(page);
     }
-    pages.push(page);
+    // Ook na een 429: wat al binnen is, gaat naar het platform.
+    if (pages.length > 0) {
+      step = await toPlatform(pages, step.carry);
+      for (const line of step.report ?? []) {
+        console.log(`• ${line}`);
+        // WTRL geeft zonder geldige sessie gewoon 200, maar zonder teams.
+        if (line.startsWith("My Teams: geen teams gevonden")) expired();
+        if (line.startsWith("Op te halen:")) more = line.includes("bij een volgende run");
+      }
+    }
+    if (limited) return "limited";
   }
-  // Ook na een 429: wat al binnen is, gaat naar het platform.
-  if (pages.length > 0) {
-    step = await toPlatform(pages, step.carry);
-    for (const line of step.report ?? []) console.log(`• ${line}`);
+  return more ? "more" : "done";
+}
+
+console.log("WTRL-import gestart.");
+for (let run = 1; run <= MAX_RUNS; run += 1) {
+  if (run > 1) console.log(`\nRun ${run} van hoogstens ${MAX_RUNS}.`);
+  const outcome = await runOnce();
+  if (outcome === "limited") {
+    console.log(
+      "\n! WTRL gaf 429 (te veel verzoeken). Wat al binnen was, is verwerkt. Draai het later nog eens;\n  verwerkte uitslagen worden dan overgeslagen.",
+    );
+    break;
   }
+  if (outcome === "repeat") {
+    console.log("• Niets nieuws meer; de rest zijn voorlopige uitslagen die al binnen zijn.");
+    break;
+  }
+  if (outcome === "done") break;
 }
-if (limited) {
-  console.log(
-    "\n! WTRL gaf 429 (te veel verzoeken). Wat al binnen was, is verwerkt. Draai het later nog eens;\n  verwerkte uitslagen worden dan overgeslagen.",
-  );
-}
-console.log(`\nKlaar: ${requests} verzoeken aan WTRL.`);
+console.log(`\nKlaar: ${total} verzoeken aan WTRL.`);

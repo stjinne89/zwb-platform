@@ -3,6 +3,7 @@ import {
   cleanNoticeBody,
   isNoticeIntegration,
   isNoticeKind,
+  MEETCHECK_NOTICE,
   NOTICE_BODY_MAX,
   NOTICE_INTEGRATIONS,
   NOTICE_KINDS,
@@ -65,7 +66,7 @@ describe("pop-up nog niet gekoppeld", () => {
   it("staat in de check van de migratie met precies dezelfde soorten", async () => {
     const created = await readFile("supabase/migrations/0307_integration_notices.sql", "utf8");
     expect(created).toContain(`between 1 and ${NOTICE_BODY_MAX}`);
-    const sql = await readFile("supabase/migrations/0380_integration_notice_draft_plans.sql", "utf8");
+    const sql = await readFile("supabase/migrations/0381_meetcheck_signals.sql", "utf8");
     const match = /check \(integration in \(([^)]*)\)\)/.exec(sql);
     expect(match).not.toBeNull();
     const ids = [...match![1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
@@ -97,5 +98,14 @@ describe("pop-up nog niet gekoppeld", () => {
       expect(helpHrefForAnchor(template.helpHref.split("#")[1])).toBe(template.helpHref);
     }
     expect(noticeKindTemplate(PLAN_DRAFT_NOTICE).href).toBe("/zwbeter-worden/doelen");
+  });
+
+  it("heeft een melding voor de Meetcheck die naar Mijn statistieken en de hulp wijst", () => {
+    expect(isNoticeKind(MEETCHECK_NOTICE)).toBe(true);
+    expect(isNoticeIntegration(MEETCHECK_NOTICE)).toBe(false);
+    const template = noticeKindTemplate(MEETCHECK_NOTICE);
+    expect(template.href).toBe("/stats/ik#meetcheck");
+    expect(cleanNoticeBody(template.body)).toBe(template.body);
+    expect(helpHrefForAnchor(template.helpHref.split("#")[1])).toBe(template.helpHref);
   });
 });

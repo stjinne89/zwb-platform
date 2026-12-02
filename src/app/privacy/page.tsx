@@ -230,6 +230,46 @@ export default function PrivacyPage() {
             rennerstype van ZwiftRacing. Die halen we van de openbare eventpagina,
             bewaren we een half uur en zien alleen ingelogde leden.
           </li>
+          <li id="meetcheck" className="scroll-mt-20">
+            <strong>Meetcheck:</strong> elke dag kijken we of een meting van je
+            opvalt tegenover wat je eerder reed. Daarvoor gebruiken we gegevens die
+            al in het platform staan: van je Strava-ritten met vermogensmeter van
+            de laatste zes maanden het vermogen, de hartslag, de rijtijd, of het
+            binnen of buiten was en de naam van het apparaat, je FTP-historie, en
+            uit de ZRL-uitslagen van Zwift je gewicht en je beste 20 minuten. Valt
+            er iets op, dan bewaren we het soort signaal, vanaf wanneer, het
+            percentage of verschil in kilo, en het aantal ritten of races en de
+            naam van het apparaat. Je krijgt één keer een melding. Je kunt het
+            signaal afsluiten met &quot;opgelost&quot; of een toelichting van
+            hooguit 280 tekens; die bewaren we bij het signaal. Jij ziet al je
+            signalen. Een trainer aan wie je toegang gaf, en wie in de club
+            trainers toewijst, ziet alleen de signalen uit je ritten (twee meters
+            die het oneens zijn, een nieuw apparaat), ook afgesloten, met je
+            toelichting. Een signaal over je racevermogen ziet ook de captain of
+            co-captain van je ZRL-team, een week nadat het opkwam, ook afgesloten,
+            met je toelichting. Signalen over je gewicht ziet alleen jij. Een
+            signaal heeft geen gevolgen voor je opstelling, categorie,
+            ranglijsten of badges, en gaat niet naar WTRL, ZwiftPower of Zwift.
+            We verwijderen het 60 dagen nadat het niet meer opvalt, en meteen als
+            je je account verwijdert.
+          </li>
+          <li id="meetcheck-tegenstander" className="scroll-mt-20">
+            <strong>Meetcheck bij tegenstanders (ook zonder account):</strong> een
+            lid dat een ZRL-race meereed, of de captain van dat team, kan in de
+            race-analyse een renner uit dezelfde startgroep nakijken die geen
+            account bij <ClubShortName />{" "}heeft. Op dat moment rekenen we uit de
+            ZRL-uitslagen van Zwift die we al bewaren (alleen races waarin een
+            team van de club reed) van die renner de beste 20 minuten in W/kg, de
+            verandering van zijn gewicht in procenten en of het vermogen geschat
+            is, en tonen we of iets opvalt. Kilo&apos;s tonen we niet. Het doel is
+            eerlijke competitie: wie iets ziet, kan het zelf melden bij Zwift of
+            WTRL. De grondslag is ons gerechtvaardigd belang en dat van de
+            andere renners bij een eerlijke race. We bewaren de uitkomst niet,
+            sturen niets naar Zwift of WTRL en de renner krijgt geen bericht. Ben
+            je zo&apos;n renner en wil je dat we jouw uitslagen hiervoor niet
+            gebruiken, of wil je weten wat we van je hebben, mail dan naar{" "}
+            <ClubContactLink className="text-primary underline" />.
+          </li>
           <li id="zwb-ds" className="scroll-mt-20">
             <strong><ModuleName module="live_race" /> (live raceoverzicht):</strong> tijdens een Zwift-race
             uit de kalender vragen we bij Zwift van de renners in de startgroep de

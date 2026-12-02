@@ -27,6 +27,8 @@ import { loadPersonalRideRows, loadStatsConnection, loadTileChoice } from "./_da
 import { TileFallback } from "./_components/tiles";
 import { StatsTile, type TileContext } from "./_components/stats-tile";
 import { TileCustomizer } from "./_components/tile-customizer";
+import { MeetcheckCard } from "@/components/meetcheck/meetcheck-card";
+import { loadMeetcheckSignals } from "@/lib/meetcheck/server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -46,11 +48,13 @@ export default async function MyStatsPage({ searchParams }: { searchParams: Prom
   const page = Math.max(1, Math.floor(Number(first(params.pagina)) || 1));
 
   const supabase = await createClient();
-  const [rows, profile, choice, connection] = await Promise.all([
+  const [rows, profile, choice, connection, meetcheck] = await Promise.all([
     loadPersonalRideRows(supabase, user.id),
     supabase.from("profiles").select("ftp_watts").eq("id", user.id).maybeSingle(),
     loadTileChoice(supabase, user.id),
     loadStatsConnection(supabase, user.id),
+    // Meetcheck (0381): open signalen van het lid, bovenaan de pagina.
+    loadMeetcheckSignals(supabase, user.id, { openOnly: true }),
   ]);
   const currentFtp = profile.data?.ftp_watts == null ? null : Number(profile.data.ftp_watts);
   const [ftpAt, hrBasis] = await Promise.all([
@@ -111,6 +115,8 @@ export default async function MyStatsPage({ searchParams }: { searchParams: Prom
   return (
     <div className="st-page space-y-4">
       <StatsTabs active="/stats/ik" title="Mijn statistieken" />
+
+      <MeetcheckCard signals={meetcheck} own />
 
       {allRides.length === 0 ? (
         <EmptyState action={<Link href="/dashboard#strava-sync" className="text-sm font-medium text-primary">Naar Strava-sync</Link>}>

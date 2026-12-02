@@ -404,6 +404,123 @@ export function TrainingHelp() {
         </div>
       </section>
 
+      <section
+        id="meetcheck"
+        className="scroll-mt-20 rounded-lg border bg-card/90 p-5"
+      >
+        <header className="flex items-start gap-2">
+          <Gauge className="mt-0.5 size-5 shrink-0 text-primary" />
+          <div>
+            <h2 className="font-semibold">Meetcheck</h2>
+            <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+              Elke dag kijkt <ClubShortName /> of een van je metingen opvalt
+              tegenover wat je eerder reed. Valt er iets op, dan krijg je één
+              keer een melding en staat het bovenaan Mijn statistieken. Het is
+              een signaal, geen oordeel: er verandert niets aan je opstelling,
+              categorie, ranglijsten of badges, en het gaat nergens heen.
+            </p>
+          </div>
+        </header>
+
+        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+          <article className="rounded-md border bg-background p-4">
+            <h3 className="text-sm font-semibold">Wat opvalt</h3>
+            <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
+              {[
+                "Twee meters zijn het oneens: je rijdt in Zwift en neemt dezelfde rit ook op met een eigen meter, bijvoorbeeld pedalen op een Garmin, en Zwift meet in minstens drie ritten 4 % of meer hoger.",
+                "Een nieuw apparaat: na een wissel van trainer of meter trap je twee weken op rij minstens 8 % meer watt bij dezelfde hartslag. Binnen vergelijken we met binnen en buiten met buiten, en alleen duurritten met een bekende FTP tellen.",
+                "Racevermogen: je beste 20 minuten ligt in twee ZRL-races op rij minstens 8 % boven je beste van de 90 dagen ervoor, bij dezelfde soort race.",
+                "Gewicht: je gewicht in Zwift ligt in twee races op rij minstens 3 % lager dan in je races daarvoor, of minstens 3 kg onder het gewicht op je profiel.",
+              ].map((item) => (
+                <li key={item} className="flex gap-2">
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+
+          <article className="rounded-md border bg-background p-4">
+            <h3 className="text-sm font-semibold">Wat je kunt doen</h3>
+            <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
+              {[
+                "Kalibreer je trainer of meter: een spindown op de trainer, een nulpuntkalibratie op pedalen of crank, zonder druk op de pedalen. Controleer ook de cranklengte in de app van je meter.",
+                "Meet je meter maar één been, dan kan hij een paar procent hoger of lager uitvallen. Dat is normaal en hoeft niet opgelost.",
+                "Werk je gewicht bij in Zwift en op je profiel, als het niet meer klopt.",
+                "Wie een tweede meter heeft, kan een rit dubbel opnemen: de Meetcheck vergelijkt ze dan vanzelf.",
+                "Klopt het, of weet je waar het door komt? Sluit het signaal af met Opgelost of een korte toelichting. Komt het daarna opnieuw op, dan krijg je een nieuwe melding.",
+              ].map((item) => (
+                <li key={item} className="flex gap-2">
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+
+          <article className="rounded-md border bg-background p-4 lg:col-span-2">
+            <h3 className="text-sm font-semibold">Wie het ziet</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Jij ziet al je signalen. Een trainer aan wie je toegang gaf, ziet
+              alleen de twee signalen uit je ritten (twee meters en een nieuw
+              apparaat), ook als je ze afsloot, met je toelichting. De captain
+              van je ZRL-team ziet je signaal over racevermogen, een week nadat
+              het opkwam, met je toelichting; zo heb je eerst tijd om het zelf
+              uit te zoeken. Je gewicht ziet alleen jij. Een signaal verdwijnt 60
+              dagen nadat het niet meer opvalt. Hoe de gegevens bewaard worden,
+              staat in de{" "}
+              <Link href="/privacy#meetcheck" className="text-primary hover:underline">
+                privacyverklaring
+              </Link>
+              .
+            </p>
+          </article>
+
+          <article
+            id="meetcheck-tegenstander"
+            className="scroll-mt-20 rounded-md border bg-background p-4 lg:col-span-2"
+          >
+            <h3 className="text-sm font-semibold">Tegenstander nakijken</h3>
+            <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
+              {[
+                "Reed je een ZRL-race mee, of ben je captain van het team, dan kun je in de race-analyse een renner uit je startgroep nakijken. Alleen renners zonder account bij de club staan in de lijst.",
+                "Er valt iets op als in twee races op rij zijn beste 20 minuten minstens 8 % boven zijn beste van de 90 dagen ervoor ligt en zijn gewicht minstens 3 % lager is. Of als een van de twee in drie races op rij opvalt.",
+                "Je ziet alleen de uitslag van Zwift: W/kg over 20 minuten, de verandering van het gewicht in procenten en of het vermogen geschat is. Kilo's zie je niet.",
+                "Er wordt niets bewaard en de renner krijgt geen bericht. Het is geen bewijs: een nieuwe trainer of een gewicht dat eindelijk klopt, geeft hetzelfde beeld.",
+              ].map((item) => (
+                <li key={item} className="flex gap-2">
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+            <h4 className="mt-4 text-sm font-semibold">Waar je het indient</h4>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Kopieer de klachttekst en plak hem in het{" "}
+              <a
+                href="https://support.zwift.com/contact/zwiftpower-reporting-BkosGwEDO"
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary hover:underline"
+              >
+                meldformulier van ZwiftPower
+              </a>
+              . Gaat het om de ZRL, meld het dan ook bij{" "}
+              <a
+                href="https://support.wtrl.racing/hc/en-us/requests/new"
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary hover:underline"
+              >
+                WTRL
+              </a>
+              . Zwift kijkt vooral naar renners die in meerdere races opvielen,
+              en WTRL laat de uitkomst niet weten.
+            </p>
+          </article>
+        </div>
+      </section>
+
       <div id="zwbriljant" className="scroll-mt-20">
         <BriljantHelp />
       </div>

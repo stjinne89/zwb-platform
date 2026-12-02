@@ -1,11 +1,70 @@
 # ZWB Platform — Plan & Status
 
-## Actieve volgorde (bijgewerkt 2026-11-30)
+## Actieve volgorde (bijgewerkt 2026-12-02)
 
 Alleen wat nu openstaat, in volgorde. De rondes hieronder en "Bekende open
 dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
+
+0. **Gebouwd — Live stand: WTRL-teams mee naar de volgende ronde (2026-12-02),
+   geen migratie.** Commit `a2d7698b`, op 2026-12-02 gepusht naar `main` (eigenaar: "push naar main"). Een renner zonder indeling
+   in de nieuwe ronde krijgt zijn laatste WTRL-team uit hetzelfde seizoen, en
+   een tag gaat naar het WTRL-team van renners met dezelfde tag in het veld.
+   Nagespeeld op de W3-velden. **Open:** eerste echte toets bij race 1 van
+   ronde 3. Zie de ronde met dezelfde naam.
+
+0. **Gebouwd — Meetcheck fase 2 (captain) en 3 (tegenstanders) (2026-12-02),
+   migratie `0382`.** Commit `78f25ecc`, op 2026-12-02 gepusht naar `main`
+   (eigenaar: "Yes, apply and push"); 0382 dezelfde dag vóór de push via de
+   connector toegepast en nagekeken. Fase 3 staat meteen aan, zonder juridische
+   toets vooraf (eigenaar: "Bouwen en meteen aan"). **Open:** beide schermen
+   in de browser bekijken, een uitsluitlijst bij het
+   eerste bezwaar, en de strenge regel over een paar maanden opnieuw meten.
+   Zie de ronde "Gebouwd — Meetcheck fase 2 en 3".
+
+0. **Gebouwd — WTRL-import met een dubbelklik (2026-12-02), geen migratie.**
+   Commit `f4f8776d`, op 2026-12-02 gepusht naar `main` (eigenaar: "Ja, push"). `npm run wtrl` draait nu zelf tot drie keer en stopt
+   als er niets nieuws meer is; `scripts/wtrl-import.bat` met een snelkoppeling
+   "ZWB WTRL-import" op het bureaublad van de eigenaar. Geen knop in de app,
+   bewust. De hoofdmap is op 2026-12-02 bijgewerkt; de snelkoppeling wijst naar
+   een bestaand bestand en een map met `.env.local`. **Open:** de eerste echte
+   dubbelklik door de eigenaar. Zie de ronde "Gebouwd — WTRL-import met een
+   dubbelklik".
+
+0. **Onderzocht — losse site om een vermoeden over één renner te toetsen
+   (2026-12-02), geen code, geen migratie.** Commit `79f2a64d`, op 2026-12-02
+   gepusht naar `main` (eigenaar: "push maar"). Advies: niet als open website; wel een juridische toets (samen
+   met Meetcheck fase 3) en, als de maker van ZwiftRacing.app meewerkt, precisie
+   meten met alleen aantallen. **Open, bij de eigenaar:** de zes beslispunten in
+   §14 van [docs/renner-toetsen-onderzoek-2026-12-02.md](docs/renner-toetsen-onderzoek-2026-12-02.md).
+   Plan in het plannenboek ("Renner toetsen"), met een link naar het onderzoek.
+   Zie de ronde met dezelfde naam.
+
+0. **Gebouwd — Meetcheck fase 1: signalen voor het lid en de trainer
+   (2026-12-02), migratie `0381`.** Commit `3faceb95`, op 2026-12-02 gepusht naar
+   `main` (eigenaar: "push naar main"); of 0381 toen al was toegepast, is niet
+   nagegaan. Lokaal getest (unit, typecheck, lint, migratie op een
+   nagebouwd schema); niet in de browser bekeken. **Open, bij de eigenaar:**
+   0381 in de SQL-editor draaien; `MEETCHECK_SECRET` in Netlify zetten en
+   opnieuw deployen; op cron-job.org een dagelijkse job naar `POST
+   /api/meetcheck/daily`; beslissen of de tekst op `/privacy#meetcheck` zonder
+   nieuwe privacyversie mag (voorstel: ja, zoals ZWBriljant). **Stand
+   2026-12-02:** 0381 stond er nog niet op (de pagina's vingen dat op: geen
+   signalen, niets kapot) en is op 2026-12-02 via de connector toegepast
+   (eigenaar: "Ja, toepassen"). Nagekeken: RLS aan, één select-policy, 0
+   rijen, `authenticated` mag de racefunctie niet en niet schrijven, `anon`
+   niet lezen, `service_role` wel de functie, de notice-check kent
+   `meetcheck`, de racefunctie geeft rijen. `MEETCHECK_SECRET` en de job
+   "ZWB Meetcheck" (dagelijks 06:10 Europe/Amsterdam, POST, Bearer-header) zijn
+   door mij in Chrome klaargezet en door de eigenaar ingevuld en opgeslagen.
+   Een verzoek zonder token gaf daarna nog "niet gezet op de server"; de push
+   van 2026-12-02 (eigenaar: "Ja, push naar main") is de deploy die dat
+   oplost. Eerste (test)run dezelfde dag: 2 signalen bij 2 leden, zie
+   "Gemeten — Meetcheck: eerste run op productie". De privacytekst gaat zonder
+   nieuwe versie (eigenaar 2026-12-02: "Ja, tekst aanpassen"). Fase 2 en 3
+   zijn gebouwd, zie het punt hierboven. Zie de rondes "Gebouwd — Meetcheck
+   fase 1" en "Voorstel — Meetcheck".
 
 0. **Onderzocht en gebouwd — Director Sportif en de "penalty box" (2026-12-01),
    geen migratie.** Zwift Insider-artikel en de broncode van de Sauce-mod Director
@@ -13287,6 +13346,358 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Gebouwd — Meetcheck fase 2 en 3: de captain en tegenstanders (0382)
+
+**2026-12-02. Commit `78f25ecc`, op 2026-12-02 gepusht naar `main` (eigenaar:
+"Yes, apply and push"). Migratie `0382`, dezelfde dag vóór de push via de
+connector toegepast.** Nagekeken na toepassen: één select-policy met de
+captain-tak; `meetcheck_race_facts` alleen voor `service_role` (niet
+`authenticated` of `anon`); `current_user_captains_profile` voor
+`authenticated`, niet `anon`; de functie geeft voor de renner met de meeste
+races 24 rijen, alle met vermogen en gewicht, van 22 september tot 1
+december; één snapshot per Zwift-event (88 van 88), dus geen dubbele races.
+De RLS-tak zelf is niet met een echte captain-sessie getest. Opdracht van de
+eigenaar: "Bouw fase 2 en 3 dan maar". Op het voorstel antwoordde de eigenaar:
+fase 3 "Bouwen en meteen aan" (zonder juridische toets vooraf), gewicht van
+tegenstanders "Alleen in procenten", privacy "Ja, tekst aanpassen" (geen nieuwe
+privacyversie, ook niet voor de tekst van fase 1).
+
+- **Fase 2, de captain.** De captain of co-captain van een ZRL-team (zoals
+  `captainTeamIds`: rol in `team_members` of `teams.captain_id`, met subteams)
+  ziet op de teampagina een Meetcheck-kaart met de signalen over
+  racevermogen van zijn renners: naam, regel, en Opgelost / de toelichting /
+  Nog open. Pas 7 dagen nadat het signaal opkwam, zodat het lid het eerst zelf
+  kan uitzoeken. Gewicht en de signalen uit trainingsdata ziet de captain niet.
+  Dat regelt de RLS: de select-policy van `meetcheck_signals` krijgt een derde
+  tak met de nieuwe functie `current_user_captains_profile`. De pagina leest
+  met de client van de kijker, dus wie geen captain is, krijgt niets.
+- **Fase 3, tegenstanders.** In de race-analyse van een voorbije ZRL-race
+  (`/zwbeter-worden/racen/[eventId]`) staat het blok "Tegenstander nakijken"
+  voor wie meereed of captain is van het team in die race. De keuzelijst is
+  de eigen startgroep zonder eigen renners en zonder iemand met een profiel,
+  zonder markering. Na "Nakijken" rekent de server uit de bevroren uitslagen
+  (`meetcheck_race_facts`, alleen service role) de strenge regel uit:
+  racevermogen en gewicht samen, of een van de twee in drie races op rij.
+  Uitkomst: "Niets opvallends" of de feiten (20 min W/kg per race, gewicht als
+  verandering in procenten, geschat vermogen, ZwiftPower-links) en een
+  Engelse klachttekst om te kopiëren. Niets wordt bewaard. Een nieuwe module
+  `meetcheck_tegenstanders` (vereist `teams`) zet het blok aan of uit; geen
+  `club_modules`-rij, dus aan, op verzoek van de eigenaar.
+- **Regels.** `weightFinding` geeft nu ook het aantal races op rij
+  (`detail.races`), nodig voor "drie op rij". Dat komt ook in de details van
+  nieuwe gewichtssignalen van leden; de tekst verandert niet.
+- **Teksten.** `/hulp/training#meetcheck` ("Wie het ziet" met de captain) en
+  een nieuw artikel `#meetcheck-tegenstander` met de klachtroutes:
+  ZwiftPower-meldformulier van Zwift en WTRL-support (bron: WTRL "Reporting
+  Unfair Play" op wtrl.racing/zrl/resources; WTRL meldt de uitkomst niet
+  terug). `/privacy#meetcheck` noemt de captain, `/privacy#meetcheck-tegenstander`
+  is nieuw (art. 14 openbaar gemaakt, gerechtvaardigd belang, bezwaar per
+  mail). De veertiende uitzondering in `src/lib/privacy.ts` staat nu als
+  besloten. De belangenafweging staat in
+  [docs/meetcheck-fase3-belangenafweging.md](docs/meetcheck-fase3-belangenafweging.md).
+- **Getest.** Unit (strenge regel, procenten zonder kilo's, klachttekst,
+  modules), de volledige suite op de bekende flakes na groen, typecheck en
+  lint schoon.
+- **Niet getest.** De RLS-tak voor de captain met een echte captain-sessie, en
+  beide schermen in de browser. 0382 is vóór de push toegepast (zie boven);
+  zonder 0382 had "Nakijken" "De racegegevens zijn nu niet te lezen."
+  gegeven en had de captain geen kaart gezien.
+- **Bewust niet gebouwd.** Geen log en geen limiet op opvragen (kleine, bekende
+  groep; bij misbruik eerst een log). Geen uitsluitlijst voor bezwaar: de
+  privacyverklaring noemt het mailadres, maar een bezwaar vraagt nu nog een
+  kleine wijziging (een tabel met Zwift-ID's die `loadOpponentScope`
+  overslaat). Geen ZwiftRacing-profiel als bron, geen lijst of markering van
+  renners met een signaal, ZWB dient zelf niets in.
+- **Wat hiermee niet meer klopt.** In de rondes over fase 1 stond dat fase 2 pas
+  na een paar weken fase 1 komt, fase 3 pas na de juridische toets, en dat de
+  strenge regel vóór fase 3 opnieuw gemeten wordt. Fase 2 is gebouwd voordat
+  bekend is hoe vaak een signaal onterecht is, fase 3 zonder juridische toets,
+  en de strenge regel is niet opnieuw gemeten (in fase 0: 0 van de 855
+  tegenstanders). Die meting blijft staan, over een paar maanden; tot dan zal
+  "Nakijken" vrijwel altijd "Niets opvallends" geven.
+
+### Bijgesteld — Meetcheck: profielgewicht alleen als Zwift lichter is
+
+**2026-12-02. Commit `faec2b5d`, op 2026-12-02 gepusht naar `main` (eigenaar:
+"Ja, push en verwijder"). Geen migratie.**
+
+- **Waarom.** De eerste run gaf een profielgewicht-signaal van +6,0 kg: in
+  Zwift 6 kg zwaarder dan op het profiel. De eigenaar: "Een zwaarder gewicht
+  van plus 6 lijkt mij geen signaal om te volgen, omdat dit enkel in het
+  nadeel is." Het plan zei "anders dan op het profiel"; dat geldt niet meer.
+- **Veranderd.** `profileWeightFinding` (`src/lib/meetcheck/rules.ts`) geeft
+  alleen nog een signaal als het Zwift-gewicht in de laatste twee races
+  minstens 3 kg ónder het profiel ligt; de waarde is dan negatief. De hulp
+  (`/hulp/training#meetcheck`) zegt "onder" in plaats van "naast". De
+  privacytekst noemt de richting niet en blijft gelijk. `docs/meetcheck-fase0-v2.sql`
+  telt nog in beide richtingen; als meetverslag laten staan.
+- **Getest.** Nieuwe unittest: 6 kg zwaarder in Zwift geeft geen signaal;
+  `meetcheck.test.ts` en `club-texts-render.test.ts` groen, lint schoon,
+  typecheck schoon op het bekende `uqr` na.
+- **Opgeruimd op productie (eigenaar: "Ja, push en verwijder").** Het bewaarde
+  signaal van +6,0 kg via de connector verwijderd en de pop-up erbij op
+  opgelost gezet; het lid had hem nog niet gezien. Over: 1 signaal
+  (racevermogen). Verwijderd vóór de push; er draaide daartussen geen run.
+- **Nog open.** Het plannenboek noemt mogelijk nog "anders dan op het
+  profiel"; niet bijgewerkt.
+
+### Gemeten — Meetcheck: eerste run op productie
+
+**2026-12-02, test run op cron-job.org door de eigenaar (na de deploy van
+`3e897d0a`). De commit die dit blok toevoegt; geen code, geen migratie.**
+Nagekeken via de connector, alleen aantallen.
+
+- **Uitkomst.** 2 signalen bij 2 leden: 1 racevermogen (+12,4 %, vier gewone
+  ZRL-races op rij), 1 profielgewicht (+6,0 kg, Zwift zwaarder; telt sinds
+  "Bijgesteld — Meetcheck: profielgewicht alleen als Zwift lichter is" niet
+  meer); 2 open pop-ups; nog niets afgesloten. Fase 0 (tweede run) gaf 3 leden:
+  racevermogen, gewicht en profielgewicht, elk 1.
+- **Het verschil is bedoeld.** Het gewichtssignaal uit fase 0 viel op één race:
+  het lid woog alleen in de laatste race minstens 3 % minder dan de mediaan van
+  de races ervoor (1 lid; 0 leden bij twee races op rij). Fase 1 wacht op een
+  tweede race ("één race is nooit genoeg"); komt die ook lager uit, dan volgt
+  het signaal vanzelf.
+- **Rittenfilter.** `raw->>device_watts = 'true'` (zo filtert `loadRides` via
+  PostgREST) en `(raw->>'device_watts')::boolean` geven hetzelfde: 2744 Ride-
+  en VirtualRide-ritten in zes maanden bij 32 leden, geen andere waarden dan
+  `true`/`false`. (Fase 0 telde 2177 met de extra eisen aan duur en lidmaatschap,
+  een maand eerder.) Wat de job zelf telde, is niet terug te zien: een test run
+  staat niet in de geschiedenis van cron-job.org en antwoorden worden niet
+  bewaard.
+- **Nog open.** De kaart op `/stats/ik`, de alleen-lezen kaart op het
+  trainersscherm en de pop-up in de browser: alleen te zien door een lid met
+  een signaal of diens trainer. De eerste geplande run is 2026-12-03 06:10.
+
+### Onderzocht — Losse site om een vermoeden over één renner te toetsen (geen code)
+
+**2026-12-02. Commit `79f2a64d`, op 2026-12-02 gepusht naar `main` (eigenaar:
+"push maar"). Geen migratie, geen app-code, geen gegevens over renners
+opgehaald.** Onderzoek in
+[docs/renner-toetsen-onderzoek-2026-12-02.md](docs/renner-toetsen-onderzoek-2026-12-02.md);
+het plan in het plannenboek ("Renner toetsen: een losse site voor een vermoeden
+over één renner"), dat onder Stand naar dit onderzoek op GitHub linkt, met een
+zin bij Meetcheck fase 3 dat de juridische toets voor beide in één ronde kan.
+
+- **Vraag.** Een site los van ZWB: Zwift-ID van een renner invullen die je niet
+  vertrouwt, en zien wat het vermoeden bevestigt en nuanceert. Niets automatisch
+  naar een organisator; geen gegevens van ZWB.
+- **Uitkomst.** Niet als open website. Drie redenen:
+  - Geen schone bron. Zwift verbiedt automatisch ophalen en toepassingen zonder
+    schriftelijke toestemming (voorwaarden 2 juni 2026, art. 5(a)(x)–(xiii));
+    de activiteitenlijst van een renner die het account niet volgt, geeft
+    401/403/404; ZwiftPower vraagt een login. Alleen ZwiftRacing.app blijft over,
+    en die toont vermogen alleen van renners met opt-in bij ZwiftPower. Een
+    Hobby API-sleutel is "for personal projects, club tools and spreadsheets",
+    uitslagen alleen voor organisatoren in overleg.
+  - De AVG: renners die het niet weten, een vermoeden, prestaties evalueren.
+    Dat raakt items 1, 2, 3 en 15 van de DPIA-lijst van de AP; de AP vindt
+    scrapen door particulieren bijna altijd onrechtmatig (mei 2024). Het recht
+    van bezwaar maakt de site blind voor wie er het meest reden toe heeft.
+  - Precisie onbekend: 6 van de 855 tegenstanders gaven in fase 0 een sprong
+    twee races op rij; wie vanaf het begin te hoog meet, geeft er geen.
+- **Advies.** Fase 0 (juridische toets, samen met Meetcheck fase 3), fase 1
+  alleen met ZwiftRacing.app, fase 2 een besloten proef met een stichting of
+  partner als verantwoordelijke, openbaar pas na een nieuw besluit en dan eerder
+  voor organisatoren. Meetcheck fase 3 blijft en gaat voor.
+- **Bewust niet.** Lengte naast gewicht (in feite een BMI van iemand die niet
+  weet dat je kijkt; mogelijk een gezondheidsgegeven), hartslag, gegevens van
+  ZWB, het serviceaccount van ZWB, een score of kans, een deelbare link.
+  Fase 3 van de Meetcheck vervangen door deze site: die is al de kleine vorm.
+- **Niet geverifieerd.** Of de rennerpagina van ZwiftRacing.app een
+  racegeschiedenis met W/kg per race heeft; of een code in het Zwift-profiel
+  werkt om je ID te bewijzen; de velden van het meldformulier van Zwift; de
+  uitspraken KNLTB en Österreichische Post zelf (alleen samenvattingen); prijzen.
+  Alles juridisch staat als vragen voor een jurist in §4.6.
+
+### Hersteld — Twee testfouten die elke ronde terugkwamen
+
+**2026-12-02. Commit `01825960`, op 2026-12-02 gepusht naar `main` (eigenaar:
+"Ja, push naar main"), samen met de PLAN-commits over de Meetcheck-inrichting;
+die push is ook de deploy die `MEETCHECK_SECRET` laat gelden. Geen migratie.** Sinds weken meldde bijna elke ronde dezelfde twee fouten in de
+volle suite "al eerder, niet door deze ronde". Dat maakte nieuwe fouten
+onzichtbaar.
+
+- **`club-texts-render` "beheer noemt ZWB niet".** De hulptekst bij TTT
+  Planner en exports (`src/app/(app)/hulp/_data.ts`) noemde het Sauce-venster
+  letterlijk "ZWB TTT-plan" (sinds `d475feda`), dus een andere club zag ZWB in
+  zijn hulp. Nu "het venster TTT-plan". Het venster zelf heet in de Sauce-mod
+  nog "ZWB TTT-plan" (`sauce-mod/zwb-zrl-live/manifest.json`); niet hernoemd,
+  want de mod is van ZWB en een nieuwe naam vraagt elke renner de mod opnieuw
+  te installeren. Wie zoekt op "TTT-plan" vindt hem.
+- **`omnium-live` zonder `.env.local`.** Het bestand las `.env.local` en maakte
+  de Supabase-clients bovenaan, vóór de `skipIf`, en had de opruimhooks buiten
+  de `describe`. Nu gebeurt dat alleen met `OMNIUM_LIVE=1`; de clients worden in
+  `beforeAll` binnen de `describe` gemaakt, zodat ze met de tests overgeslagen
+  worden. Met `OMNIUM_LIVE=1` werkt het als voorheen (niet opnieuw tegen de
+  database gedraaid).
+- **Getest.** Volle suite in de worktree: 437 van 440 bestanden groen,
+  `omnium-live` netjes overgeslagen. Twee time-outs van 5 s onder belasting
+  (`admin-areas`, `intervals-ride-sync`) slagen los. `tsc` mist `uqr`, omdat
+  de worktree de achterlopende `node_modules` van de hoofdcheckout gebruikt;
+  niet door deze ronde.
+- **Bewust niet gedaan.** De `package-lock.json` bijwerken voor `npm ci`
+  (mist `@emnapi/runtime` en `@emnapi/core`): de eigenaar zei nee
+  (2026-12-02). `npm install` blijft de route.
+
+### Gebouwd — Meetcheck fase 1: signalen voor het lid en de trainer (0381)
+
+**2026-12-02. Commit `3faceb95`, op 2026-12-02 gepusht naar `main` (eigenaar: "push
+naar main"). Migratie `0381_meetcheck_signals.sql`; of die vóór de push was
+toegepast, is niet nagegaan.** Plan in het plannenboek;
+metingen in de ronde "Voorstel — Meetcheck" hieronder.
+
+- **Waarom.** Fase 0 gaf met de bijgestelde regels 3 van de 58 leden een
+  signaal; de eigenaar had gezegd dat fase 1 dan gebouwd mocht worden.
+- **Gebouwd.**
+  - Migratie 0381: tabel `meetcheck_signals` (soort, begindatum, percentage of
+    kg, een paar kenmerken, afsluiten met `opgelost` of een toelichting van
+    hooguit 280 tekens). RLS: het lid leest alles van zichzelf; een trainer via
+    `current_user_can_train_profile` (0037) alleen `twee-meters` en
+    `apparaat`. Let op: die functie geeft ook wie
+    `training.manage_assignments` heeft toegang, net als bij de rest van de
+    trainingsdata; zo staat het ook in de privacytekst. Schrijven alleen met de
+    service role. Functie `meetcheck_race_rows(text[])` (alleen service role)
+    haalt per renner soort race, moment, gewicht en beste 20 minuten uit
+    `zrl_race_snapshots`, zonder de hele snapshot op te halen. De check op
+    `integration_notices` krijgt de soort `meetcheck`.
+  - `src/lib/meetcheck/rules.ts`: de regels van docs/meetcheck-fase0-v2.sql,
+    puur, met drie verschillen: alleen een recente episode telt (90 dagen voor
+    twee meters en racevermogen, 42 voor de rest), gewicht en profielgewicht
+    pas na twee races ("één race is nooit genoeg"), en watt per hartslag
+    alleen met een nieuw apparaat. `matchStored`: een bewaard signaal van
+    dezelfde soort wordt bijgewerkt, ook als het lid het afsloot; alleen wat
+    pas na het afsluiten begon, wordt een nieuw signaal met een nieuwe pop-up.
+  - `src/lib/meetcheck/server.ts` en `POST /api/meetcheck/daily`
+    (`MEETCHECK_SECRET`, in `PUBLIC_PATHS` van de middleware): één run voor alle
+    goedgekeurde leden zonder test- en demoprofielen, ritten van zes maanden,
+    één pop-up per lid tegelijk, opruimen na 60 dagen. Het antwoord bevat
+    alleen aantallen. In `docs/runbook.md` bij de cron-inventaris.
+  - De pop-up via `integration_notices` (soort `MEETCHECK_NOTICE`), zodat de
+    layout er geen vraag bij krijgt; hij lost vanzelf op zodra het lid geen
+    open signaal meer heeft (`member-notices.ts`). Beheer kan hem niet sturen.
+  - `MeetcheckCard` bovenaan `/stats/ik` (open signalen, Opgelost of
+    Toelichting) en alleen-lezen op het trainersscherm (ook afgesloten, met de
+    toelichting). Zinnen in `src/lib/meetcheck/text.ts`.
+  - `/hulp/training#meetcheck` met zoekregel, `/privacy#meetcheck`, de
+    veertiende uitzondering in `src/lib/privacy.ts` (voorgesteld, zonder nieuwe
+    versie), en de signalen in de account-export.
+- **Getest.** `tests/unit/meetcheck.test.ts` (dezelfde gevallen als de lokale
+  test van de SQL: twee meters, dezelfde sensor, buiten naar binnen, geen FTP,
+  IF boven 0,85, ploegentijdrit, laatste race, uitslag zonder vermogen,
+  gewicht in één en twee races, profielgewicht, bijwerken of nieuw, teksten);
+  `integration-notices.test.ts` leest nu 0381. Typecheck en lint schoon. De
+  volledige suite: alles groen behalve twee bestaande fouten die ook zonder
+  deze ronde falen (`omnium-live` zoekt `.env.local`; `club-texts-render`
+  "beheer noemt ZWB niet"; beide hersteld in "Hersteld — Twee testfouten die
+  elke ronde terugkwamen"). Migratie 0381 toegepast op een lokale Postgres 16
+  met een nagebouwd schema (rollen, `auth.uid()`, de trainerfunctie,
+  `integration_notices`, snapshots): de racefunctie geeft de juiste rijen en
+  slaat een subgroep zonder start over, `authenticated` mag de functie niet en
+  niet schrijven, afsluiten zonder reden wordt geweigerd, en de RLS laat het
+  lid alles, de trainer alleen `apparaat` en een ander lid niets zien.
+- **Niet getest.** De job tegen productie, de pagina's in de browser, de
+  pop-up, en of de Strava-filter op `raw->>device_watts` via PostgREST
+  hetzelfde oplevert als in de SQL-query.
+- **Bewust niet in deze ronde.** Fase 2 (de captain ziet racesignalen) en
+  fase 3 (tegenstanders). Het plan was: pas na een paar weken fase 1, en
+  fase 3 na de juridische toets; beide zijn op 2026-12-02 toch gebouwd, zie
+  "Gebouwd — Meetcheck fase 2 en 3". Watt per hartslag zonder nieuw apparaat (zie
+  hierboven). Een signaal bij een Zwift-opname die lager meet dan de tweede
+  meter: het plan gaat over te hoog meten.
+
+### Voorstel — Meetcheck: opvallende metingen als signaal (geen app-code)
+
+**2026-12-02. Commit `166a4452`, op 2026-12-02 gepusht naar `main` (eigenaar:
+"Push naar main"). Geen migratie, geen app-code.** Het plan zelf staat in het plannenboek ("Meetcheck:
+opvallende metingen als signaal"); hier alleen wat de repo raakt.
+
+- **Waarom.** De eigenaar las dat een renner zijn vermogensmeter hoger kon laten
+  meten en wilde een systeem dat opvallende metingen signaleert, "niet als
+  straf maar als signaal". Daarna: ja op alles uit het voorstel (de captain ziet
+  signalen in fase 2, het gewichtssignaal komt erin, fase 0 op productie), en
+  ook signalen bij tegenstanders, zodat leden onderbouwd een klacht kunnen
+  indienen.
+- **Wat er al lag.** `isDuplicateRecording` (`src/lib/rides/same-ride.ts`)
+  herkent een Zwift-opname naast een tweede opname; met twee meters is dat
+  dubbele registratie. Watt per hartslag met filters staat in
+  `src/lib/stats/personal.ts`. De Zwift-uitslag per ZRL-race (vermogen,
+  gewicht, `powerType`, beste 15 s tot 20 min) staat in `zrl_race_snapshots`,
+  ook van tegenstanders.
+- **Gemaakt.** [docs/meetcheck-fase0.sql](docs/meetcheck-fase0.sql): één
+  alleen-lezende query voor de SQL-editor die per signaal telt hoeveel leden en
+  tegenstanders het over het laatste halfjaar zouden krijgen. Alleen aantallen,
+  geen namen of waarden per renner. Drempels bovenaan in één CTE.
+- **Lokaal getest.** Op een lokale Postgres 16 met een nagebouwd stukje schema
+  (alleen de gelezen kolommen) en verzonnen ritten en races: elk signaal gaat
+  af bij het bedoelde geval en blijft stil bij de controles (dezelfde sensor,
+  één uitschieterweek, testprofiel, korte rit, hardloopje, oude snapshot
+  zonder vermogen). De test vond twee fouten in de eerste versie: een
+  apparaatwissel telde alleen in de tweede week, en bij een blijvende sprong
+  in racevermogen werd de eerste hoge race zelf de maat. Beide hersteld.
+- **Eerste run op productie (2026-12-02, door de eigenaar in de SQL-editor).**
+  De Supabase-connector ziet het project zwb-platform sinds 2026-12-01 niet
+  (zie "Gebouwd — Opvolging doorlichting ZWBeter Worden december 2026"
+  hieronder). De query liep zonder fout. Uitkomst:
+  - Basis: 58 leden, 32 met een rit met meter in 6 maanden, 2177 ritten, waarvan
+    1999 met hartslag en 73 (3 %) zonder apparaatnaam.
+  - Twee meters: 3 leden met een Zwift-rit en een tweede opname, 4 paren met
+    echt twee sensoren, mediaan verschil 2,3 %, geen signaal. De drempel van
+    4 % ligt dus boven het gewone verschil; het signaal is zeldzaam omdat weinig
+    leden dubbel opnemen.
+  - Watt per hartslag: 12 van de 27 vergelijkbare leden een signaal, en 3 met
+    een nieuw apparaat. **Onbruikbaar zoals gebouwd.** Oorzaak in de query:
+    binnen- en buitenritten door elkaar. Buiten rol je ook zonder te trappen,
+    dus wie in het najaar naar binnen gaat, lijkt 10 tot 20 % efficiënter, en
+    van een Garmin buiten naar Zwift binnen telde als apparaatwissel. Ook
+    telde een rit zonder FTP altijd als duurrit.
+  - Racevermogen: 1 van de 42 leden met minstens 3 races (en 3 met één sprong),
+    11 van de 1146 tegenstanders met minstens 3 races (48 met één sprong).
+    43 % van de uitslagregels (4371 van 10106) heeft geen vermogen: snapshots
+    van vóór 2026-10-15. "Minstens 3 races" telde die mee.
+  - Gewicht: per groep 1 lid lager dan de vorige races en 1 lid ≥ 3 kg naast
+    het profiel; 8 tegenstanders lager dan de vorige races.
+  - Meettype: 5734 keer `POWER_METER`, 1 keer `VIRTUAL_POWER`. Dat is de
+    eerste waarneming van een andere waarde dan `POWER_METER` (vermoedelijk
+    zPower; niet nagegaan welke renner).
+- **Tweede query.** [docs/meetcheck-fase0-v2.sql](docs/meetcheck-fase0-v2.sql):
+  watt per hartslag en de apparaatwissel binnen en buiten apart, alleen ritten
+  met bekende FTP en NP, races alleen tegen dezelfde soort race (`eventType`) en
+  alleen uitslagen met vermogen, 12 % naast 8 % ter vergelijking, de strengere
+  regel voor tegenstanders (racevermogen én gewicht, of drie races op rij) en
+  het aantal leden met minstens één signaal. Lokaal getest met de oude gevallen
+  plus een lid dat van buiten naar binnen gaat, een lid zonder FTP, een
+  tegenstander die in ploegentijdritten hoger rijdt en een sprong in de laatste
+  race: de eerste query gaf daar 3 leden een signaal, de tweede alleen het
+  bedoelde. Bij het schrijven gevonden: `least()` slaat lege waarden over,
+  waardoor een sprong zonder volgende race als bevestigd zou tellen; uitgeschreven.
+  Commit `ec1ce60f`, op 2026-12-02 gepusht naar `main` (eigenaar: "push naar
+  main").
+- **Tweede run op productie (2026-12-02, door de eigenaar).** De verklaring
+  klopte: met binnen en buiten apart ging het apparaatsignaal van 3 naar 0.
+  - Watt per hartslag: 21 leden vergelijkbaar (21 binnen, 8 buiten). Zonder
+    apparaatwissel twee weken op rij ≥ 8 %: 3 leden (14 %), bij ≥ 12 %: 2. Met
+    een nieuw apparaat: 0, ook bij 8 %.
+  - Racevermogen, zelfde soort race en alleen uitslagen met vermogen: 1 van
+    de 41 leden (die ook drie races op rij), 3 met één sprong; 6 van de 855
+    tegenstanders, 27 met één sprong, 0 drie races op rij.
+  - Gewicht lager dan de vorige races: 1 lid, 8 tegenstanders.
+  - De strenge regel voor tegenstanders (racevermogen én gewicht, of drie
+    races op rij): 0. Drie races van dezelfde soort op rij na twee eerdere
+    vraagt minstens vijf zulke races met vermogen, en die zijn er pas sinds
+    2026-10-15; de regel kan dus nog nauwelijks afgaan.
+  - Totaal: 3 van de 58 leden met minstens één signaal, niemand met twee
+    soorten. Onder de grens van 10 %.
+- **Besloten voor fase 1** (zie de ronde "Gebouwd — Meetcheck fase 1"):
+  drempels zoals in de tweede run; watt per hartslag zonder nieuw apparaat
+  geeft geen signaal (14 %, en zonder correctie voor fitheid niet van een goed
+  trainingsblok te onderscheiden); de strenge regel voor tegenstanders blijft
+  staan en wordt na een paar maanden extra racedata opnieuw gemeten (bedoeld
+  vóór fase 3; fase 3 is op 2026-12-02 eerder gebouwd, de meting staat nog
+  open).
+- **Bewust niet.** Zie het plannenboek: geen gevolgen voor leden, geen lijst of
+  score van verdachte renners, geen curve binnen tegenover buiten, geen
+  hartslag uit de Zwift-uitslag, geen tegenstanders in races zonder ZWB.
+
 ### Gebouwd — FRR: etappes in het schema bij een ja op de tour
 
 > **2026-12-01 — gebouwd, lokaal getest (unit), niet in de browser bekeken;
@@ -16427,6 +16838,109 @@ kan niet lezen. Niet lokaal getest (geen Docker of Supabase-config).**
   "Gebouwd — WTRL-uitslag leidend in het ZRL-overzicht".
 - **Niet geverifieerd.** Alleen `tsc` en ESLint; niet in de browser bekeken.
 
+### Gebouwd — Live stand: WTRL-teams mee naar de volgende ronde
+
+**2026-12-02, commit `a2d7698b`, op 2026-12-02 gepusht naar `main` (eigenaar: "push naar main"). Geen migratie.**
+
+- **Waarom.** De eigenaar vroeg of de live stand in de volgende ronde de juiste
+  renners aan de juiste teams koppelt. Binnen een ronde gaat dat al goed: van de
+  504 tegenstanders en eigen renners in onze W3-categorieën hadden er 495 een
+  WTRL-indeling. Maar de sleutel van `zrl_team_assignments` bevat de ronde
+  (`26/27|r2|open|aqua|4|B`). Ronde 3 begint dus met alleen de tags in de
+  namen, tot de eerste WTRL-import na race 1. Van die 504 renners had 404 een
+  tag, in wisselende spellingen. 246 van hen reden ook al in onze events van
+  ronde 1.
+- **Wat er veranderde.** `src/lib/zrl-live/team-resolve.ts` (puur) kiest per
+  renner het team: eerst de indeling van deze divisie en ronde (bijstelling of
+  WTRL), dan het laatste WTRL-team uit een andere divisie van hetzelfde seizoen
+  en dezelfde competitie (open, open dev en women apart; de nieuwste ronde gaat
+  voor, dan dezelfde categorie, dan de laatst bijgewerkte), dan de tag vertaald
+  naar het WTRL-team dat renners met dezelfde tag in dit veld hebben (minstens
+  80% van hen bij één team), en als laatste de kale tag. Eigen renners staan
+  daarvoor en tellen niet mee in de vertaling. `snapshot.ts` haalt daarvoor de
+  WTRL-rijen van het seizoen op, alleen voor renners zonder indeling.
+- **Waarom stap 2 nodig is.** Nagespeeld op de negen W3-velden uit productie,
+  waarbij een deel van de tegenstanders "uit een vorige ronde bekend" is
+  (willekeurig, 20 keer). Gemeten: hoeveel paren renners van hetzelfde
+  WTRL-team ook samen in de stand staan.
+  - Bij 50% bekend: nu 53%, met alleen stap 1 40% (teams breken in tweeën:
+    "FCCC Newbees" naast "FCCC"), met stap 1 en 2 71%.
+  - Bij 25% / 75% bekend: 59% / 84% met beide stappen.
+  - Renners in de groep van een ander team: 0,6% (nu 0,9%). Zonder gegevens
+    uit een vorige ronde verandert er niets.
+- **Bewust niet.**
+  - Bijstellingen van ploegleiders gaan niet mee naar de volgende ronde. Die
+    staan vaak onder de korte tag, en het WTRL-team is sterker.
+  - Geen tagvertaling over het hele seizoen: van de 126 tags met een WTRL-team
+    in ronde 2 hoorden er 19 bij meer teams (clubs als BZR). Binnen één veld
+    rijdt meestal maar één team van een club.
+  - Geen rosters van tegenstanders bij WTRL (zo'n 100 verzoeken per run extra).
+- **Risico.** Wie tussen rondes van team wisselt, staat in race 1 bij zijn
+  oude team. In een steekproef van 25 renners met een indeling in ronde 1 én 2
+  waren dat er twee (247424, 449937); de rest had alleen een andere spelling.
+  Een bijstelling of de WTRL-import na race 1 zet het recht.
+- **Getest.** Unit-tests `tests/unit/zrl-team-resolve.test.ts`; de volledige
+  suite: 5275 groen, één fout in `admin-areas.test.ts` die los wel slaagt
+  (belasting). `tsc`: één fout, `uqr` ontbreekt in de lokale `node_modules`,
+  staat hier los van. ESLint schoon. Niet getest: de live pagina in de browser.
+  De echte toets is race 1 van ronde 3.
+- **Gevonden.** Bij Zwiftladies C stond op W3 geen enkele ZWB-renster in groep
+  C van event 5824240. Volgens de eigenaar rijdt Zwiftladies C niet; het event
+  klopt dus (zie de ronde hieronder).
+
+### Gebouwd — WTRL-import met een dubbelklik
+
+**2026-12-02, commit `f4f8776d`, op 2026-12-02 gepusht naar `main` (eigenaar: "Ja, push"). Geen migratie; alleen `scripts/` en dit plan.**
+
+- **Aanleiding.** De eigenaar zag dat de racepagina's van ZRL R2 W3 (1 december)
+  nog naar de live stand wezen en dacht dat de WTRL-uitslag vanzelf kwam. Dat
+  doet hij niet: de laatste import was van 25 november. De racepagina toont de
+  WTRL-plaats pas als `zrl_wtrl_results` hem heeft, en die vult alleen het
+  script. Eerste run: "My Teams: geen teams gevonden" (WTRL geeft zonder geldige
+  sessie gewoon 200); de eigenaar zette een nieuwe `wtrl_sid` in `.env.local`.
+  Daarna drie runs met de hand (57 verzoeken, geen 429): race 3 van alle negen
+  klassen, race 1 en 2 van A2 en de stand na race 3. Acht van de negen
+  racepagina's van W3 vinden nu hun WTRL-plaats (A2 zonder rang van WTRL).
+- **Wat er veranderde.** `scripts/wtrl-sync.mjs` draait zelf tot `MAX_RUNS` (3)
+  keer zolang het platform "nog N bij een volgende run" meldt. Het stopt
+  eerder als een run alleen nog uitslagen vraagt die het deze keer al ophaalde:
+  zonder iets nieuws vraagt het platform elke run dezelfde acht voorlopige
+  uitslagen (gemeten: drie gelijke runs, 57 verzoeken; met de stop 30). Een
+  verlopen sessie (401, een redirect, of My Teams zonder teams) geeft
+  afsluitcode 2. `scripts/wtrl-import.bat` start het script in de projectmap,
+  houdt het venster open en opent bij code 2 wtrl.racing en `.env.local` in
+  Kladblok. De snelkoppeling "ZWB WTRL-import" op het bureaublad wijst naar die
+  `.bat` in `C:\Users\sjmma\Projects\zwb-platform`.
+- **Bewust niet.**
+  - *Een knop in de app.* Dan roept de server WTRL aan: vanaf Netlify gaf dat in
+    september meteen een 429, de voorwaarden van WTRL verbieden het zonder
+    toestemming, en de WTRL-cookie zou de pc verlaten. Voorgelegd met een
+    bookmarklet op wtrl.racing als tweede route (niet getoetst of de site dat
+    toelaat); de eigenaar koos de snelkoppeling.
+  - *Een geplande taak.* Het blijft een start door de eigenaar, zoals in de ronde
+    hieronder, tot WTRL antwoordt.
+  - *Het platform laten weten wat al opgehaald is.* Dan zou de rest ("nog 9")
+    ook aan de beurt komen, maar dat vraagt een deploy; de voorlopige uitslagen
+    van race 2 worden zo pas opnieuw opgehaald als race 3 definitief is.
+- **Gevonden, niet opgelost.** ZWB Zwiftladies C staat in geen van de drie
+  WTRL-uitslagen van klasse 0430C10 (8 teams), ook niet zonder rang. De
+  racepagina blijft daar naar de live stand wijzen. Niet nagekeken in WTRL zelf.
+  Later dezelfde dag gezien: in groep C van het gekoppelde Zwift-event
+  (5824240) stond geen enkele ZWB-renster tussen de 38 inschrijvers. Het team
+  reed daar dus niet, of de race hangt aan het verkeerde event. De eigenaar
+  (2026-12-02): "Ladies C rijdt niet". Er is niets te herstellen; de racepagina
+  wijst bij een race zonder WTRL-uitslag naar de live stand. A1 en A2 hebben bij W2 (24 november) geen Zwift-event en krijgen daar dus geen
+  WTRL-plaats.
+- **Getest.** `node --check` en ESLint op het script. Twee echte runs vanuit de
+  hoofdmap met het nieuwe script: drie runs als er nog iets openstaat, met de
+  stop na run 2 (30 verzoeken). De `.bat` los getest met een nepscript voor
+  code 0 en 2, zonder het openen van browser en Kladblok. Niet getest: de
+  snelkoppeling zelf (het doel staat pas in de hoofdmap na deze commit) en het
+  uitlopen op My Teams zonder teams.
+- **Claims die niet meer kloppen.** In de ronde hieronder stond dat de rest bij
+  een volgende run komt, alsof je die zelf start. Het script start hem nu zelf,
+  tot drie keer; die zin is daar aangepast.
+
 ### Gebouwd — WTRL-import vanaf de eigen pc
 
 **2026-11-25, commit `5cc0cc2b`, op 2026-11-25 gepusht naar `main`. Migratie
@@ -16446,7 +16960,10 @@ Gecontroleerd: de 220 bestaande indelingen staan op `manual`. Niet lokaal getest
 - **Leaguesleutel.** Nieuwe vorm `26/27|r2|open|aqua|4|B`: seizoen, ronde,
   competitie (open, open dev, women, women dev), league, divisie, groep. Een
   bijstelling geldt zo de hele ronde voor die divisie en loopt niet door naar de
-  volgende ronde. Namen zonder rondenummer (ronde 1 van 26/27) houden de oude
+  volgende ronde. (Sinds 2026-12-02 neemt de live stand wel het WTRL-team van
+  een renner mee naar een volgende ronde, als terugval; een bijstelling van een
+  ploegleider nog steeds niet. Zie "Gebouwd — Live stand: WTRL-teams mee naar
+  de volgende ronde".) Namen zonder rondenummer (ronde 1 van 26/27) houden de oude
   sleutel. De bijstellingen die in ronde 2 al gedaan waren, staan nog onder de
   oude sleutels per event en tellen niet meer mee.
 - **WTRL op rittijd.** De WTRL-uitslag geeft per renner team, korte naam,
@@ -16473,7 +16990,8 @@ Gecontroleerd: de 220 bestaande indelingen staan op `manual`. Niet lokaal getest
   (JSON) en het uitslagmenu, dan de uitslagen van de ronde die nog niet
   definitief verwerkt zijn. Alleen de divisies van teams die aan een ZWB-team
   hangen; hoogstens 8 uitslagen per run (`MAX_RESULTS_PER_RUN`): eerst wat
-  nog nooit is opgehaald, dan de nieuwste race. De rest komt bij een volgende run. Een run kost zo
+  nog nooit is opgehaald, dan de nieuwste race. De rest komt bij een volgende
+  run; sinds 2026-12-02 start het script die zelf, tot drie keer. Een run kost zo
   hoogstens 9 + 1 + 8 + 1 verzoeken.
 - **Wat het vervangt.**
   - *De My Teams-plak.* De teamgegevens komen als JSON en gaan door dezelfde

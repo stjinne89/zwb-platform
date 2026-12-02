@@ -13,6 +13,8 @@ import { GapChart } from "../_components/gap-chart";
 import { Chip, OwnRide, Stat, TipList, dateLabel } from "../_components/race-parts";
 import { PersonalRaceView } from "../_components/personal-race";
 import { ExpectationStats, PointsSources, RaceTrendView, SegmentDepth, ZrsTrendView } from "../_components/race-depth";
+import { OpponentCheck } from "../_components/opponent-check";
+import { loadOpponentScope } from "@/lib/meetcheck/opponent-server";
 import { getClub } from "@/lib/club";
 import { fillClubText } from "@/lib/club-texts";
 
@@ -175,7 +177,10 @@ export default async function RaceAnalysisPage({ params }: PageProps) {
     if (personal.status === "not-found") notFound();
     return <PersonalRaceView outcome={personal} />;
   }
-  const outcome = await loadRaceAnalysis(eventId, user, access, supabase);
+  const [outcome, opponentScope] = await Promise.all([
+    loadRaceAnalysis(eventId, user, access, supabase),
+    loadOpponentScope(eventId, user.id),
+  ]);
   if (outcome.status === "not-found" || outcome.status === "no-access") notFound();
 
   if (outcome.status === "no-data") {
@@ -276,6 +281,13 @@ export default async function RaceAnalysisPage({ params }: PageProps) {
         <section className="space-y-3">
           <SectionHeader title="Segmenten" />
           <SegmentsTable analysis={analysis} />
+        </section>
+      )}
+
+      {opponentScope && opponentScope.opponents.length > 0 && (
+        <section id="meetcheck-tegenstander" className="scroll-mt-20 space-y-3">
+          <SectionHeader title="Tegenstander nakijken" />
+          <OpponentCheck eventId={opponentScope.event.id} opponents={opponentScope.opponents} />
         </section>
       )}
 
