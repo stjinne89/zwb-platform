@@ -231,7 +231,9 @@ km's van de kaart moeten passen bij `eventDistance` uit Sauce.
 
 **Getest:** `tests/unit/ds-capture-race.test.ts` (een nagebouwde race van vier
 minuten) en het script één keer vanaf de opdrachtregel op een nagemaakt
-`.ndjson.gz`. **Niet** op een echte opname.
+`.ndjson.gz`. Op 2026-12-02 voor het eerst op een echte opname (Bon Voyage,
+2026-12-01): die liep ook door een warming-up als vrije rit, en sindsdien neemt
+het script alleen het event met de meeste seconden.
 
 **Bewust niet (nog):** in de app. Dat wordt een upload bij de eigen race op
 `/zwbeter-worden/racen/[eventId]`, in de browser gelezen, met alleen de eigen

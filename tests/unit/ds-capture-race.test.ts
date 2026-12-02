@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readCapture } from "../../scripts/ds-capture-draft.mjs";
-import { analyseRace, groupOf, reportRace, situationOf } from "../../scripts/ds-capture-race.mjs";
+import { analyseRace, groupOf, raceTicks, reportRace, situationOf } from "../../scripts/ds-capture-race.mjs";
 
 // Een nagebouwde race van 4 minuten op 40 km/u met drie anonieme renners voor
 // je: 60 s in de box achter a, 60 s op 4 m achter a, dan rijden ze weg, en in
@@ -92,5 +92,25 @@ describe("analyseRace", () => {
   it("schrijft een rapport zonder kaart en met", () => {
     expect(reportRace(result)).toContain("Test Sprint km 1,0 (punten)");
     expect(reportRace(analyseRace(readCapture(race())))).toContain("Geen racekaart opgegeven");
+  });
+});
+
+describe("raceTicks", () => {
+  // Zoals de eerste echte opname (2026-12-01): het einde van een vorig event,
+  // een warming-up als vrije rit (eventSubgroupId 0), dan de race.
+  const tick = (t: number, eventSubgroupId: number, km: number) => ({
+    t,
+    me: { state: { speed: 35, eventSubgroupId, eventDistance: km * 1000 } },
+    riders: [],
+  });
+  it("neemt alleen het event met de meeste seconden", () => {
+    const ticks = [
+      ...Array.from({ length: 70 }, (_, i) => tick(i * 1000, 11, 30 + i / 100)),
+      ...Array.from({ length: 300 }, (_, i) => tick((100 + i) * 1000, 0, i / 100)),
+      ...Array.from({ length: 400 }, (_, i) => tick((500 + i) * 1000, 22, 0.01 + i / 100)),
+    ];
+    const race = raceTicks({ meta: {}, ticks });
+    expect(race).toHaveLength(400);
+    expect(race.every((t: { me: { state: { eventSubgroupId: number } } }) => t.me.state.eventSubgroupId === 22)).toBe(true);
   });
 });

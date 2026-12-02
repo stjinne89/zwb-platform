@@ -14685,7 +14685,20 @@ toegepast. Daarna gecontroleerd: `authenticated` leest van `tv_devices` alleen
     toestemming van de ploeg en een regel in de privacyverklaring.
   - **Getest:** `ds-capture-race.test.ts` (nagebouwde race van vier minuten)
     en het script één keer vanaf de opdrachtregel op een nagemaakte opname.
-    **Niet** op een echte opname.
+    Sinds 2026-12-02 ook op een echte opname, zie het volgende punt.
+- **Eerste echte opname (2026-12-02, de commit die dit punt toevoegt, geen migratie).** Twee
+  opnames van de eigenaar van 2026-12-01. De eerste (4,5 min) had in geen
+  enkele seconde eigen gegevens (`me` leeg): onbruikbaar, de scripts gaven een
+  lege uitkomst zonder dat te zeggen. De tweede (75 min, Bon Voyage, 31,4 km
+  race) liep ook door het einde van een vorig event en een warming-up als
+  vrije rit (`eventSubgroupId` 0), en `ds-capture-race.mjs` telde die mee
+  (63 min "race", lossen in de warming-up). Nu neemt `raceTicks` alleen het
+  event met de meeste seconden (47 min); test in `ds-capture-race.test.ts`.
+  `ds-capture-draft.mjs` neemt de warming-up bewust wel mee: meer seconden
+  voor de CdA en de draftbakken. Uitkomst draft in deze rit: CdA 0,297 m²;
+  op 0–2 m gemeten 31–37 % waar Zwift 49 % toonde, op 3–6 m gemeten ≈ getoond.
+  Dat past bij de box, maar minder diep dan de DS-regel (23–31 %): één rit,
+  geen bewijs. **Niet** gedaan: een melding als `me` ontbreekt.
 
 ### Onderzocht — Streamcenter op de tv: alle routes (geen code)
 

@@ -92,10 +92,20 @@ const kmOf = (tick) => {
   return Number.isFinite(m) && m > 0 ? m / 1000 : null;
 };
 
-/** De ticks van de race: met afstand in het event als die er is, anders alles met een eigen status. */
-function raceTicks(capture) {
+/**
+ * De ticks van de race. Een opname loopt vaak ook door de warming-up (een vrije
+ * rit, eventSubgroupId 0) en het einde van een vorig event; de race is het
+ * event met de meeste seconden. Zonder event: alles met een eigen status.
+ */
+export function raceTicks(capture) {
   const own = capture.ticks.filter((tick) => tick.me?.state && (tick.me.state.speed ?? 0) >= MIN_KMH);
-  const inEvent = own.filter((tick) => kmOf(tick) !== null);
+  const count = new Map();
+  for (const tick of own) {
+    const id = tick.me.state.eventSubgroupId;
+    if (id && kmOf(tick) !== null) count.set(id, (count.get(id) ?? 0) + 1);
+  }
+  const [event] = [...count].sort((a, b) => b[1] - a[1])[0] ?? [];
+  const inEvent = own.filter((tick) => kmOf(tick) !== null && (event == null || tick.me.state.eventSubgroupId === event));
   return inEvent.length > 60 ? inEvent : own;
 }
 
