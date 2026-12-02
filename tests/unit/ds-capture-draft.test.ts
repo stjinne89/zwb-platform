@@ -6,7 +6,7 @@ import {
   readCapture,
   report,
   wheelAhead,
-} from "../../scripts/ds-capture-draft.mjs";
+} from "@/lib/ds/capture-draft.mjs";
 
 // Een nagebouwde opname van de Director Sportif (docs/RECORDING.md in zijn
 // repo), met bekende natuurkunde: CdA 0,30, 75 kg, 40 km/u op vlakke weg.

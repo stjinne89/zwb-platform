@@ -209,15 +209,16 @@ race-analyse van ZWB? Ja: de app weet nu wat een renner trapte (uitslag,
 segmenten, intervals.icu), niet waar hij reed. De eigenaar koos eerst een
 script voor de eerste echte opname, voordat er iets in de app komt.
 
-`scripts/ds-capture-race.mjs <opname> [--kaart racekaart.json]`:
+`scripts/ds-capture-race.mjs <opname> [--kaart racekaart.json]` (rekenwerk sinds
+2026-12-02 in `src/lib/ds/capture-race.mjs`, gedeeld met de app):
 
 1. **Waar je reed**, per seconde: alleen, op kop, in de box, op de rand ervan,
    achter een wiel vrij van de box (≤ 6 m), of in de groep naast de lijn. Een
    groep splitst bij meer dan 1 s, zoals in de DS. Plus wat de box kostte in
    kJ, geschat met de regel van de DS en de eigen CdA uit de opname (anders
    0,30).
-2. **Sprints en KOM's** van de racekaart: plek in de groep 30 s voor de banner
-   en op de banner, en het gemiddelde vermogen in het segment.
+2. **Sprints en KOM's** van de racekaart: plek in de groep 30 s voor de banner,
+   op de banner en op de streep, en het gemiddelde vermogen in het segment.
 3. **Gelost:** uit een groep van minstens 3, met minstens 2 renners voor je,
    rijdt de helft van wie er nog is binnen 30 s meer dan 2 s weg. Het moment
    is de eerste seconde dat een van hen niet meer in je groep zit; daarbij het
@@ -235,9 +236,10 @@ minuten) en het script één keer vanaf de opdrachtregel op een nagemaakt
 2026-12-01): die liep ook door een warming-up als vrije rit, en sindsdien neemt
 het script alleen het event met de meeste seconden.
 
-**Bewust niet (nog):** in de app. Dat wordt een upload bij de eigen race op
-`/zwbeter-worden/racen/[eventId]`, in de browser gelezen, met alleen de eigen
-uitkomsten bewaard; eerst een echte opname bekijken. Ook niet: kopbeurten in
+**In de app (2026-12-02):** upload bij de eigen race onder "Waar je reed" op
+`/zwbeter-worden/racen/[eventId]`, in de browser gelezen, alleen de eigen
+uitkomsten bewaard (0383 `race_ds_rides`), naast de plek en punten uit de
+uitslag per sprint. Details in PLAN.md. **Bewust niet:** kopbeurten in
 een ploegentijdrit. Daarvoor moeten de anonieme renners aan ploeggenoten
 gekoppeld worden (via gewicht en lengte), en dat maakt de anonimisering van
 de DS ongedaan; alleen met toestemming van de ploeg en een regel in de
@@ -248,7 +250,7 @@ privacyverklaring.
 - **De box in ZWB DS (de webpagina).** Te grove data: zie de toetsing.
 - **De calls van de DS nabouwen** in onze mod of de TTT-bot. Dubbel werk naast
   een gratis mod die elke paar dagen bijgewerkt wordt.
-- **DS-opnames in de ZRL-analyse** (tijd in de box per renner). Zou kunnen,
-  maar leden moeten dan bestanden insturen met data van tegenstanders erin
-  (anoniem, maar wel posities en vermogen). Pas op verzoek, en dan eerst de
-  privacyverklaring.
+- **DS-opnames voor de hele ploeg** (tijd in de box per renner, voor de
+  captain). Het lid ziet sinds 2026-12-02 de eigen uitkomsten; de opname zelf,
+  met de anonieme tegenstanders erin, verlaat de browser niet. Voor de ploeg
+  pas op verzoek, en dan eerst de privacyverklaring.

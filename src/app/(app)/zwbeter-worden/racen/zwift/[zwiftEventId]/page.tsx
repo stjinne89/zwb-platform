@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getRequestUser } from "@/lib/auth/request";
 import { calendarEventForZwift, loadZwiftLinkRace } from "@/lib/zrl-analysis/load";
 import { PersonalRaceView } from "../../_components/personal-race";
+import { loadDsRide } from "@/lib/ds/ride-store";
 import { getClub } from "@/lib/club";
 import { fillClubText } from "@/lib/club-texts";
 
@@ -26,7 +27,9 @@ export default async function ZwiftRacePage({ params }: PageProps) {
   // Staat de race in de kalender, dan hoort de analyse daar (ZRL met de ploeg).
   const calendarId = await calendarEventForZwift(zwiftEventId);
   if (calendarId) redirect(`/zwbeter-worden/racen/${calendarId}`);
-  const outcome = await loadZwiftLinkRace(zwiftEventId, user, await createClient());
+  const supabase = await createClient();
+  const outcome = await loadZwiftLinkRace(zwiftEventId, user, supabase);
   if (outcome.status === "not-found") notFound();
-  return <PersonalRaceView outcome={outcome} />;
+  const dsRide = outcome.status === "ok" ? await loadDsRide(supabase, user.id, outcome.zwiftEventId) : null;
+  return <PersonalRaceView outcome={outcome} dsRide={dsRide} />;
 }

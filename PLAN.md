@@ -7,6 +7,14 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — DS-opname in de race-analyse (2026-12-02), migratie `0383`.**
+   De commit die dit punt toevoegt, niet gepusht; 0383 niet toegepast. Upload
+   van een Director Sportif-opname onder "Waar je reed" bij je race: plek in de
+   groep, sprints naast je punten, lossen, powerups, draft. **Open:** 0383
+   toepassen vóór de push; de privacyzin zonder nieuwe versie voorleggen; de
+   pagina in de browser bekijken met de opname van Bon Voyage. Zie de ronde
+   "Onderzocht en gebouwd — Director Sportif", punt "In de race-analyse".
+
 0. **Gebouwd — Live stand: WTRL-teams mee naar de volgende ronde (2026-12-02),
    geen migratie.** Commit `a2d7698b`, op 2026-12-02 gepusht naar `main` (eigenaar: "push naar main"). Een renner zonder indeling
    in de nieuwe ronde krijgt zijn laatste WTRL-team uit hetzelfde seizoen, en
@@ -15089,15 +15097,14 @@ toegepast. Daarna gecontroleerd: `authenticated` leest van `tv_devices` alleen
     ervoor en erna. Gedeelde helpers (`leadOf`, `sameRoad`) uit
     `ds-capture-draft.mjs`.
   - Skill `zrl-analyse`: nieuwe bron 5, de DS-opname; de oude bron 5 is 6.
-  - **Bewust niet:** in de app (eerst een echte opname; het idee: upload bij
-    de eigen race, in de browser gelezen, alleen de eigen uitkomsten bewaard).
+  - **Bewust niet:** ~~in de app~~ (sinds 2026-12-02 wel, zie "In de race-analyse" hieronder).
     Kopbeurten in een TTT: vraagt de anonieme renners aan ploeggenoten te
     koppelen, wat de anonimisering van de DS ongedaan maakt; alleen met
     toestemming van de ploeg en een regel in de privacyverklaring.
   - **Getest:** `ds-capture-race.test.ts` (nagebouwde race van vier minuten)
     en het script één keer vanaf de opdrachtregel op een nagemaakte opname.
     Sinds 2026-12-02 ook op een echte opname, zie het volgende punt.
-- **Eerste echte opname (2026-12-02, de commit die dit punt toevoegt, geen migratie).** Twee
+- **Eerste echte opname (2026-12-02, commit `92744981`, niet gepusht, geen migratie).** Twee
   opnames van de eigenaar van 2026-12-01. De eerste (4,5 min) had in geen
   enkele seconde eigen gegevens (`me` leeg): onbruikbaar, de scripts gaven een
   lege uitkomst zonder dat te zeggen. De tweede (75 min, Bon Voyage, 31,4 km
@@ -15109,7 +15116,51 @@ toegepast. Daarna gecontroleerd: `authenticated` leest van `tv_devices` alleen
   voor de CdA en de draftbakken. Uitkomst draft in deze rit: CdA 0,297 m²;
   op 0–2 m gemeten 31–37 % waar Zwift 49 % toonde, op 3–6 m gemeten ≈ getoond.
   Dat past bij de box, maar minder diep dan de DS-regel (23–31 %): één rit,
-  geen bewijs. **Niet** gedaan: een melding als `me` ontbreekt.
+  geen bewijs. ~~**Niet** gedaan: een melding als `me` ontbreekt.~~ In de app
+  meldt de upload dat nu ("geen eigen gegevens van een race"); de scripts nog niet.
+- **In de race-analyse (2026-12-02, de commit die dit punt toevoegt, migratie
+  `0383`, niet toegepast, niet gepusht).** Vraag van de eigenaar: de twee
+  bestanden (opname en racekaart) samen met de uitslag en live-stand in de
+  race-analyse; op het voorstel "Nee je mag dit bouwen" (geen losse proef eerst).
+  - **Rekenwerk gedeeld:** `scripts/ds-capture-*.mjs` verhuisd naar
+    `src/lib/ds/capture-draft.mjs` en `capture-race.mjs` (puur, zonder I/O);
+    de scripts zijn nu alleen het bestand lezen en afdrukken. Erbij: plek op
+    de streep van elk segment, het segment-ID van de kaart, en de startgroep,
+    het begin en de route van de race in de opname.
+  - **Upload** onder "Waar je reed" op `/zwbeter-worden/racen/[eventId]` (ZRL en
+    andere kalenderraces) en `/zwbeter-worden/racen/zwift/[id]` (geplakte link,
+    zonder racekaart). De browser pakt de `.ndjson.gz` uit (DecompressionStream),
+    haalt de racekaart op bij `/api/events/[id]/racekaart` en rekent; alleen de
+    samenvatting (`src/lib/ds/ride-summary.ts`, zod-schema, versie 1) gaat naar
+    de server-action. Die controleert dat het lid in de uitslag staat en dat de
+    startgroep van de opname die van het lid is (zonder startgroep: start binnen
+    15 min). Bon Voyage: startgroep 7516440 = B in `zrl_race_snapshots`.
+  - **Weergave:** deel achter een wiel / alleen of op kop / in of aan de rand van
+    de box, kJ die de box kostte, tijd per plek; per sprint en KOM de plek 30 s
+    ervoor, op de banner en op de streep, vermogen, en uit de uitslag de plek
+    over de streep en de punten (FAL+FTS), gekoppeld op Zwift-segment-ID en de
+    n-de passage; lossen; powerups; draft tot 2 m en 3–6 m, getoond tegenover
+    gemeten. Begrippen `box` en `draftGot` in `terms.ts` (ook op
+    `/hulp/racen#racen-begrippen`). Weghalen en vervangen met een knop.
+  - **0383 `race_ds_rides`:** per lid en Zwift-event de samenvatting (jsonb,
+    < 64 kB), RLS alleen de eigen rij lezen, schrijven en weghalen. Zonder 0383
+    toont de pagina de uploadknop, maar faalt bewaren ("Bewaren lukte niet"):
+    **eerst 0383 toepassen, dan pushen.** Nummer na `0382` op `origin/main`
+    (gecheckt 2026-12-02).
+  - **Privacy:** een zin in `/privacy#racen`, zonder nieuwe privacyversie
+    (voorstel: uploaden is de toestemming, alleen eigen uitkomsten, alleen voor
+    jezelf); **nog voorleggen aan de eigenaar**. Hulp: een punt "Opname" in de
+    sectie Director Sportif, zoektermen erbij.
+  - **Bewust niet:** de opname zelf of de anonieme renners bewaren; ploeggenoten
+    in de opname herkennen; DS-uitkomsten voor captains of de ploeg (alleen het
+    lid zelf ziet ze); tips uit de opname (eerst meer opnames zien).
+  - **Getest:** `tests/unit/ds-ride-summary.test.ts` (samenvatting, schema,
+    koppeling aan de uitslag, startgroep), de bestaande DS-tests, en lokaal
+    (niet in de repo) op de echte opnames: Bon Voyage geeft een geldige
+    samenvatting, de lege opname geen. `tsc` en eslint schoon; unit-suite groen
+    op één wisselvallige test na (`intervals-ride-sync`, slaagt los).
+    **Niet** getest: de pagina in de browser (geen `.env.local` in de worktree),
+    de upload en de server-action tegen productie, 0383 (niet lokaal te testen).
 
 ### Onderzocht — Streamcenter op de tv: alle routes (geen code)
 

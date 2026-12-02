@@ -46,6 +46,7 @@ const DS_BULLETS = [
   "Zit je 1 à 2 meter recht achter iemand en rij je even hard, dan toont Zwift de volle draft, maar krijg je er maar een klein deel van. De beste plek is 3 à 4 meter achter het wiel. Je komt eruit door terug te zakken, een halve meter opzij te gaan of met meer dan 3 km/u te passeren. Dat heeft de maker van de mod gemeten; Zwift heeft het niet bevestigd.",
   "Installeren: download de zip bij de nieuwste versie, pak hem uit in Documenten\\SauceMods en start Sauce opnieuw. Zet de mod aan bij Instellingen, Mods, en voeg bij Vensters de vensters Director Sportif en Director Sportif — Grid toe.",
   "Racekaart: op de eventpagina van een race met een Zwift-route staat de knop Racekaart. Laad dat bestand in de Director Sportif bij Race card, Import a card. Dan weet de mod waar de sprints, KOM's, bogen en finish liggen, en of een sprint punten oplevert. Bogen staan er alleen in als bekend is wat ze geven.",
+  "Opname: zet in de instellingen van het venster Director Sportif het opnemen aan (every event) en laat het venster open tot na de finish, met de camera op jezelf. Na de race staat het bestand ds-capture-….ndjson.gz in Downloads. Upload het bij je race onder Racen, Waar je reed: dan zie je hoe lang je alleen, op kop of achter een wiel reed, je plek bij elke sprint naast je punten, waar je loste en wat je met je powerups deed. Alleen je eigen uitkomsten worden bewaard.",
 ];
 
 export function DirectorSportifHelp({ id }: { id: string }) {

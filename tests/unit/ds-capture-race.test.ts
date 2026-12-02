@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readCapture } from "../../scripts/ds-capture-draft.mjs";
-import { analyseRace, groupOf, raceTicks, reportRace, situationOf } from "../../scripts/ds-capture-race.mjs";
+import { readCapture } from "@/lib/ds/capture-draft.mjs";
+import { analyseRace, groupOf, raceTicks, reportRace, situationOf } from "@/lib/ds/capture-race.mjs";
 
 // Een nagebouwde race van 4 minuten op 40 km/u met drie anonieme renners voor
 // je: 60 s in de box achter a, 60 s op 4 m achter a, dan rijden ze weg, en in

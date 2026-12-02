@@ -207,7 +207,14 @@ export default function PrivacyPage() {
             bewaren haar niet, met één uitzondering: haalt de app de klimmen uit
             het hoogteprofiel van je rit, dan bewaren we per klim je tijd, je
             gemiddelde vermogen en W/kg, om ze de volgende keer op dezelfde route
-            te vergelijken. Ook dat ziet alleen jij. Bij een FRR-etappe, een andere Zwift-race uit de
+            te vergelijken. Ook dat ziet alleen jij. Upload je bij je race een
+            opname van de Director Sportif (een mod voor Sauce), dan rekent je
+            browser die door en bewaren we alleen je eigen uitkomsten: hoe lang
+            je alleen, op kop of achter een wiel reed, je plek in de groep bij
+            elke sprint en klim, waar je loste, je powerups en de draft die je
+            kreeg. De opname zelf en de renners om je heen (die staan er anoniem
+            in) bewaren we niet. Dat ziet alleen jij, en je haalt het weg met
+            één tik. Bij een FRR-etappe, een andere Zwift-race uit de
             kalender of een race waarvan je de link plakt, bewaren we de uitslag
             en de segmenttijden van je startgroep; vermogen, gewicht en naam alleen
             van <MemberNoun plural />, van anderen alleen plek, tijden en de Zwift Racing

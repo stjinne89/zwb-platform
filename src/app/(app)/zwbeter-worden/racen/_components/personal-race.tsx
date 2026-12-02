@@ -10,6 +10,8 @@ import { raceClock, raceTime, signedSeconds, wkg } from "@/lib/zrl-analysis/form
 import { OwnRide, Stat, TipList, dateLabel } from "./race-parts";
 import { ExpectationStats, RaceTrendView, SegmentDepth, ZrsTrendView } from "./race-depth";
 import { ClubShortName } from "@/components/club-texts-provider";
+import type { DsRideSummary } from "@/lib/ds/ride-summary";
+import { DsRide } from "./ds-ride";
 
 const KIND_LABEL: Record<RaceKind, string> = {
   race: "Race",
@@ -17,7 +19,13 @@ const KIND_LABEL: Record<RaceKind, string> = {
   ttt: "Ploegentijdrit",
 };
 
-export function PersonalRaceView({ outcome }: { outcome: Exclude<PersonalRaceOutcome, { status: "not-found" }> }) {
+export function PersonalRaceView({
+  outcome,
+  dsRide = null,
+}: {
+  outcome: Exclude<PersonalRaceOutcome, { status: "not-found" }>;
+  dsRide?: DsRideSummary | null;
+}) {
   if (outcome.status === "not-riding") {
     return (
       <div className="space-y-4">
@@ -125,6 +133,8 @@ export function PersonalRaceView({ outcome }: { outcome: Exclude<PersonalRaceOut
           />
         </section>
       )}
+
+      <DsRide zwiftEventId={outcome.zwiftEventId} eventId={outcome.calendarEventId} summary={dsRide} ownSegments={rider.segments} />
 
       {frr && frr.peers.length > 0 ? (
         <section className="space-y-3">

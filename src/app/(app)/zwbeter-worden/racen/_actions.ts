@@ -1,10 +1,13 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getRequestUser } from "@/lib/auth/request";
 import { zwiftEventIdFromInput } from "@/lib/zrl-analysis/activity";
 import { calendarEventForZwift } from "@/lib/zrl-analysis/load";
 import { checkOpponent, type OpponentCheckView } from "@/lib/meetcheck/opponent-server";
+import { deleteDsRide, saveDsRide, type SaveDsRideResult } from "@/lib/ds/ride-store";
+import { createClient } from "@/lib/supabase/server";
 
 export type OpenRaceState = { error: string | null };
 
@@ -35,4 +38,21 @@ export async function checkMeetcheckOpponent(eventId: string, zwiftId: number): 
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Nakijken lukte niet." };
   }
+}
+
+/** 0383: de eigen uitkomsten uit een opname van de Director Sportif bewaren; de browser rekende ze uit. */
+export async function saveDsRideAction(zwiftEventId: string, summary: unknown): Promise<SaveDsRideResult> {
+  const user = await getRequestUser();
+  if (!user) return { ok: false, error: "Niet ingelogd." };
+  const result = await saveDsRide(await createClient(), user.id, String(zwiftEventId), summary);
+  if (result.ok) revalidatePath("/zwbeter-worden/racen", "layout");
+  return result;
+}
+
+export async function deleteDsRideAction(zwiftEventId: string): Promise<SaveDsRideResult> {
+  const user = await getRequestUser();
+  if (!user) return { ok: false, error: "Niet ingelogd." };
+  const result = await deleteDsRide(await createClient(), user.id, String(zwiftEventId));
+  if (result.ok) revalidatePath("/zwbeter-worden/racen", "layout");
+  return result;
 }

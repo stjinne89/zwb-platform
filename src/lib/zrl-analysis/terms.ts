@@ -94,6 +94,16 @@ export const RACE_TERMS = {
     title: "Compliance",
     text: "Hoeveel van de geplande training je volgens intervals.icu deed, naar belasting. 100% is precies wat er gepland stond.",
   },
+  box: {
+    label: "box",
+    title: "De box",
+    text: "Rij je recht achter iemand, 1 tot 2 meter hart-op-hart, op zijn tempo of iets sneller, dan geeft Zwift veel minder draft dan het toont. Zo meet de Director Sportif het; Zwift zegt er zelf niets over. Een halve meter opzij of iets verder terug ben je eruit.",
+  },
+  draftGot: {
+    label: "gemeten",
+    title: "Gemeten draft",
+    text: "Wat je vermogen niet verklaart, als deel van je luchtweerstand: de draft die Zwift echt toepaste. Alleen uit vlakke, gelijkmatige seconden, met je eigen luchtweerstand uit de stukken zonder draft.",
+  },
 } as const satisfies Record<string, { label: string; title: string; text: string }>;
 
 export type RaceTermKey = keyof typeof RACE_TERMS;

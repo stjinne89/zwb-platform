@@ -34,7 +34,7 @@ const HELP_INDEX: HelpResult[] = [
     text: "Gratis Sauce-mod die toont hoe ver je achter het wiel zit en hoeveel draft je echt krijgt.",
     href: "/hulp/wedstrijden#director-sportif",
     terms:
-      "director sportif ds sauce mod draft slipstream wiel wielafstand penalty box box groep peloton plek positie netto draft caffecter racekaart",
+      "director sportif ds sauce mod draft slipstream wiel wielafstand penalty box box groep peloton plek positie netto draft caffecter racekaart opname capture upload ndjson waar je reed gelost lossen powerups",
   },
   {
     title: "{m:livestream}",

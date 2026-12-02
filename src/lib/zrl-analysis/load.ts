@@ -246,7 +246,7 @@ export type RideOutcome =
 export type RaceAnalysisOutcome =
   | {
       status: "ok";
-      event: { id: string; title: string; startAt: string; teamName: string | null };
+      event: { id: string; title: string; startAt: string; teamName: string | null; zwiftEventId: string };
       analysis: RaceAnalysis;
       viewer: ViewerRole;
       /** Lijn in de rennerstabel die het lid zelf is. */
@@ -339,6 +339,7 @@ export async function loadRaceAnalysis(
       title: eventRow.title as string,
       startAt: eventRow.start_at as string,
       teamName: ((eventRow.teams as { name?: string } | null)?.name ?? null) as string | null,
+      zwiftEventId: String(eventRow.zwift_event_id),
     },
     analysis,
     viewer,
@@ -611,6 +612,7 @@ export type PersonalRaceOutcome =
       frr: FrrContext | null;
       /** Het kalenderevent, voor de link naar de eventpagina; null bij een geplakte link. */
       calendarEventId: string | null;
+      zwiftEventId: string;
     }
   | { status: "not-found" }
   | { status: "no-zwift-id" }
@@ -663,6 +665,7 @@ async function loadPersonal(
     depth,
     frr,
     calendarEventId: calendar?.id ?? null,
+    zwiftEventId,
   };
 }
 

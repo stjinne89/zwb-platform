@@ -127,7 +127,9 @@ in `bronnen.md` wat lukte en wat niet.
 
    Het eerste geeft waar hij reed (alleen, op kop, in de box, achter het wiel),
    zijn plek voor elke sprint en KOM, waar hij gelost werd en zijn powerups; het
-   tweede getoonde tegen gemeten draft. Alleen over die ene renner: koppel de
+   tweede getoonde tegen gemeten draft. Uploadde de renner de opname zelf bij
+   zijn race ("Waar je reed"), dan staat dezelfde samenvatting in
+   `race_ds_rides` (alleen voor hemzelf te lezen). Alleen over die ene renner: koppel de
    anonieme renners niet aan ploeggenoten of tegenstanders. Zie
    `docs/director-sportif-penalty-box.md`.
 

@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 import { GapChart } from "../_components/gap-chart";
 import { Chip, OwnRide, Stat, TipList, dateLabel } from "../_components/race-parts";
 import { PersonalRaceView } from "../_components/personal-race";
+import { DsRide } from "../_components/ds-ride";
+import { loadDsRide } from "@/lib/ds/ride-store";
 import { ExpectationStats, PointsSources, RaceTrendView, SegmentDepth, ZrsTrendView } from "../_components/race-depth";
 import { OpponentCheck } from "../_components/opponent-check";
 import { loadOpponentScope } from "@/lib/meetcheck/opponent-server";
@@ -175,7 +177,8 @@ export default async function RaceAnalysisPage({ params }: PageProps) {
   if (type !== "zrl") {
     const personal = await loadCalendarPersonalRace(eventId, user, supabase);
     if (personal.status === "not-found") notFound();
-    return <PersonalRaceView outcome={personal} />;
+    const dsRide = personal.status === "ok" ? await loadDsRide(supabase, user.id, personal.zwiftEventId) : null;
+    return <PersonalRaceView outcome={personal} dsRide={dsRide} />;
   }
   const [outcome, opponentScope] = await Promise.all([
     loadRaceAnalysis(eventId, user, access, supabase),
@@ -195,6 +198,7 @@ export default async function RaceAnalysisPage({ params }: PageProps) {
   const { event, analysis, ride, ownAthleteId, viewer, ownTips, teamTips, riderTips, depth } = outcome;
   const ttt = analysis.format === "ttt";
   const ownRider = analysis.riders.find((r) => r.athleteId === ownAthleteId) ?? null;
+  const dsRide = ownRider ? await loadDsRide(supabase, user.id, event.zwiftEventId) : null;
   return (
     <div className="space-y-8">
       <div className="space-y-2">
@@ -230,6 +234,8 @@ export default async function RaceAnalysisPage({ params }: PageProps) {
           <SegmentDepth depth={depth} />
         </section>
       )}
+
+      {ownRider && <DsRide zwiftEventId={event.zwiftEventId} eventId={event.id} summary={dsRide} ownSegments={ownRider.segments} />}
 
       {viewer !== "rider" && (teamTips.length > 0 || riderTips.length > 0) && (
         <section className="space-y-3">
