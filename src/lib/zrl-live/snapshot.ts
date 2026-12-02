@@ -28,6 +28,7 @@ import {
   type ZrlScoringFormat,
 } from "@/lib/zrl-live/scoring";
 import { extractTeamTag, pickTeamLabel, teamKey, zrlLeagueKey } from "@/lib/zrl-live/team-tags";
+import { carriedTeams, parseDivisionKey, resolveTeamLabels, type CarriedRow } from "@/lib/zrl-live/team-resolve";
 import { freezeZrlTeamResult, RACE_OVER_AFTER_MS } from "@/lib/zrl-live/team-result";
 import { getClub } from "@/lib/club";
 import { zrlFormatFromZwift } from "@/lib/events/zrl-format";
@@ -690,13 +691,32 @@ export async function loadZrlLive(
   const assignments = new Map(
     (assignmentRows ?? []).map((row) => [Number(row.zwift_id), String(row.team_label)]),
   );
+  // Nog niet ingedeeld in deze ronde: het WTRL-team uit een andere divisie van
+  // dit seizoen (team-resolve.ts), zodat een nieuwe ronde niet leeg begint.
+  const division = parseDivisionKey(leagueKey);
+  const unassigned = subgroup.entrants.map((e) => Number(e.zwiftId)).filter((id) => !own.has(id) && !assignments.has(id));
+  const { data: carriedRows } =
+    division && unassigned.length > 0
+      ? await admin
+          .from("zrl_team_assignments")
+          .select("zwift_id, team_label, league_key, updated_at")
+          .eq("source", "wtrl")
+          .like("league_key", `${division.season}|r%`)
+          .in("zwift_id", unassigned)
+      : { data: [] };
+  const labels = resolveTeamLabels({
+    entrants: subgroup.entrants.map((e) => ({ id: Number(e.zwiftId), name: e.name })),
+    assignments,
+    carried: carriedTeams((carriedRows ?? []) as CarriedRow[], leagueKey),
+    own,
+  });
 
   const ownTeam = teamName ? teamKey(teamName) : null;
   const spellings = new Map<string, string[]>();
   const riders: Rider[] = subgroup.entrants.map((entrant) => {
     const id = Number(entrant.zwiftId);
-    // Eigen renners kennen we; daarna gaat de bijstelling van de ploegleider voor de tag.
-    const label = assignments.get(id) ?? extractTeamTag(entrant.name);
+    // Eigen renners kennen we; daarna de indeling, het vorige WTRL-team en de tag.
+    const label = labels.get(id) ?? null;
     const team = own.has(id) && ownTeam ? ownTeam : label ? teamKey(label) || null : null;
     if (team && label) spellings.set(team, [...(spellings.get(team) ?? []), label]);
     return { athleteId: id, name: entrant.name, team };

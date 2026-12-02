@@ -7,6 +7,14 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — Live stand: WTRL-teams mee naar de volgende ronde (2026-12-02),
+   geen migratie.** Nog niet gecommit, niet gepusht. Een renner zonder indeling
+   in de nieuwe ronde krijgt zijn laatste WTRL-team uit hetzelfde seizoen, en
+   een tag gaat naar het WTRL-team van renners met dezelfde tag in het veld.
+   Nagespeeld op de W3-velden. **Open:** eerste echte toets bij race 1 van
+   ronde 3; Zwiftladies C hing op W3 aan een event zonder ZWB-rensters. Zie de
+   ronde met dezelfde naam.
+
 0. **Gebouwd — Meetcheck fase 2 (captain) en 3 (tegenstanders) (2026-12-02),
    migratie `0382`.** Commit `78f25ecc`, op 2026-12-02 gepusht naar `main`
    (eigenaar: "Yes, apply and push"); 0382 dezelfde dag vóór de push via de
@@ -16818,6 +16826,55 @@ kan niet lezen. Niet lokaal getest (geen Docker of Supabase-config).**
   "Gebouwd — WTRL-uitslag leidend in het ZRL-overzicht".
 - **Niet geverifieerd.** Alleen `tsc` en ESLint; niet in de browser bekeken.
 
+### Gebouwd — Live stand: WTRL-teams mee naar de volgende ronde
+
+**2026-12-02. Nog niet gecommit, niet gepusht. Geen migratie.**
+
+- **Waarom.** De eigenaar vroeg of de live stand in de volgende ronde de juiste
+  renners aan de juiste teams koppelt. Binnen een ronde gaat dat al goed: van de
+  504 tegenstanders en eigen renners in onze W3-categorieën hadden er 495 een
+  WTRL-indeling. Maar de sleutel van `zrl_team_assignments` bevat de ronde
+  (`26/27|r2|open|aqua|4|B`). Ronde 3 begint dus met alleen de tags in de
+  namen, tot de eerste WTRL-import na race 1. Van die 504 renners had 404 een
+  tag, in wisselende spellingen. 246 van hen reden ook al in onze events van
+  ronde 1.
+- **Wat er veranderde.** `src/lib/zrl-live/team-resolve.ts` (puur) kiest per
+  renner het team: eerst de indeling van deze divisie en ronde (bijstelling of
+  WTRL), dan het laatste WTRL-team uit een andere divisie van hetzelfde seizoen
+  en dezelfde competitie (open, open dev en women apart; de nieuwste ronde gaat
+  voor, dan dezelfde categorie, dan de laatst bijgewerkte), dan de tag vertaald
+  naar het WTRL-team dat renners met dezelfde tag in dit veld hebben (minstens
+  80% van hen bij één team), en als laatste de kale tag. Eigen renners staan
+  daarvoor en tellen niet mee in de vertaling. `snapshot.ts` haalt daarvoor de
+  WTRL-rijen van het seizoen op, alleen voor renners zonder indeling.
+- **Waarom stap 2 nodig is.** Nagespeeld op de negen W3-velden uit productie,
+  waarbij een deel van de tegenstanders "uit een vorige ronde bekend" is
+  (willekeurig, 20 keer). Gemeten: hoeveel paren renners van hetzelfde
+  WTRL-team ook samen in de stand staan.
+  - Bij 50% bekend: nu 53%, met alleen stap 1 40% (teams breken in tweeën:
+    "FCCC Newbees" naast "FCCC"), met stap 1 en 2 71%.
+  - Bij 25% / 75% bekend: 59% / 84% met beide stappen.
+  - Renners in de groep van een ander team: 0,6% (nu 0,9%). Zonder gegevens
+    uit een vorige ronde verandert er niets.
+- **Bewust niet.**
+  - Bijstellingen van ploegleiders gaan niet mee naar de volgende ronde. Die
+    staan vaak onder de korte tag, en het WTRL-team is sterker.
+  - Geen tagvertaling over het hele seizoen: van de 126 tags met een WTRL-team
+    in ronde 2 hoorden er 19 bij meer teams (clubs als BZR). Binnen één veld
+    rijdt meestal maar één team van een club.
+  - Geen rosters van tegenstanders bij WTRL (zo'n 100 verzoeken per run extra).
+- **Risico.** Wie tussen rondes van team wisselt, staat in race 1 bij zijn
+  oude team. In een steekproef van 25 renners met een indeling in ronde 1 én 2
+  waren dat er twee (247424, 449937); de rest had alleen een andere spelling.
+  Een bijstelling of de WTRL-import na race 1 zet het recht.
+- **Getest.** Unit-tests `tests/unit/zrl-team-resolve.test.ts`; de volledige
+  suite: 5275 groen, één fout in `admin-areas.test.ts` die los wel slaagt
+  (belasting). `tsc`: één fout, `uqr` ontbreekt in de lokale `node_modules`,
+  staat hier los van. ESLint schoon. Niet getest: de live pagina in de browser.
+  De echte toets is race 1 van ronde 3.
+- **Gevonden.** Bij Zwiftladies C stond op W3 geen enkele ZWB-renster in groep
+  C van event 5824240 (zie de ronde hieronder).
+
 ### Gebouwd — WTRL-import met een dubbelklik
 
 **2026-12-02, commit `f4f8776d`, op 2026-12-02 gepusht naar `main` (eigenaar: "Ja, push"). Geen migratie; alleen `scripts/` en dit plan.**
@@ -16855,7 +16912,9 @@ kan niet lezen. Niet lokaal getest (geen Docker of Supabase-config).**
 - **Gevonden, niet opgelost.** ZWB Zwiftladies C staat in geen van de drie
   WTRL-uitslagen van klasse 0430C10 (8 teams), ook niet zonder rang. De
   racepagina blijft daar naar de live stand wijzen. Niet nagekeken in WTRL zelf.
-  A1 en A2 hebben bij W2 (24 november) geen Zwift-event en krijgen daar dus geen
+  Later dezelfde dag gezien: in groep C van het gekoppelde Zwift-event
+  (5824240) stond geen enkele ZWB-renster tussen de 38 inschrijvers. Het team
+  reed daar dus niet, of de race hangt aan het verkeerde event. A1 en A2 hebben bij W2 (24 november) geen Zwift-event en krijgen daar dus geen
   WTRL-plaats.
 - **Getest.** `node --check` en ESLint op het script. Twee echte runs vanuit de
   hoofdmap met het nieuwe script: drie runs als er nog iets openstaat, met de
@@ -16886,7 +16945,10 @@ Gecontroleerd: de 220 bestaande indelingen staan op `manual`. Niet lokaal getest
 - **Leaguesleutel.** Nieuwe vorm `26/27|r2|open|aqua|4|B`: seizoen, ronde,
   competitie (open, open dev, women, women dev), league, divisie, groep. Een
   bijstelling geldt zo de hele ronde voor die divisie en loopt niet door naar de
-  volgende ronde. Namen zonder rondenummer (ronde 1 van 26/27) houden de oude
+  volgende ronde. (Sinds 2026-12-02 neemt de live stand wel het WTRL-team van
+  een renner mee naar een volgende ronde, als terugval; een bijstelling van een
+  ploegleider nog steeds niet. Zie "Gebouwd — Live stand: WTRL-teams mee naar
+  de volgende ronde".) Namen zonder rondenummer (ronde 1 van 26/27) houden de oude
   sleutel. De bijstellingen die in ronde 2 al gedaan waren, staan nog onder de
   oude sleutels per event en tellen niet meer mee.
 - **WTRL op rittijd.** De WTRL-uitslag geeft per renner team, korte naam,
