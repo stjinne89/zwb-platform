@@ -8,7 +8,8 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 gaat stabiliteit voor nieuwe features.
 
 0. **Voorstel — Meetcheck: opvallende metingen als signaal (2026-12-02), geen
-   app-code, geen migratie.** Het plan staat in het plannenboek; de eigenaar zei
+   app-code, geen migratie; commit `166a4452`, op 2026-12-02 gepusht naar
+   `main`.** Het plan staat in het plannenboek; de eigenaar zei
    ja op alles, ook op tegenstanders. **Open:** de eigenaar draait
    [docs/meetcheck-fase0.sql](docs/meetcheck-fase0.sql) in de SQL-editor van
    productie (de Supabase-connector ziet het project niet) en plakt de
@@ -13297,8 +13298,8 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Voorstel — Meetcheck: opvallende metingen als signaal (geen app-code)
 
-**2026-12-02. Commit: de commit die dit blok toevoegt, niet gepusht. Geen
-migratie, geen app-code.** Het plan zelf staat in het plannenboek ("Meetcheck:
+**2026-12-02. Commit `166a4452`, op 2026-12-02 gepusht naar `main` (eigenaar:
+"Push naar main"). Geen migratie, geen app-code.** Het plan zelf staat in het plannenboek ("Meetcheck:
 opvallende metingen als signaal"); hier alleen wat de repo raakt.
 
 - **Waarom.** De eigenaar las dat een renner zijn vermogensmeter hoger kon laten
