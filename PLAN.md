@@ -24,8 +24,9 @@ gaat stabiliteit voor nieuwe features.
    `meetcheck`, de racefunctie geeft rijen. `MEETCHECK_SECRET` en de job
    "ZWB Meetcheck" (dagelijks 06:10 Europe/Amsterdam, POST, Bearer-header) zijn
    door mij in Chrome klaargezet en door de eigenaar ingevuld en opgeslagen.
-   Een verzoek zonder token gaf daarna nog "niet gezet op de server": er moet
-   nog een nieuwe deploy komen. Fase 2 (captain)
+   Een verzoek zonder token gaf daarna nog "niet gezet op de server"; de push
+   van 2026-12-02 (eigenaar: "Ja, push naar main") is de deploy die dat
+   oplost. Fase 2 (captain)
    en 3 (tegenstanders) staan in het plannenboek. Zie de rondes "Gebouwd —
    Meetcheck fase 1" en "Voorstel — Meetcheck".
 
@@ -13311,8 +13312,9 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Hersteld — Twee testfouten die elke ronde terugkwamen
 
-**2026-12-02. De commit die dit blok toevoegt; lokaal, niet gepusht. Geen
-migratie.** Sinds weken meldde bijna elke ronde dezelfde twee fouten in de
+**2026-12-02. Commit `01825960`, op 2026-12-02 gepusht naar `main` (eigenaar:
+"Ja, push naar main"), samen met de PLAN-commits over de Meetcheck-inrichting;
+die push is ook de deploy die `MEETCHECK_SECRET` laat gelden. Geen migratie.** Sinds weken meldde bijna elke ronde dezelfde twee fouten in de
 volle suite "al eerder, niet door deze ronde". Dat maakte nieuwe fouten
 onzichtbaar.
 
