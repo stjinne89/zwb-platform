@@ -8,7 +8,7 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 gaat stabiliteit voor nieuwe features.
 
 0. **Gebouwd — Live stand: WTRL-teams mee naar de volgende ronde (2026-12-02),
-   geen migratie.** Nog niet gecommit, niet gepusht. Een renner zonder indeling
+   geen migratie.** Commit `043131cb`, niet gepusht. Een renner zonder indeling
    in de nieuwe ronde krijgt zijn laatste WTRL-team uit hetzelfde seizoen, en
    een tag gaat naar het WTRL-team van renners met dezelfde tag in het veld.
    Nagespeeld op de W3-velden. **Open:** eerste echte toets bij race 1 van
@@ -16828,7 +16828,7 @@ kan niet lezen. Niet lokaal getest (geen Docker of Supabase-config).**
 
 ### Gebouwd — Live stand: WTRL-teams mee naar de volgende ronde
 
-**2026-12-02. Nog niet gecommit, niet gepusht. Geen migratie.**
+**2026-12-02, commit `043131cb`, niet gepusht. Geen migratie.**
 
 - **Waarom.** De eigenaar vroeg of de live stand in de volgende ronde de juiste
   renners aan de juiste teams koppelt. Binnen een ronde gaat dat al goed: van de
