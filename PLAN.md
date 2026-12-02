@@ -8,7 +8,7 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 gaat stabiliteit voor nieuwe features.
 
 0. **Gebouwd — Meetcheck fase 2 (captain) en 3 (tegenstanders) (2026-12-02),
-   migratie `0382`.** Lokaal gecommit, niet gepusht; 0382 nog niet toegepast
+   migratie `0382`.** Commit `9c2f7a7b`, lokaal, niet gepusht; 0382 nog niet toegepast
    en moet vóór of met de push. Fase 3 staat meteen aan, zonder juridische
    toets vooraf (eigenaar: "Bouwen en meteen aan"). **Open:** 0382 toepassen,
    pushen, beide schermen in de browser bekijken, een uitsluitlijst bij het
@@ -13339,7 +13339,7 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Gebouwd — Meetcheck fase 2 en 3: de captain en tegenstanders (0382)
 
-**2026-12-02. Lokaal gecommit, niet gepusht. Migratie `0382` (nummer vrij op
+**2026-12-02. Commit `9c2f7a7b`, lokaal, niet gepusht. Migratie `0382` (nummer vrij op
 `origin/main` bij het schrijven), nog niet toegepast.** Opdracht van de
 eigenaar: "Bouw fase 2 en 3 dan maar". Op het voorstel antwoordde de eigenaar:
 fase 3 "Bouwen en meteen aan" (zonder juridische toets vooraf), gewicht van
