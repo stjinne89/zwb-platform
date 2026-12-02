@@ -35,7 +35,8 @@ gaat stabiliteit voor nieuwe features.
    door mij in Chrome klaargezet en door de eigenaar ingevuld en opgeslagen.
    Een verzoek zonder token gaf daarna nog "niet gezet op de server"; de push
    van 2026-12-02 (eigenaar: "Ja, push naar main") is de deploy die dat
-   oplost. Fase 2 (captain)
+   oplost. Eerste (test)run dezelfde dag: 2 signalen bij 2 leden, zie
+   "Gemeten — Meetcheck: eerste run op productie". Fase 2 (captain)
    en 3 (tegenstanders) staan in het plannenboek. Zie de rondes "Gebouwd —
    Meetcheck fase 1" en "Voorstel — Meetcheck".
 
@@ -13318,6 +13319,31 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Gemeten — Meetcheck: eerste run op productie
+
+**2026-12-02, test run op cron-job.org door de eigenaar (na de deploy van
+`3e897d0a`). De commit die dit blok toevoegt; geen code, geen migratie.**
+Nagekeken via de connector, alleen aantallen.
+
+- **Uitkomst.** 2 signalen bij 2 leden: 1 racevermogen, 1 profielgewicht;
+  2 open pop-ups; nog niets afgesloten. Fase 0 (tweede run) gaf 3 leden:
+  racevermogen, gewicht en profielgewicht, elk 1.
+- **Het verschil is bedoeld.** Het gewichtssignaal uit fase 0 viel op één race:
+  het lid woog alleen in de laatste race minstens 3 % minder dan de mediaan van
+  de races ervoor (1 lid; 0 leden bij twee races op rij). Fase 1 wacht op een
+  tweede race ("één race is nooit genoeg"); komt die ook lager uit, dan volgt
+  het signaal vanzelf.
+- **Rittenfilter.** `raw->>device_watts = 'true'` (zo filtert `loadRides` via
+  PostgREST) en `(raw->>'device_watts')::boolean` geven hetzelfde: 2744 Ride-
+  en VirtualRide-ritten in zes maanden bij 32 leden, geen andere waarden dan
+  `true`/`false`. (Fase 0 telde 2177 met de extra eisen aan duur en lidmaatschap,
+  een maand eerder.) Wat de job zelf telde, is niet terug te zien: een test run
+  staat niet in de geschiedenis van cron-job.org en antwoorden worden niet
+  bewaard.
+- **Nog open.** De kaart op `/stats/ik`, de alleen-lezen kaart op het
+  trainersscherm en de pop-up in de browser: alleen te zien door een lid met
+  een signaal of diens trainer. De eerste geplande run is 2026-12-03 06:10.
 
 ### Onderzocht — Losse site om een vermoeden over één renner te toetsen (geen code)
 
