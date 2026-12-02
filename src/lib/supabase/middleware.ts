@@ -55,6 +55,7 @@ const PUBLIC_PATHS = [
   // De stream-hulp meldt zich zonder sessie; de handtekening is het bewijs (0340).
   "/api/youtube/hulp",
   "/api/briljant/weekly",
+  "/api/meetcheck/daily",
   "/api/briljant/zrs-history",
   "/api/app-updates/weekly",
   "/api/zwiftracing/sync",

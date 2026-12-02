@@ -230,6 +230,27 @@ export default function PrivacyPage() {
             rennerstype van ZwiftRacing. Die halen we van de openbare eventpagina,
             bewaren we een half uur en zien alleen ingelogde leden.
           </li>
+          <li id="meetcheck" className="scroll-mt-20">
+            <strong>Meetcheck:</strong> elke dag kijken we of een meting van je
+            opvalt tegenover wat je eerder reed. Daarvoor gebruiken we gegevens die
+            al in het platform staan: van je Strava-ritten met vermogensmeter van
+            de laatste zes maanden het vermogen, de hartslag, de rijtijd, of het
+            binnen of buiten was en de naam van het apparaat, je FTP-historie, en
+            uit de ZRL-uitslagen van Zwift je gewicht en je beste 20 minuten. Valt
+            er iets op, dan bewaren we het soort signaal, vanaf wanneer, het
+            percentage of verschil in kilo, en het aantal ritten of races en de
+            naam van het apparaat. Je krijgt één keer een melding. Je kunt het
+            signaal afsluiten met &quot;opgelost&quot; of een toelichting van
+            hooguit 280 tekens; die bewaren we bij het signaal. Jij ziet al je
+            signalen. Een trainer aan wie je toegang gaf, en wie in de club
+            trainers toewijst, ziet alleen de signalen uit je ritten (twee meters
+            die het oneens zijn, een nieuw apparaat), ook afgesloten, met je
+            toelichting. Signalen over je gewicht en je racevermogen ziet alleen
+            jij. Een signaal heeft geen gevolgen voor je opstelling, categorie,
+            ranglijsten of badges, en gaat niet naar WTRL, ZwiftPower of Zwift.
+            We verwijderen het 60 dagen nadat het niet meer opvalt, en meteen als
+            je je account verwijdert.
+          </li>
           <li id="zwb-ds" className="scroll-mt-20">
             <strong><ModuleName module="live_race" /> (live raceoverzicht):</strong> tijdens een Zwift-race
             uit de kalender vragen we bij Zwift van de renners in de startgroep de

@@ -119,6 +119,19 @@
  * keurde de tekst op `/privacy#uitdaging` goed op 2026-11-17 ("Ja, zet
  * erop"), en dezelfde dag dat het zonder nieuwe versie gaat ("Ja, zonder
  * versie"). Zie PLAN.md, ronde "Module Uitdaging".
+ *
+ * **Veertiende uitzondering, voorgesteld: Meetcheck (2026-12-02).** Een
+ * dagelijkse job leidt uit gegevens die leden al gaven (Strava-ritten met
+ * vermogensmeter, FTP-historie, de ZRL-uitslagen van Zwift met gewicht) af of
+ * een meting opvalt, en bewaart dan alleen het signaal: soort, begindatum,
+ * percentage of kilo, een paar kenmerken en een eventuele toelichting van het
+ * lid (0381, `meetcheck_signals`), hooguit 60 dagen nadat het niet meer
+ * opvalt. Het lid ziet alles; een trainer met toegang (en wie trainers
+ * toewijst) alleen de twee signalen uit ritten; gewicht en racevermogen
+ * alleen het lid. Het is profilering op bestaande gegevens, zonder gevolgen en
+ * zonder nieuwe ontvanger, net als ZWBriljant (achtste uitzondering). Of dit
+ * zonder nieuwe versie mag, is aan de eigenaar: tekst op `/privacy#meetcheck`,
+ * nog niet goedgekeurd (zie PLAN.md, ronde "Meetcheck").
  */
 export const PRIVACY_VERSIONS = [
   "2026-05-31", // eerste verklaring

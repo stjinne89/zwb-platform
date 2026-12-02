@@ -404,6 +404,78 @@ export function TrainingHelp() {
         </div>
       </section>
 
+      <section
+        id="meetcheck"
+        className="scroll-mt-20 rounded-lg border bg-card/90 p-5"
+      >
+        <header className="flex items-start gap-2">
+          <Gauge className="mt-0.5 size-5 shrink-0 text-primary" />
+          <div>
+            <h2 className="font-semibold">Meetcheck</h2>
+            <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+              Elke dag kijkt <ClubShortName /> of een van je metingen opvalt
+              tegenover wat je eerder reed. Valt er iets op, dan krijg je één
+              keer een melding en staat het bovenaan Mijn statistieken. Het is
+              een signaal, geen oordeel: er verandert niets aan je opstelling,
+              categorie, ranglijsten of badges, en het gaat nergens heen.
+            </p>
+          </div>
+        </header>
+
+        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+          <article className="rounded-md border bg-background p-4">
+            <h3 className="text-sm font-semibold">Wat opvalt</h3>
+            <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
+              {[
+                "Twee meters zijn het oneens: je rijdt in Zwift en neemt dezelfde rit ook op met een eigen meter, bijvoorbeeld pedalen op een Garmin, en Zwift meet in minstens drie ritten 4 % of meer hoger.",
+                "Een nieuw apparaat: na een wissel van trainer of meter trap je twee weken op rij minstens 8 % meer watt bij dezelfde hartslag. Binnen vergelijken we met binnen en buiten met buiten, en alleen duurritten met een bekende FTP tellen.",
+                "Racevermogen: je beste 20 minuten ligt in twee ZRL-races op rij minstens 8 % boven je beste van de 90 dagen ervoor, bij dezelfde soort race.",
+                "Gewicht: je gewicht in Zwift ligt in twee races op rij minstens 3 % lager dan in je races daarvoor, of minstens 3 kg naast het gewicht op je profiel.",
+              ].map((item) => (
+                <li key={item} className="flex gap-2">
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+
+          <article className="rounded-md border bg-background p-4">
+            <h3 className="text-sm font-semibold">Wat je kunt doen</h3>
+            <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
+              {[
+                "Kalibreer je trainer of meter: een spindown op de trainer, een nulpuntkalibratie op pedalen of crank, zonder druk op de pedalen. Controleer ook de cranklengte in de app van je meter.",
+                "Meet je meter maar één been, dan kan hij een paar procent hoger of lager uitvallen. Dat is normaal en hoeft niet opgelost.",
+                "Werk je gewicht bij in Zwift en op je profiel, als het niet meer klopt.",
+                "Wie een tweede meter heeft, kan een rit dubbel opnemen: de Meetcheck vergelijkt ze dan vanzelf.",
+                "Klopt het, of weet je waar het door komt? Sluit het signaal af met Opgelost of een korte toelichting. Komt het daarna opnieuw op, dan krijg je een nieuwe melding.",
+              ].map((item) => (
+                <li key={item} className="flex gap-2">
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+
+          <article className="rounded-md border bg-background p-4 lg:col-span-2">
+            <h3 className="text-sm font-semibold">Wie het ziet</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Jij ziet al je signalen. Een trainer aan wie je toegang gaf, ziet
+              alleen de twee signalen uit je ritten (twee meters en een nieuw
+              apparaat), ook als je ze afsloot, met je toelichting. Je gewicht
+              en je racevermogen ziet alleen jij. Een signaal verdwijnt 60
+              dagen nadat het niet meer opvalt. Hoe de gegevens bewaard worden,
+              staat in de{" "}
+              <Link href="/privacy#meetcheck" className="text-primary hover:underline">
+                privacyverklaring
+              </Link>
+              .
+            </p>
+          </article>
+        </div>
+      </section>
+
       <div id="zwbriljant" className="scroll-mt-20">
         <BriljantHelp />
       </div>

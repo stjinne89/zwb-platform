@@ -121,6 +121,13 @@ export async function GET() {
     .eq("profile_id", user.id);
   if (!integrationNoticesError) data.integration_notices = integrationNotices ?? [];
 
+  // Meetcheck-signalen (0381), met een eventuele toelichting van het lid.
+  const { data: meetcheck, error: meetcheckError } = await admin
+    .from("meetcheck_signals")
+    .select("kind, since, value, detail, first_found_at, last_found_at, closed_at, close_reason, note")
+    .eq("profile_id", user.id);
+  if (!meetcheckError) data.meetcheck_signals = meetcheck ?? [];
+
   // Overige tabellen met profile_id (best-effort; sla missende tabellen over).
   for (const table of PROFILE_TABLES) {
     try {

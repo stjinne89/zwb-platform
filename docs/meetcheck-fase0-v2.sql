@@ -19,7 +19,8 @@
 --     renners minstens één signaal krijgen.
 --
 -- Getest op een lokale Postgres 16 met een nagebouwd schema en verzonnen
--- ritten en races (zie PLAN.md), niet op productie.
+-- ritten en races. Op 2026-12-02 door de eigenaar op productie gedraaid; de
+-- uitkomst staat in PLAN.md. De regels staan nu in src/lib/meetcheck/rules.ts.
 
 with drempels as (
   select

@@ -226,6 +226,12 @@ const HELP_INDEX: HelpResult[] = [
     terms: "tijd per zone zones gereden gemeten minuten zonedata geen zonedata intervals garmin wahoo strava vermogen verdeling",
   },
   {
+    title: "Meetcheck",
+    text: "Wat het betekent als een meting opvalt, en wat je kunt doen.",
+    href: "/hulp/training#meetcheck",
+    terms: "meetcheck meting valt op signaal vermogensmeter trainer kalibreren kalibratie spindown nulpunt cranklengte dubbele registratie twee meters hartslag gewicht zwift-gewicht racevermogen afwijking opgelost toelichting",
+  },
+  {
     title: "Watt, W/kg of % FTP",
     text: "Vermogen in watt, per kilo of als percentage van je FTP tonen in de trainingsruimte.",
     href: "/hulp/training#watt-wkg",

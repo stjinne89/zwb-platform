@@ -7,17 +7,16 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
-0. **Voorstel — Meetcheck: opvallende metingen als signaal (2026-12-02), geen
-   app-code, geen migratie; commit `166a4452`, op 2026-12-02 gepusht naar
-   `main`.** Het plan staat in het plannenboek; de eigenaar zei
-   ja op alles, ook op tegenstanders. De eerste run van fase 0 draaide de
-   eigenaar op 2026-12-02 op productie: watt per hartslag gaf 12 van de 27
-   leden een signaal, door binnen- en buitenritten door elkaar.
-   Commit `ec1ce60f` (gepusht naar `main`). **Open:** de eigenaar draait de bijgestelde
-   [docs/meetcheck-fase0-v2.sql](docs/meetcheck-fase0-v2.sql) in de SQL-editor
-   (de Supabase-connector ziet het project niet) en plakt de uitkomst terug;
-   daarna beslissen over de drempels en fase 1 bouwen. Zie de ronde met
-   dezelfde naam.
+0. **Gebouwd — Meetcheck fase 1: signalen voor het lid en de trainer
+   (2026-12-02), migratie `0381`.** Commit: de commit die dit blok toevoegt,
+   niet gepusht. Lokaal getest (unit, typecheck, lint, migratie op een
+   nagebouwd schema); niet in de browser bekeken. **Open, bij de eigenaar:**
+   0381 in de SQL-editor draaien; `MEETCHECK_SECRET` in Netlify zetten en
+   opnieuw deployen; op cron-job.org een dagelijkse job naar `POST
+   /api/meetcheck/daily`; beslissen of de tekst op `/privacy#meetcheck` zonder
+   nieuwe privacyversie mag (voorstel: ja, zoals ZWBriljant). Fase 2 (captain)
+   en 3 (tegenstanders) staan in het plannenboek. Zie de rondes "Gebouwd —
+   Meetcheck fase 1" en "Voorstel — Meetcheck".
 
 0. **Onderzocht en gebouwd — Director Sportif en de "penalty box" (2026-12-01),
    geen migratie.** Zwift Insider-artikel en de broncode van de Sauce-mod Director
@@ -13299,6 +13298,69 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Gebouwd — Meetcheck fase 1: signalen voor het lid en de trainer (0381)
+
+**2026-12-02. Commit: de commit die dit blok toevoegt, niet gepusht. Migratie
+`0381_meetcheck_signals.sql`, nog niet toegepast.** Plan in het plannenboek;
+metingen in de ronde "Voorstel — Meetcheck" hieronder.
+
+- **Waarom.** Fase 0 gaf met de bijgestelde regels 3 van de 58 leden een
+  signaal; de eigenaar had gezegd dat fase 1 dan gebouwd mocht worden.
+- **Gebouwd.**
+  - Migratie 0381: tabel `meetcheck_signals` (soort, begindatum, percentage of
+    kg, een paar kenmerken, afsluiten met `opgelost` of een toelichting van
+    hooguit 280 tekens). RLS: het lid leest alles van zichzelf; een trainer via
+    `current_user_can_train_profile` (0037) alleen `twee-meters` en
+    `apparaat`. Let op: die functie geeft ook wie
+    `training.manage_assignments` heeft toegang, net als bij de rest van de
+    trainingsdata; zo staat het ook in de privacytekst. Schrijven alleen met de
+    service role. Functie `meetcheck_race_rows(text[])` (alleen service role)
+    haalt per renner soort race, moment, gewicht en beste 20 minuten uit
+    `zrl_race_snapshots`, zonder de hele snapshot op te halen. De check op
+    `integration_notices` krijgt de soort `meetcheck`.
+  - `src/lib/meetcheck/rules.ts`: de regels van docs/meetcheck-fase0-v2.sql,
+    puur, met drie verschillen: alleen een recente episode telt (90 dagen voor
+    twee meters en racevermogen, 42 voor de rest), gewicht en profielgewicht
+    pas na twee races ("één race is nooit genoeg"), en watt per hartslag
+    alleen met een nieuw apparaat. `matchStored`: een bewaard signaal van
+    dezelfde soort wordt bijgewerkt, ook als het lid het afsloot; alleen wat
+    pas na het afsluiten begon, wordt een nieuw signaal met een nieuwe pop-up.
+  - `src/lib/meetcheck/server.ts` en `POST /api/meetcheck/daily`
+    (`MEETCHECK_SECRET`, in `PUBLIC_PATHS` van de middleware): één run voor alle
+    goedgekeurde leden zonder test- en demoprofielen, ritten van zes maanden,
+    één pop-up per lid tegelijk, opruimen na 60 dagen. Het antwoord bevat
+    alleen aantallen. In `docs/runbook.md` bij de cron-inventaris.
+  - De pop-up via `integration_notices` (soort `MEETCHECK_NOTICE`), zodat de
+    layout er geen vraag bij krijgt; hij lost vanzelf op zodra het lid geen
+    open signaal meer heeft (`member-notices.ts`). Beheer kan hem niet sturen.
+  - `MeetcheckCard` bovenaan `/stats/ik` (open signalen, Opgelost of
+    Toelichting) en alleen-lezen op het trainersscherm (ook afgesloten, met de
+    toelichting). Zinnen in `src/lib/meetcheck/text.ts`.
+  - `/hulp/training#meetcheck` met zoekregel, `/privacy#meetcheck`, de
+    veertiende uitzondering in `src/lib/privacy.ts` (voorgesteld, zonder nieuwe
+    versie), en de signalen in de account-export.
+- **Getest.** `tests/unit/meetcheck.test.ts` (dezelfde gevallen als de lokale
+  test van de SQL: twee meters, dezelfde sensor, buiten naar binnen, geen FTP,
+  IF boven 0,85, ploegentijdrit, laatste race, uitslag zonder vermogen,
+  gewicht in één en twee races, profielgewicht, bijwerken of nieuw, teksten);
+  `integration-notices.test.ts` leest nu 0381. Typecheck en lint schoon. De
+  volledige suite: alles groen behalve twee bestaande fouten die ook zonder
+  deze ronde falen (`omnium-live` zoekt `.env.local`; `club-texts-render`
+  "beheer noemt ZWB niet"). Migratie 0381 toegepast op een lokale Postgres 16
+  met een nagebouwd schema (rollen, `auth.uid()`, de trainerfunctie,
+  `integration_notices`, snapshots): de racefunctie geeft de juiste rijen en
+  slaat een subgroep zonder start over, `authenticated` mag de functie niet en
+  niet schrijven, afsluiten zonder reden wordt geweigerd, en de RLS laat het
+  lid alles, de trainer alleen `apparaat` en een ander lid niets zien.
+- **Niet getest.** De job tegen productie, de pagina's in de browser, de
+  pop-up, en of de Strava-filter op `raw->>device_watts` via PostgREST
+  hetzelfde oplevert als in de SQL-query.
+- **Bewust niet in deze ronde.** Fase 2 (de captain ziet racesignalen) en
+  fase 3 (tegenstanders): volgens het plan pas na een paar weken fase 1, en
+  fase 3 na de juridische toets. Watt per hartslag zonder nieuw apparaat (zie
+  hierboven). Een signaal bij een Zwift-opname die lager meet dan de tweede
+  meter: het plan gaat over te hoog meten.
+
 ### Voorstel — Meetcheck: opvallende metingen als signaal (geen app-code)
 
 **2026-12-02. Commit `166a4452`, op 2026-12-02 gepusht naar `main` (eigenaar:
@@ -13364,8 +13426,29 @@ opvallende metingen als signaal"); hier alleen wat de repo raakt.
   race: de eerste query gaf daar 3 leden een signaal, de tweede alleen het
   bedoelde. Bij het schrijven gevonden: `least()` slaat lege waarden over,
   waardoor een sprong zonder volgende race als bevestigd zou tellen; uitgeschreven.
-  Nog niet op productie gedraaid. Commit `ec1ce60f`, op 2026-12-02 gepusht naar
-  `main` (eigenaar: "push naar main").
+  Commit `ec1ce60f`, op 2026-12-02 gepusht naar `main` (eigenaar: "push naar
+  main").
+- **Tweede run op productie (2026-12-02, door de eigenaar).** De verklaring
+  klopte: met binnen en buiten apart ging het apparaatsignaal van 3 naar 0.
+  - Watt per hartslag: 21 leden vergelijkbaar (21 binnen, 8 buiten). Zonder
+    apparaatwissel twee weken op rij ≥ 8 %: 3 leden (14 %), bij ≥ 12 %: 2. Met
+    een nieuw apparaat: 0, ook bij 8 %.
+  - Racevermogen, zelfde soort race en alleen uitslagen met vermogen: 1 van
+    de 41 leden (die ook drie races op rij), 3 met één sprong; 6 van de 855
+    tegenstanders, 27 met één sprong, 0 drie races op rij.
+  - Gewicht lager dan de vorige races: 1 lid, 8 tegenstanders.
+  - De strenge regel voor tegenstanders (racevermogen én gewicht, of drie
+    races op rij): 0. Drie races van dezelfde soort op rij na twee eerdere
+    vraagt minstens vijf zulke races met vermogen, en die zijn er pas sinds
+    2026-10-15; de regel kan dus nog nauwelijks afgaan.
+  - Totaal: 3 van de 58 leden met minstens één signaal, niemand met twee
+    soorten. Onder de grens van 10 %.
+- **Besloten voor fase 1** (zie de ronde "Gebouwd — Meetcheck fase 1"):
+  drempels zoals in de tweede run; watt per hartslag zonder nieuw apparaat
+  geeft geen signaal (14 %, en zonder correctie voor fitheid niet van een goed
+  trainingsblok te onderscheiden); de strenge regel voor tegenstanders blijft
+  staan en wordt na een paar maanden extra racedata opnieuw gemeten, vóór
+  fase 3.
 - **Bewust niet.** Zie het plannenboek: geen gevolgen voor leden, geen lijst of
   score van verdachte renners, geen curve binnen tegenover buiten, geen
   hartslag uit de Zwift-uitslag, geen tegenstanders in races zonder ZWB.

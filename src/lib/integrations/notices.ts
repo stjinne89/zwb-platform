@@ -39,17 +39,26 @@ export const STRAVA_STUB_NOTICE = "intervals-strava" as const;
 export const TRAINER_DRAFT_NOTICE = "trainer-concept" as const;
 export const PLAN_DRAFT_NOTICE = "schema-concept" as const;
 
+/**
+ * Een meting valt op (0381, Meetcheck): de dagelijkse job zet hem bij een nieuw
+ * signaal, met de zin uit lib/meetcheck/text.ts. Lost vanzelf op zodra het lid
+ * geen open signaal meer heeft. Beheer kan hem niet versturen.
+ */
+export const MEETCHECK_NOTICE = "meetcheck" as const;
+
 export type NoticeKind =
   | NoticeIntegration
   | typeof STRAVA_STUB_NOTICE
   | typeof TRAINER_DRAFT_NOTICE
-  | typeof PLAN_DRAFT_NOTICE;
+  | typeof PLAN_DRAFT_NOTICE
+  | typeof MEETCHECK_NOTICE;
 
 export const NOTICE_KINDS = [
   ...NOTICE_INTEGRATIONS,
   STRAVA_STUB_NOTICE,
   TRAINER_DRAFT_NOTICE,
   PLAN_DRAFT_NOTICE,
+  MEETCHECK_NOTICE,
 ] as const;
 
 export function isNoticeKind(value: unknown): value is NoticeKind {
@@ -160,6 +169,16 @@ export function noticeKindTemplate(
   kind: NoticeKind,
   options: { stravaCapFull?: boolean } = {},
 ): NoticeTemplate {
+  if (kind === MEETCHECK_NOTICE) {
+    return {
+      title: "Een meting valt op",
+      body: "Een van je metingen wijkt af van wat je eerder reed. Kijk bij Mijn statistieken of het klopt.",
+      href: "/stats/ik#meetcheck",
+      linkLabel: "Bekijken",
+      helpHref: "/hulp/training#meetcheck",
+      video: null,
+    };
+  }
   if (kind === TRAINER_DRAFT_NOTICE) {
     return {
       title: "Schema's wachten op jou",
