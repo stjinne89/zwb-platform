@@ -12,8 +12,7 @@ gaat stabiliteit voor nieuwe features.
    in de nieuwe ronde krijgt zijn laatste WTRL-team uit hetzelfde seizoen, en
    een tag gaat naar het WTRL-team van renners met dezelfde tag in het veld.
    Nagespeeld op de W3-velden. **Open:** eerste echte toets bij race 1 van
-   ronde 3; Zwiftladies C hing op W3 aan een event zonder ZWB-rensters. Zie de
-   ronde met dezelfde naam.
+   ronde 3. Zie de ronde met dezelfde naam.
 
 0. **Gebouwd — Meetcheck fase 2 (captain) en 3 (tegenstanders) (2026-12-02),
    migratie `0382`.** Commit `78f25ecc`, op 2026-12-02 gepusht naar `main`
@@ -16873,7 +16872,8 @@ kan niet lezen. Niet lokaal getest (geen Docker of Supabase-config).**
   staat hier los van. ESLint schoon. Niet getest: de live pagina in de browser.
   De echte toets is race 1 van ronde 3.
 - **Gevonden.** Bij Zwiftladies C stond op W3 geen enkele ZWB-renster in groep
-  C van event 5824240 (zie de ronde hieronder).
+  C van event 5824240. Volgens de eigenaar rijdt Zwiftladies C niet; het event
+  klopt dus (zie de ronde hieronder).
 
 ### Gebouwd — WTRL-import met een dubbelklik
 
@@ -16914,7 +16914,9 @@ kan niet lezen. Niet lokaal getest (geen Docker of Supabase-config).**
   racepagina blijft daar naar de live stand wijzen. Niet nagekeken in WTRL zelf.
   Later dezelfde dag gezien: in groep C van het gekoppelde Zwift-event
   (5824240) stond geen enkele ZWB-renster tussen de 38 inschrijvers. Het team
-  reed daar dus niet, of de race hangt aan het verkeerde event. A1 en A2 hebben bij W2 (24 november) geen Zwift-event en krijgen daar dus geen
+  reed daar dus niet, of de race hangt aan het verkeerde event. De eigenaar
+  (2026-12-02): "Ladies C rijdt niet". Er is niets te herstellen; de racepagina
+  wijst bij een race zonder WTRL-uitslag naar de live stand. A1 en A2 hebben bij W2 (24 november) geen Zwift-event en krijgen daar dus geen
   WTRL-plaats.
 - **Getest.** `node --check` en ESLint op het script. Twee echte runs vanuit de
   hoofdmap met het nieuwe script: drie runs als er nog iets openstaat, met de
