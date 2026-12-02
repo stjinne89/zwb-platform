@@ -13322,8 +13322,8 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Bijgesteld — Meetcheck: profielgewicht alleen als Zwift lichter is
 
-**2026-12-02. De commit die dit blok toevoegt; lokaal, niet gepusht. Geen
-migratie.**
+**2026-12-02. Commit `97a4a2f9`, op 2026-12-02 gepusht naar `main` (eigenaar:
+"Ja, push en verwijder"). Geen migratie.**
 
 - **Waarom.** De eerste run gaf een profielgewicht-signaal van +6,0 kg: in
   Zwift 6 kg zwaarder dan op het profiel. De eigenaar: "Een zwaarder gewicht
@@ -13338,10 +13338,12 @@ migratie.**
 - **Getest.** Nieuwe unittest: 6 kg zwaarder in Zwift geeft geen signaal;
   `meetcheck.test.ts` en `club-texts-render.test.ts` groen, lint schoon,
   typecheck schoon op het bekende `uqr` na.
-- **Nog open.** Het al bewaarde signaal van +6,0 kg (en de pop-up erbij) blijft
-  staan tot het 60 dagen niet meer gevonden is, tenzij het met de hand wordt
-  verwijderd. Het plannenboek noemt mogelijk nog "anders dan op het profiel";
-  niet bijgewerkt.
+- **Opgeruimd op productie (eigenaar: "Ja, push en verwijder").** Het bewaarde
+  signaal van +6,0 kg via de connector verwijderd en de pop-up erbij op
+  opgelost gezet; het lid had hem nog niet gezien. Over: 1 signaal
+  (racevermogen). Verwijderd vóór de push; er draaide daartussen geen run.
+- **Nog open.** Het plannenboek noemt mogelijk nog "anders dan op het
+  profiel"; niet bijgewerkt.
 
 ### Gemeten — Meetcheck: eerste run op productie
 
