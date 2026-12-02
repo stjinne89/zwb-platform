@@ -8,8 +8,9 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 gaat stabiliteit voor nieuwe features.
 
 0. **Gebouwd — Meetcheck fase 1: signalen voor het lid en de trainer
-   (2026-12-02), migratie `0381`.** Commit: de commit die dit blok toevoegt,
-   niet gepusht. Lokaal getest (unit, typecheck, lint, migratie op een
+   (2026-12-02), migratie `0381`.** Commit `3faceb95`, op 2026-12-02 gepusht naar
+   `main` (eigenaar: "push naar main"); of 0381 toen al was toegepast, is niet
+   nagegaan. Lokaal getest (unit, typecheck, lint, migratie op een
    nagebouwd schema); niet in de browser bekeken. **Open, bij de eigenaar:**
    0381 in de SQL-editor draaien; `MEETCHECK_SECRET` in Netlify zetten en
    opnieuw deployen; op cron-job.org een dagelijkse job naar `POST
@@ -13300,8 +13301,9 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Gebouwd — Meetcheck fase 1: signalen voor het lid en de trainer (0381)
 
-**2026-12-02. Commit: de commit die dit blok toevoegt, niet gepusht. Migratie
-`0381_meetcheck_signals.sql`, nog niet toegepast.** Plan in het plannenboek;
+**2026-12-02. Commit `3faceb95`, op 2026-12-02 gepusht naar `main` (eigenaar: "push
+naar main"). Migratie `0381_meetcheck_signals.sql`; of die vóór de push was
+toegepast, is niet nagegaan.** Plan in het plannenboek;
 metingen in de ronde "Voorstel — Meetcheck" hieronder.
 
 - **Waarom.** Fase 0 gaf met de bijgestelde regels 3 van de 58 leden een
