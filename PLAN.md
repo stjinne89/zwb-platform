@@ -8,10 +8,11 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 gaat stabiliteit voor nieuwe features.
 
 0. **Gebouwd — Meetcheck fase 2 (captain) en 3 (tegenstanders) (2026-12-02),
-   migratie `0382`.** Commit `9c2f7a7b`, lokaal, niet gepusht; 0382 nog niet toegepast
-   en moet vóór of met de push. Fase 3 staat meteen aan, zonder juridische
-   toets vooraf (eigenaar: "Bouwen en meteen aan"). **Open:** 0382 toepassen,
-   pushen, beide schermen in de browser bekijken, een uitsluitlijst bij het
+   migratie `0382`.** Commit `78f25ecc`, op 2026-12-02 gepusht naar `main`
+   (eigenaar: "Yes, apply and push"); 0382 dezelfde dag vóór de push via de
+   connector toegepast en nagekeken. Fase 3 staat meteen aan, zonder juridische
+   toets vooraf (eigenaar: "Bouwen en meteen aan"). **Open:** beide schermen
+   in de browser bekijken, een uitsluitlijst bij het
    eerste bezwaar, en de strenge regel over een paar maanden opnieuw meten.
    Zie de ronde "Gebouwd — Meetcheck fase 2 en 3".
 
@@ -13339,8 +13340,15 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Gebouwd — Meetcheck fase 2 en 3: de captain en tegenstanders (0382)
 
-**2026-12-02. Commit `9c2f7a7b`, lokaal, niet gepusht. Migratie `0382` (nummer vrij op
-`origin/main` bij het schrijven), nog niet toegepast.** Opdracht van de
+**2026-12-02. Commit `78f25ecc`, op 2026-12-02 gepusht naar `main` (eigenaar:
+"Yes, apply and push"). Migratie `0382`, dezelfde dag vóór de push via de
+connector toegepast.** Nagekeken na toepassen: één select-policy met de
+captain-tak; `meetcheck_race_facts` alleen voor `service_role` (niet
+`authenticated` of `anon`); `current_user_captains_profile` voor
+`authenticated`, niet `anon`; de functie geeft voor de renner met de meeste
+races 24 rijen, alle met vermogen en gewicht, van 22 september tot 1
+december; één snapshot per Zwift-event (88 van 88), dus geen dubbele races.
+De RLS-tak zelf is niet met een echte captain-sessie getest. Opdracht van de
 eigenaar: "Bouw fase 2 en 3 dan maar". Op het voorstel antwoordde de eigenaar:
 fase 3 "Bouwen en meteen aan" (zonder juridische toets vooraf), gewicht van
 tegenstanders "Alleen in procenten", privacy "Ja, tekst aanpassen" (geen nieuwe
@@ -13382,10 +13390,10 @@ privacyversie, ook niet voor de tekst van fase 1).
 - **Getest.** Unit (strenge regel, procenten zonder kilo's, klachttekst,
   modules), de volledige suite op de bekende flakes na groen, typecheck en
   lint schoon.
-- **Niet getest.** 0382 zelf (geen lokale database), de RLS-tak voor de
-  captain, `meetcheck_race_facts` op echte snapshots, en beide schermen in de
-  browser. Zonder 0382 geeft "Nakijken" "De racegegevens zijn nu niet te
-  lezen." en ziet de captain geen kaart; 0382 moet dus vóór of met de push.
+- **Niet getest.** De RLS-tak voor de captain met een echte captain-sessie, en
+  beide schermen in de browser. 0382 is vóór de push toegepast (zie boven);
+  zonder 0382 had "Nakijken" "De racegegevens zijn nu niet te lezen."
+  gegeven en had de captain geen kaart gezien.
 - **Bewust niet gebouwd.** Geen log en geen limiet op opvragen (kleine, bekende
   groep; bij misbruik eerst een log). Geen uitsluitlijst voor bezwaar: de
   privacyverklaring noemt het mailadres, maar een bezwaar vraagt nu nog een
