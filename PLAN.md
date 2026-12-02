@@ -8,12 +8,13 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 gaat stabiliteit voor nieuwe features.
 
 0. **Onderzocht — losse site om een vermoeden over één renner te toetsen
-   (2026-12-02), geen code, geen migratie.** De commit die dit blok toevoegt,
-   niet gepusht. Advies: niet als open website; wel een juridische toets (samen
+   (2026-12-02), geen code, geen migratie.** Commit `79f2a64d`, op 2026-12-02
+   gepusht naar `main` (eigenaar: "push maar"). Advies: niet als open website; wel een juridische toets (samen
    met Meetcheck fase 3) en, als de maker van ZwiftRacing.app meewerkt, precisie
    meten met alleen aantallen. **Open, bij de eigenaar:** de zes beslispunten in
    §14 van [docs/renner-toetsen-onderzoek-2026-12-02.md](docs/renner-toetsen-onderzoek-2026-12-02.md).
-   Plan in het plannenboek ("Renner toetsen"). Zie de ronde met dezelfde naam.
+   Plan in het plannenboek ("Renner toetsen"), met een link naar het onderzoek.
+   Zie de ronde met dezelfde naam.
 
 0. **Gebouwd — Meetcheck fase 1: signalen voor het lid en de trainer
    (2026-12-02), migratie `0381`.** Commit `3faceb95`, op 2026-12-02 gepusht naar
@@ -13320,12 +13321,13 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Onderzocht — Losse site om een vermoeden over één renner te toetsen (geen code)
 
-**2026-12-02. De commit die dit blok toevoegt, niet gepusht. Geen migratie, geen
-app-code, geen gegevens over renners opgehaald.** Onderzoek in
+**2026-12-02. Commit `79f2a64d`, op 2026-12-02 gepusht naar `main` (eigenaar:
+"push maar"). Geen migratie, geen app-code, geen gegevens over renners
+opgehaald.** Onderzoek in
 [docs/renner-toetsen-onderzoek-2026-12-02.md](docs/renner-toetsen-onderzoek-2026-12-02.md);
 het plan in het plannenboek ("Renner toetsen: een losse site voor een vermoeden
-over één renner"), met een zin bij Meetcheck fase 3 dat de juridische toets voor
-beide in één ronde kan.
+over één renner"), dat onder Stand naar dit onderzoek op GitHub linkt, met een
+zin bij Meetcheck fase 3 dat de juridische toets voor beide in één ronde kan.
 
 - **Vraag.** Een site los van ZWB: Zwift-ID van een renner invullen die je niet
   vertrouwt, en zien wat het vermoeden bevestigt en nuanceert. Niets automatisch
