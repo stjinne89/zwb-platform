@@ -15,9 +15,14 @@ gaat stabiliteit voor nieuwe features.
    0381 in de SQL-editor draaien; `MEETCHECK_SECRET` in Netlify zetten en
    opnieuw deployen; op cron-job.org een dagelijkse job naar `POST
    /api/meetcheck/daily`; beslissen of de tekst op `/privacy#meetcheck` zonder
-   nieuwe privacyversie mag (voorstel: ja, zoals ZWBriljant). Op 2026-12-02
-   opnieuw nagevraagd; de Supabase-connector ziet alleen de VitalWilly-projecten,
-   dus 0381 is niet via de connector na te kijken. Fase 2 (captain)
+   nieuwe privacyversie mag (voorstel: ja, zoals ZWBriljant). **Stand
+   2026-12-02, via de connector nagekeken:** 0381 is níet toegepast (geen
+   tabel, geen functie); 0380, de trainerfunctie en `zrl_race_snapshots` staan
+   erop, dus 0381 kan zo. De pagina's vangen de ontbrekende tabel op (geen
+   signalen), er is niets kapot. `MEETCHECK_SECRET` stond niet in Netlify en er
+   was geen job op cron-job.org; beide formulieren zijn in Chrome klaargezet
+   (naam, geheim, scopes; titel, URL, dagelijks 06:10 Europe/Amsterdam, POST,
+   header `Authorization`), zonder waarde en niet opgeslagen. Fase 2 (captain)
    en 3 (tegenstanders) staan in het plannenboek. Zie de rondes "Gebouwd —
    Meetcheck fase 1" en "Voorstel — Meetcheck".
 
@@ -13327,7 +13332,8 @@ onzichtbaar.
   de worktree de achterlopende `node_modules` van de hoofdcheckout gebruikt;
   niet door deze ronde.
 - **Bewust niet gedaan.** De `package-lock.json` bijwerken voor `npm ci`
-  (mist `@emnapi/runtime` en `@emnapi/core`): eerst aan de eigenaar gevraagd.
+  (mist `@emnapi/runtime` en `@emnapi/core`): de eigenaar zei nee
+  (2026-12-02). `npm install` blijft de route.
 
 ### Gebouwd — Meetcheck fase 1: signalen voor het lid en de trainer (0381)
 
