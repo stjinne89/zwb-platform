@@ -8,7 +8,7 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 gaat stabiliteit voor nieuwe features.
 
 0. **Gebouwd — WTRL-import met een dubbelklik (2026-12-02), geen migratie.**
-   Nog niet gecommit. `npm run wtrl` draait nu zelf tot drie keer en stopt
+   Commit `a20c7861`, nog niet gepusht. `npm run wtrl` draait nu zelf tot drie keer en stopt
    als er niets nieuws meer is; `scripts/wtrl-import.bat` met een snelkoppeling
    "ZWB WTRL-import" op het bureaublad van de eigenaar. Geen knop in de app,
    bewust. **Open:** de snelkoppeling wijst naar de hoofdmap; die werkt pas als
@@ -16737,7 +16737,7 @@ kan niet lezen. Niet lokaal getest (geen Docker of Supabase-config).**
 
 ### Gebouwd — WTRL-import met een dubbelklik
 
-**2026-12-02. Geen migratie, geen deploy nodig: alleen `scripts/`.**
+**2026-12-02, commit `a20c7861`, nog niet gepusht. Geen migratie; alleen `scripts/` en dit plan.**
 
 - **Aanleiding.** De eigenaar zag dat de racepagina's van ZRL R2 W3 (1 december)
   nog naar de live stand wezen en dacht dat de WTRL-uitslag vanzelf kwam. Dat
