@@ -10,11 +10,14 @@ gaat stabiliteit voor nieuwe features.
 0. **Voorstel — Meetcheck: opvallende metingen als signaal (2026-12-02), geen
    app-code, geen migratie; commit `166a4452`, op 2026-12-02 gepusht naar
    `main`.** Het plan staat in het plannenboek; de eigenaar zei
-   ja op alles, ook op tegenstanders. **Open:** de eigenaar draait
-   [docs/meetcheck-fase0.sql](docs/meetcheck-fase0.sql) in de SQL-editor van
-   productie (de Supabase-connector ziet het project niet) en plakt de
-   uitkomst terug; daarna de drempels bijstellen en fase 1 bouwen. Zie de ronde
-   met dezelfde naam.
+   ja op alles, ook op tegenstanders. De eerste run van fase 0 draaide de
+   eigenaar op 2026-12-02 op productie: watt per hartslag gaf 12 van de 27
+   leden een signaal, door binnen- en buitenritten door elkaar.
+   **Open:** de eigenaar draait de bijgestelde
+   [docs/meetcheck-fase0-v2.sql](docs/meetcheck-fase0-v2.sql) in de SQL-editor
+   (de Supabase-connector ziet het project niet) en plakt de uitkomst terug;
+   daarna beslissen over de drempels en fase 1 bouwen. Zie de ronde met
+   dezelfde naam.
 
 0. **Onderzocht en gebouwd — Director Sportif en de "penalty box" (2026-12-01),
    geen migratie.** Zwift Insider-artikel en de broncode van de Sauce-mod Director
@@ -13318,19 +13321,50 @@ opvallende metingen als signaal"); hier alleen wat de repo raakt.
   alleen-lezende query voor de SQL-editor die per signaal telt hoeveel leden en
   tegenstanders het over het laatste halfjaar zouden krijgen. Alleen aantallen,
   geen namen of waarden per renner. Drempels bovenaan in één CTE.
-- **Getest, niet op productie.** Op een lokale Postgres 16 met een nagebouwd
-  stukje schema (alleen de gelezen kolommen) en verzonnen ritten en races: elk
-  signaal gaat af bij het bedoelde geval en blijft stil bij de controles
-  (dezelfde sensor, één uitschieterweek, testprofiel, korte rit, hardloopje,
-  oude snapshot zonder vermogen). De test vond twee fouten in de eerste versie:
-  een apparaatwissel telde alleen in de tweede week, en bij een blijvende
-  sprong in racevermogen werd de eerste hoge race zelf de maat. Beide
-  hersteld. Niet getest: snelheid en echte JSON-vormen op productie, en of
-  `device_name` in de Strava-ritten staat.
-- **Niet geprobeerd.** De Supabase-connector ziet het project zwb-platform
-  sinds 2026-12-01 niet (zie "Gebouwd — Opvolging doorlichting ZWBeter Worden
-  december 2026" hieronder), dus de query
-  draaide niet op productie.
+- **Lokaal getest.** Op een lokale Postgres 16 met een nagebouwd stukje schema
+  (alleen de gelezen kolommen) en verzonnen ritten en races: elk signaal gaat
+  af bij het bedoelde geval en blijft stil bij de controles (dezelfde sensor,
+  één uitschieterweek, testprofiel, korte rit, hardloopje, oude snapshot
+  zonder vermogen). De test vond twee fouten in de eerste versie: een
+  apparaatwissel telde alleen in de tweede week, en bij een blijvende sprong
+  in racevermogen werd de eerste hoge race zelf de maat. Beide hersteld.
+- **Eerste run op productie (2026-12-02, door de eigenaar in de SQL-editor).**
+  De Supabase-connector ziet het project zwb-platform sinds 2026-12-01 niet
+  (zie "Gebouwd — Opvolging doorlichting ZWBeter Worden december 2026"
+  hieronder). De query liep zonder fout. Uitkomst:
+  - Basis: 58 leden, 32 met een rit met meter in 6 maanden, 2177 ritten, waarvan
+    1999 met hartslag en 73 (3 %) zonder apparaatnaam.
+  - Twee meters: 3 leden met een Zwift-rit en een tweede opname, 4 paren met
+    echt twee sensoren, mediaan verschil 2,3 %, geen signaal. De drempel van
+    4 % ligt dus boven het gewone verschil; het signaal is zeldzaam omdat weinig
+    leden dubbel opnemen.
+  - Watt per hartslag: 12 van de 27 vergelijkbare leden een signaal, en 3 met
+    een nieuw apparaat. **Onbruikbaar zoals gebouwd.** Oorzaak in de query:
+    binnen- en buitenritten door elkaar. Buiten rol je ook zonder te trappen,
+    dus wie in het najaar naar binnen gaat, lijkt 10 tot 20 % efficiënter, en
+    van een Garmin buiten naar Zwift binnen telde als apparaatwissel. Ook
+    telde een rit zonder FTP altijd als duurrit.
+  - Racevermogen: 1 van de 42 leden met minstens 3 races (en 3 met één sprong),
+    11 van de 1146 tegenstanders met minstens 3 races (48 met één sprong).
+    43 % van de uitslagregels (4371 van 10106) heeft geen vermogen: snapshots
+    van vóór 2026-10-15. "Minstens 3 races" telde die mee.
+  - Gewicht: per groep 1 lid lager dan de vorige races en 1 lid ≥ 3 kg naast
+    het profiel; 8 tegenstanders lager dan de vorige races.
+  - Meettype: 5734 keer `POWER_METER`, 1 keer `VIRTUAL_POWER`. Dat is de
+    eerste waarneming van een andere waarde dan `POWER_METER` (vermoedelijk
+    zPower; niet nagegaan welke renner).
+- **Tweede query.** [docs/meetcheck-fase0-v2.sql](docs/meetcheck-fase0-v2.sql):
+  watt per hartslag en de apparaatwissel binnen en buiten apart, alleen ritten
+  met bekende FTP en NP, races alleen tegen dezelfde soort race (`eventType`) en
+  alleen uitslagen met vermogen, 12 % naast 8 % ter vergelijking, de strengere
+  regel voor tegenstanders (racevermogen én gewicht, of drie races op rij) en
+  het aantal leden met minstens één signaal. Lokaal getest met de oude gevallen
+  plus een lid dat van buiten naar binnen gaat, een lid zonder FTP, een
+  tegenstander die in ploegentijdritten hoger rijdt en een sprong in de laatste
+  race: de eerste query gaf daar 3 leden een signaal, de tweede alleen het
+  bedoelde. Bij het schrijven gevonden: `least()` slaat lege waarden over,
+  waardoor een sprong zonder volgende race als bevestigd zou tellen; uitgeschreven.
+  Nog niet op productie gedraaid.
 - **Bewust niet.** Zie het plannenboek: geen gevolgen voor leden, geen lijst of
   score van verdachte renners, geen curve binnen tegenover buiten, geen
   hartslag uit de Zwift-uitslag, geen tegenstanders in races zonder ZWB.

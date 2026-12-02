@@ -7,7 +7,9 @@
 --
 -- Plan: plannenboek, "Meetcheck: opvallende metingen als signaal" (2026-12-02).
 -- Getest op een lokale Postgres 16 met een nagebouwd schema en verzonnen
--- ritten (zie PLAN.md), niet op productie.
+-- ritten. Op 2026-12-02 door de eigenaar op productie gedraaid; de uitkomst
+-- staat in PLAN.md. Opgevolgd door docs/meetcheck-fase0-v2.sql: watt per
+-- hartslag vergeleek hier binnen- en buitenritten door elkaar.
 --
 -- De drempels staan bovenaan in `drempels`, zodat een tweede run met andere
 -- waarden één regel kost.
