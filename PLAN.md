@@ -1,11 +1,19 @@
 # ZWB Platform — Plan & Status
 
-## Actieve volgorde (bijgewerkt 2026-11-30)
+## Actieve volgorde (bijgewerkt 2026-12-02)
 
 Alleen wat nu openstaat, in volgorde. De rondes hieronder en "Bekende open
 dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
+
+0. **Voorstel — Meetcheck: opvallende metingen als signaal (2026-12-02), geen
+   app-code, geen migratie.** Het plan staat in het plannenboek; de eigenaar zei
+   ja op alles, ook op tegenstanders. **Open:** de eigenaar draait
+   [docs/meetcheck-fase0.sql](docs/meetcheck-fase0.sql) in de SQL-editor van
+   productie (de Supabase-connector ziet het project niet) en plakt de
+   uitkomst terug; daarna de drempels bijstellen en fase 1 bouwen. Zie de ronde
+   met dezelfde naam.
 
 0. **Onderzocht en gebouwd — Director Sportif en de "penalty box" (2026-12-01),
    geen migratie.** Zwift Insider-artikel en de broncode van de Sauce-mod Director
@@ -13286,6 +13294,45 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Voorstel — Meetcheck: opvallende metingen als signaal (geen app-code)
+
+**2026-12-02. Commit: de commit die dit blok toevoegt, niet gepusht. Geen
+migratie, geen app-code.** Het plan zelf staat in het plannenboek ("Meetcheck:
+opvallende metingen als signaal"); hier alleen wat de repo raakt.
+
+- **Waarom.** De eigenaar las dat een renner zijn vermogensmeter hoger kon laten
+  meten en wilde een systeem dat opvallende metingen signaleert, "niet als
+  straf maar als signaal". Daarna: ja op alles uit het voorstel (de captain ziet
+  signalen in fase 2, het gewichtssignaal komt erin, fase 0 op productie), en
+  ook signalen bij tegenstanders, zodat leden onderbouwd een klacht kunnen
+  indienen.
+- **Wat er al lag.** `isDuplicateRecording` (`src/lib/rides/same-ride.ts`)
+  herkent een Zwift-opname naast een tweede opname; met twee meters is dat
+  dubbele registratie. Watt per hartslag met filters staat in
+  `src/lib/stats/personal.ts`. De Zwift-uitslag per ZRL-race (vermogen,
+  gewicht, `powerType`, beste 15 s tot 20 min) staat in `zrl_race_snapshots`,
+  ook van tegenstanders.
+- **Gemaakt.** [docs/meetcheck-fase0.sql](docs/meetcheck-fase0.sql): één
+  alleen-lezende query voor de SQL-editor die per signaal telt hoeveel leden en
+  tegenstanders het over het laatste halfjaar zouden krijgen. Alleen aantallen,
+  geen namen of waarden per renner. Drempels bovenaan in één CTE.
+- **Getest, niet op productie.** Op een lokale Postgres 16 met een nagebouwd
+  stukje schema (alleen de gelezen kolommen) en verzonnen ritten en races: elk
+  signaal gaat af bij het bedoelde geval en blijft stil bij de controles
+  (dezelfde sensor, één uitschieterweek, testprofiel, korte rit, hardloopje,
+  oude snapshot zonder vermogen). De test vond twee fouten in de eerste versie:
+  een apparaatwissel telde alleen in de tweede week, en bij een blijvende
+  sprong in racevermogen werd de eerste hoge race zelf de maat. Beide
+  hersteld. Niet getest: snelheid en echte JSON-vormen op productie, en of
+  `device_name` in de Strava-ritten staat.
+- **Niet geprobeerd.** De Supabase-connector ziet het project zwb-platform
+  sinds 2026-12-01 niet (zie "Gebouwd — Opvolging doorlichting ZWBeter Worden
+  december 2026" hieronder), dus de query
+  draaide niet op productie.
+- **Bewust niet.** Zie het plannenboek: geen gevolgen voor leden, geen lijst of
+  score van verdachte renners, geen curve binnen tegenover buiten, geen
+  hartslag uit de Zwift-uitslag, geen tegenstanders in races zonder ZWB.
 
 ### Gebouwd — FRR: etappes in het schema bij een ja op de tour
 
