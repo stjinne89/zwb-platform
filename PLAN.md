@@ -8,25 +8,26 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 gaat stabiliteit voor nieuwe features.
 
 0. **Gebouwd — Krachttraining in het fietsschema (2026-12-03), migratie
-   `0385`.** Lokaal gecommit, niet gepusht. 0385 op 2026-12-03 via de
+   `0385`.** Op 2026-12-03 gepusht naar `main` (eigenaar: "ja pas toe en push en 5386362f, b100811f en 815e9416 ook naar main"). 0385 dezelfde dag vóór de push via de
    connector toegepast (versie `20261203160207`, eigenaar: "ja pas toe") en
    nagekeken; eerst als 0384 gemaakt, hernummerd omdat de durability-test
    0384 al had.
    Opdracht van de eigenaar: een vinkje Kracht per dag in de beschikbaarheid,
    en "geen sleutelsessie op dezelfde dag als kracht". Privacyzin aangepast
-   zonder nieuwe versie (eigenaar: "Ja"). **Open:** pushen. Zie de ronde met dezelfde
+   zonder nieuwe versie (eigenaar: "Ja"). **Open:** de eerste leden met een
+   krachtdag en de eerste krachtcontrole in de uurcron nakijken. Zie de ronde met dezelfde
    naam.
 
 0. **Gebouwd — Trainerkalender: cijfers van een gereden training
-   (2026-12-03), geen migratie.** De commit die dit blok toevoegt, lokaal, niet
-   gepusht. Vraag van de eigenaar: "Ik zie als trainer in het schema weinig
+   (2026-12-03), geen migratie.** Op 2026-12-03 gepusht naar `main`
+   (eigenaar: "ja pas toe en push en 5386362f, b100811f en 815e9416 ook naar main"). Vraag van de eigenaar: "Ik zie als trainer in het schema weinig
    details van de training die ik wel in de beoordeling zie"; voorstel
    goedgekeurd met "Ja, bouwen". **Open:** in productie met een echt lid nakijken
    (alleen met voorbeelddata in een lokale previewpagina bekeken). Zie de ronde
    met dezelfde naam.
 
 0. **Bijgesteld — "Ritten onleesbaar" minder vals alarm (2026-12-03), geen
-   migratie.** De commit die dit blok toevoegt, nog niet gepusht (eigenaar:
+   migratie.** Op 2026-12-03 gepusht naar `main` (eigenaar: "ja pas toe en push en 5386362f, b100811f en 815e9416 ook naar main") (bouwen:
    "Ja, aanscherpen"). Een dag telt niet meer als ZWB die dag al een rit van
    het lid heeft (Karen), en bij een lid met Strava-koppeling vraagt de
    ritten-sync het soort van een lege rij bij Strava op; een wandeling of
@@ -35,11 +36,13 @@ gaat stabiliteit voor nieuwe features.
    verdwijnt. Zie de ronde met dezelfde naam.
 
 0. **Gebouwd — Een wedstrijd als durability-test (2026-12-03), migratie
-   `0384`.** Lokale commit, niet gepusht; de migratie is nog niet toegepast.
+   `0384`.** Op 2026-12-03 gepusht naar `main` (eigenaar: "ja pas toe en push en 5386362f, b100811f en 815e9416 ook naar main"); 0384 dezelfde dag
+   vóór de push via de connector toegepast (versie `20261203160408`, eigenaar:
+   "Ja, toepassen en push") en nagekeken. De privacyzin ging mee na voorleggen
+   in dezelfde vraag.
    Vraag van de eigenaar: de 20 minuten na 1000 kJ kunnen ook in een
    wedstrijd vallen, en dan wil je die kunnen aanvinken. Voorstel, eigenaar:
-   "Ja". **Open:** de nieuwe zin in de privacyverklaring voorleggen, 0384
-   toepassen vóór of met de push, en het blok op een eigen race in de browser
+   "Ja". **Open:** het blok op een eigen race in de browser
    bekijken. Zie de ronde met dezelfde naam.
 
 0. **Hersteld — Femkes schema: race-rit, racedag en nachtvolgorde
@@ -13428,7 +13431,7 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ### Gebouwd — Krachttraining in het fietsschema
 
 **2026-12-03, migratie `0385_training_availability_strength_days.sql`.**
-Lokaal gecommit (de commit met deze ronde), niet gepusht. Eerst als 0384
+Op 2026-12-03 gepusht naar `main` (eigenaar: "ja pas toe en push en 5386362f, b100811f en 815e9416 ook naar main"). Eerst als 0384
 gemaakt; hernummerd naar 0385 omdat "Een wedstrijd als durability-test" 0384
 al had. Op 2026-12-03 via de connector toegepast (versie `20261203160207`,
 eigenaar: "ja pas toe") en nagekeken: kolom, standaard `'{}'` en de controle
@@ -13504,8 +13507,8 @@ echte AI-run of uurcron getest.
 
 ### Gebouwd — Trainerkalender: cijfers van een gereden training
 
-**2026-12-03, geen migratie; de commit die deze ronde toevoegt, lokaal en niet
-gepusht.** Vraag van de eigenaar (trainer): "Ik zie als trainer in het schema
+**2026-12-03, geen migratie; de commit die deze ronde toevoegt, op 2026-12-03
+gepusht naar `main`** (eigenaar: "ja pas toe en push en 5386362f, b100811f en 815e9416 ook naar main"). Vraag van de eigenaar (trainer): "Ik zie als trainer in het schema
 weinig details van de training die ik wel in de beoordeling zie, kan je dit ook
 zichtbaar maken in het schema?" Eerst vergeleken en een voorstel gedaan; de
 eigenaar: "Ja, bouwen".
@@ -13555,8 +13558,8 @@ de ontbrekende `uqr` in de gedeelde `node_modules`, los van deze ronde.
 
 ### Bijgesteld — "Ritten onleesbaar" minder vals alarm
 
-> **2026-12-03 — gebouwd, lokaal getest (unit, typecheck, ESLint), nog niet
-> gepusht.** De commit die dit blok toevoegt. Geen migratie: het soort staat in
+> **2026-12-03 — gebouwd, lokaal getest (unit, typecheck, ESLint), op 2026-12-03
+> gepusht naar `main`** (eigenaar: "ja pas toe en push en 5386362f, b100811f en 815e9416 ook naar main"). De commit die dit blok toevoegt. Geen migratie: het soort staat in
 > `intervals_activities.raw`. Opdracht van de eigenaar: "Ja, aanscherpen".
 >
 > **Waarom.** De eigenaar zag bij de trainer "Ritten onleesbaar" bij zichzelf,
@@ -13620,8 +13623,10 @@ de ontbrekende `uqr` in de gedeelde `node_modules`, los van deze ronde.
 
 ### Gebouwd — Een wedstrijd als durability-test
 
-**2026-12-03, migratie `0384_durability_test_races`. Lokale commit (de commit
-die deze ronde toevoegt), niet gepusht.**
+**2026-12-03, migratie `0384_durability_test_races`. De commit die deze ronde
+toevoegt, op 2026-12-03 gepusht naar `main` (eigenaar: "Ja, toepassen en
+push"). 0384 dezelfde dag vóór de push via de connector toegepast (versie
+`20261203160408`) en nagekeken: tabel, RLS met drie policies, index.**
 
 - **De vraag.** De eigenaar: de durability-test meet hoe hard je 20 minuten
   rijdt met 1000 kJ in de benen, "maar dat kan toch ook tijdens een wedstrijd
