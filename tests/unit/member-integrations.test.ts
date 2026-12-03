@@ -16,6 +16,7 @@ import {
   type MemberIntegrationInput,
   type StravaInput,
 } from "@/lib/integrations/member-overview";
+import { STRAVA_STUB_SYNC_ERROR } from "@/lib/intervals/rides";
 
 const NOW = new Date("2026-11-04T12:00:00Z");
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();
@@ -162,6 +163,15 @@ describe("intervals.icu", () => {
     );
     expect(result.state).toBe("problem");
     expect(result.facts).toContainEqual({ label: "Fout", text: "401 Unauthorized" });
+  });
+
+  it("noemt alleen Strava-stubs apart, als probleem", () => {
+    const result = intervalsStatus(
+      { ...empty, intervals: intervals({ last_ride_sync_error: STRAVA_STUB_SYNC_ERROR }) },
+      NOW,
+    );
+    expect(result.state).toBe("problem");
+    expect(result.summary).toBe("Ritten komen via Strava en zijn onleesbaar");
   });
 
   it("waarschuwt voor een ingeslapen account na 90 dagen zonder bevestigd bezoek", () => {

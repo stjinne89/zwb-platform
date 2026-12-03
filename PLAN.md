@@ -7,6 +7,14 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — Overstap naar intervals.icu: controle vooraf, melding bij
+   Strava-stubs, nabewerking wist niet meer (2026-12-03), geen migratie.**
+   Lokaal gecommit, niet gepusht. Opdracht van de eigenaar na de analyse van
+   Karens overstap: "Ja, bouwen" (punt 1 tot en met 3, weekbadges vast na 14
+   dagen). **Open:** pushen; daarna de eerste uurrun nakijken (`stubNotices` in
+   het antwoord) en of de leden met alleen stubs in /beheer/koppelingen rood
+   staan. Zie de ronde met dezelfde naam.
+
 0. **Bijgesteld — Overstappen naar intervals.icu bewaart de Strava-ritten
    (2026-12-03), geen migratie.** Commit `7cc0a6d4`, op 2026-12-03 gepusht naar
    `main` (eigenaar: "Push"). Aanleiding: Karen van de Rakt verloor bij haar
@@ -13395,6 +13403,100 @@ iPhone gezien. Vitest `club-ladder-challenge-post` 13 groen (verwachtingen
 aangepast), eslint schoon; `tsc` geeft alleen de bekende fout over het
 ontbrekende pakket `uqr` in deze worktree.
 
+### Gebouwd — Overstap naar intervals.icu: controle vooraf, melding bij Strava-stubs, nabewerking wist niet meer
+
+**2026-12-03.** Lokaal gecommit (de commit met deze ronde), niet gepusht. Geen
+migratie. Opdracht van de eigenaar: "Ja, bouwen", op het voorstel na de
+analyse van Karens overstap (punt 1 tot en met 3, weekbadges vast na 14
+dagen). Lokaal: de nieuwe unit-tests (`intervals-switch-guard`, plus een test
+in `achievement-week-awards` en `member-integrations`) en de hele suite groen,
+op drie bestanden na die alleen onder volle last een time-out geven en los
+slagen (`admin-areas`, `rls-initplan-migration`,
+`training-storage-retention`). Lint schoon; `tsc` geeft alleen de bekende fout
+over `uqr`. Niet met een echt intervals.icu-account getest.
+
+**Waarom: wat er bij Karen misging.**
+
+1. Het ontwerp ging ervan uit dat de ritten via intervals.icu terugkomen. Voor
+   wie zijn toestel via Strava aan intervals.icu koppelt klopt dat niet:
+   intervals.icu geeft zulke ritten alleen als stub door. Dat wisten we sinds
+   de doorlichting van november (0343), maar de overstap keek er niet naar.
+2. De overstap wiste eerst, en keek daarna pas wat er binnenkwam. Opgelost
+   met de vorige ronde (bewaren).
+3. De nabewerking zag de ontbrekende ritten als waarheid. De col-detector
+   wiste 23 cols, `releaseDeletedRides` zette 5 trainingen terug op gepland, en
+   de badge-herrekening gaf 16 weekbadges aan een ander lid.
+4. Het ging stil: de sync slaagde zonder fout en de koppeling stond groen.
+5. Herstel kon alleen via de back-up van zeven dagen.
+
+**Wat er veranderde.**
+
+- **Controle vooraf** (`lib/intervals/switch-check.ts`). Vóór
+  `switchStravaToIntervals` en vóór het aanzetten van **Ritten via
+  intervals.icu** worden de Strava-ritten in ZWB van de laatste 60 dagen
+  vergeleken met wat intervals.icu zelf teruggeeft. De laatste dag telt niet
+  mee, omdat die rit nog onderweg kan zijn. Er wordt vergeleken met
+  `isDuplicateRecording`.
+  - Bij twee of meer Strava-ritten moet minstens de helft bij intervals.icu
+    staan.
+  - Bij minder ritten beslissen de stubs: twee of meer stubs en minder echte
+    ritten dan stubs houdt de overstap tegen.
+  - Antwoordt intervals.icu niet, dan gaat de overstap ook niet door.
+  - De melding is één regel: "intervals.icu krijgt je ritten via Strava.
+    Koppel Garmin of Zwift rechtstreeks." De uitleg staat op `/hulp` (Ritten
+    via intervals.icu).
+- **Herkenning in de sync.** `stravaStubsOnly` (`lib/intervals/rides.ts`)
+  kijkt naar de laatste 14 dagen. Zijn er twee of meer dagen met alleen stubs
+  en geen enkele bruikbare rit, dan zet de ritten-sync
+  `STRAVA_STUB_SYNC_ERROR` in `last_ride_sync_error`. De sync zelf slaagt
+  gewoon.
+  - `/beheer/koppelingen` toont dat als probleem: "Ritten komen via Strava en
+    zijn onleesbaar".
+  - De gezondheidscheck (`evaluateIntervalsRides`) telt het mee in "n van m
+    leden met fout"; rood wordt hij pas als alle leden falen.
+- **Pop-up vanzelf** (`lib/intervals/stub-notices.ts`). De uurlijkse
+  ritten-cron stuurt `STRAVA_STUB_NOTICE` naar leden die de trainerslijst
+  (`unreadable-rides.ts`) aanwijst, hooguit één keer per 30 dagen.
+  - Tekst "all" of "part": "part" als er in die twee weken ook een echte
+    intervals-rit binnenkwam.
+  - Tot nu toe ging deze pop-up alleen eenmalig, met 0343.
+  - Het cron-antwoord heeft het aantal (`stubNotices`), zonder profiel-id's.
+- **Cols blijven staan als de rit weg is.** `staleClimbedCols`
+  (`lib/cols/detector.ts`) haalt een col alleen nog weg als hij niet meer
+  gevonden wordt terwijl de bewijsrit er nog is (`first_activity_id` of
+  `last_activity_id` niet null). Die verwijzingen staan op `on delete set
+  null` (0040, 0042). Dat is dezelfde regel als bij ontkoppelen van Strava.
+- **Weekbadges liggen 14 dagen na de week vast** (`AWARD_FREEZE_DAYS`,
+  `isFrozenAwardWeek` in `lib/achievements/awards.ts`). Een gewone run haalt
+  in een vastgezette week niemand meer weg en zet er niemand bij.
+  - Uitzondering: een badge die in die week nog niemand had, komt er nog bij.
+  - `{ weeks: "all" }` (finalize met `?weeks=all`) herrekent bewust ook
+    vastgezette weken.
+  - Een rit die later binnenkomt (import, intervals.icu) telt dus nog twee
+    weken mee voor de weekbadge.
+- `/hulp`: een zin bij Ritten via intervals.icu over de controle en de
+  melding, en een bij de ranglijsten over het vastliggen.
+
+**Bewust niet gebouwd.**
+
+- Geen prullenbak voor ritten (punt 4 van het voorstel): geparkeerd. Met
+  bewaren bij de overstap en een nabewerking die niets meer wist, is de schade
+  van verdwenen ritten nu beperkt. Een prullenbak raakt elke plek die ritten
+  verwijdert.
+- `releaseDeletedRides` (`lib/training/completion.ts`) niet aangepast. Een
+  training die zijn rit verliest, gaat terug naar gepland. Dat is juist bij een
+  rit die het lid zelf weghaalt, en bij de overstap gebeurt dat niet meer.
+- Geen nieuwe meldingsvorm of migratie: `intervals-strava` (0343) en
+  `last_ride_sync_error` (0198) bestonden al.
+- De controle vooraf telt alleen fietsritten, en alleen Strava-ritten met een
+  positief id. Imports en eerdere intervals-ritten vergelijken we niet.
+
+**Achterhaald.** In "Hersteld — weekbadges zagen maar 1000 ritten" stond dat elke herrekende week per
+badge één winnaar houdt. Dat geldt nu alleen tot 14 dagen na de week (daar
+bijgewerkt). In "Bijgesteld — Overstappen naar intervals.icu bewaart de
+Strava-ritten" stond dat er bewust geen waarschuwing vooraf kwam (daar
+doorgestreept).
+
 ### Bijgesteld — Overstappen naar intervals.icu bewaart de Strava-ritten
 
 **2026-12-03.** Commit `7cc0a6d4`, gepusht naar `main` op 2026-12-03 (eigenaar:
@@ -13431,10 +13533,10 @@ bleven staan. De eigenaar: bewaren moet bij overstappen de standaard zijn.
   **Ritten wissen**.
 - Geen nieuwe privacyversie: hetzelfde als "Ritten bewaren", dat het lid al
   kon kiezen (eigenaar, 2026-12-03, via deze vraag).
-- Geen waarschuwing vooraf voor leden van wie intervals.icu vooral
-  Strava-stubs heeft. Met bewaren verliest zo iemand niets meer; nieuwe ritten
-  blijven wel weg tot het lid Garmin of Zwift rechtstreeks aan intervals.icu
-  koppelt.
+- ~~Geen waarschuwing vooraf voor leden van wie intervals.icu vooral
+  Strava-stubs heeft.~~ Dezelfde dag ingehaald: de overstap en de schakelaar
+  gaan dan niet meer door. Zie "Gebouwd — Overstap naar intervals.icu: controle
+  vooraf, melding bij Strava-stubs, nabewerking wist niet meer".
 
 **Karen.** Haar data is niet hersteld door deze wijziging. De ritten zelf staan
 nog op Strava en zijn terug te halen: Strava opnieuw koppelen (op 2026-12-03 9
@@ -40083,7 +40185,10 @@ geen. Leden kregen bovendien meldingen voor willekeurige oude weken.
   8 afgesloten weken (`AWARD_WEEKS`); `{ weeks: "all" }` herrekent alles, via
   `POST /api/achievements/finalize?weeks=all` (runbook).
 - Per herrekende week blijft per badge één winnaar: een eerdere winnaar die het
-  niet meer is, verliest de badge (`removed` in het antwoord).
+  niet meer is, verliest de badge (`removed` in het antwoord). Sinds 2026-12-03
+  alleen tot 14 dagen na de week (`AWARD_FREEZE_DAYS`); daarna ligt de week vast
+  behalve bij `weeks: "all"`. Zie "Gebouwd — Overstap naar intervals.icu:
+  controle vooraf, melding bij Strava-stubs, nabewerking wist niet meer".
 - De week komt uit de starttijd, niet uit `achievement_week`: 2.405
   Strava-ritten uit juni–augustus 2026 hebben daar een zondag.
 - Een melding gaat alleen uit voor de week die net af is.

@@ -28,6 +28,8 @@ import {
   rideRowChanged,
   timedTrackFromStreams,
   rideSourceFor,
+  STRAVA_STUB_SYNC_ERROR,
+  stravaStubsOnly,
   type IntervalsRideInput,
   type IntervalsRideRow,
   type RideFingerprint,
@@ -385,7 +387,9 @@ export async function syncIntervalsRidesForProfile(
       .from("intervals_connections")
       .update({
         last_synced_at: now.toISOString(),
-        last_ride_sync_error: null,
+        // Gelukt, maar alleen Strava-stubs: zichtbaar maken in /beheer/koppelingen
+        // in plaats van stil groen (Karen, 2026-12-02).
+        last_ride_sync_error: stravaStubsOnly(list, now) ? STRAVA_STUB_SYNC_ERROR : null,
         ...(firstRun ? { rides_backfilled_at: now.toISOString() } : {}),
       })
       .eq("profile_id", profileId);

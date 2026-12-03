@@ -6,6 +6,7 @@ import {
   syncIntervalsRidesForProfile,
   type RideSyncResult,
 } from "@/lib/intervals/ride-sync";
+import { sendStravaStubNotices } from "@/lib/intervals/stub-notices";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshDuePowerProfiles, type PowerRefreshResult } from "@/lib/teams/power-refresh";
 
@@ -15,6 +16,9 @@ import { refreshDuePowerProfiles, type PowerRefreshResult } from "@/lib/teams/po
 //
 // Met de tijd die over is ook de powerprofielen van alle gekoppelde leden die aan
 // de beurt zijn (lib/teams/power-refresh.ts, sinds 2026-11-23).
+//
+// Daarna de pop-up voor wie alleen Strava-stubs binnenkrijgt
+// (lib/intervals/stub-notices.ts, sinds 2026-12-03).
 //
 // Bearer-token via INTERVALS_RIDES_SYNC_SECRET. Draait elk uur op cron-job.org,
 // niet als Netlify scheduled function (zie docs/runbook.md sectie 8).
@@ -68,6 +72,10 @@ export async function POST(request: NextRequest) {
   }
 
   const reminded = await sendDueVisitReminders(admin, connections).catch(() => 0);
+  const stubNotices = await sendStravaStubNotices(
+    admin,
+    connections.map((row) => row.profile_id),
+  ).catch(() => null);
 
   // Een fout hier raakt de ritten niet; hij staat alleen in het antwoord.
   let powerProfiles: PowerRefreshResult | { error: string };
@@ -81,6 +89,7 @@ export async function POST(request: NextRequest) {
     ok: results.every((row) => !row.error),
     members: connections.length,
     reminded,
+    stubNotices,
     powerProfiles,
     processed: results.length,
     stored: results.reduce((sum, row) => sum + row.stored, 0),

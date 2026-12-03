@@ -93,6 +93,30 @@ describe("awardCompletedAchievementWeeks", () => {
     expect(db.tables.achievement_awards.map((row) => row.id)).not.toContain("oud-historie");
   });
 
+  it("laat een vastgezette week staan, ook als de ritten van de winnaar weg zijn", async () => {
+    // Week van 14 september: afgesloten op 21 september, vast sinds 5 oktober.
+    // A's ritten zijn weg (zoals bij Karen op 2026-12-02); B reed die week wel.
+    const db = fakeDb({
+      strava_activities: rides(B, 1, "2026-09-15", 30_000, 1),
+      profiles: members(),
+      achievement_awards: [award("distance_week", A, "2026-09-14", "vast")],
+    });
+    const result = await awardCompletedAchievementWeeks(db);
+    expect(result.removed).toBe(0);
+    const week = db.tables.achievement_awards.filter((row) => row.period_start === "2026-09-14");
+    expect(week.filter((row) => row.badge_id === "distance_week").map((row) => row.profile_id)).toEqual([A]);
+    // Een badge die die week nog niemand had, komt er wel bij.
+    expect(week.some((row) => row.badge_id === "longest_ride_week" && row.profile_id === B)).toBe(true);
+
+    // Alles herrekenen gaat bewust wel over vastgezette weken heen.
+    await awardCompletedAchievementWeeks(db, { weeks: "all" });
+    expect(
+      db.tables.achievement_awards
+        .filter((row) => row.badge_id === "distance_week" && row.period_start === "2026-09-14")
+        .map((row) => row.profile_id),
+    ).toEqual([B]);
+  });
+
   it("stuurt alleen een melding voor de week die net af is", async () => {
     const db = fakeDb({
       strava_activities: [...rides(A, 1, "2026-09-22", 50_000, 1), ...rides(B, 1, "2026-10-06", 50_000, 2)],

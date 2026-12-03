@@ -199,6 +199,7 @@ export const GUIDES = [
       "Groeibriljant toont alleen leden die hun {m:rennersniveau}-steen delen. Verberg je je steen, dan sta je er niet in en zie je de lijst niet.",
       "Je ziet de top 3 en je eigen plek. Tik op een lijst voor de hele ranglijst.",
       "Elke lijst heeft een weekbadge. Wie na afloop van de week bovenaan staat, krijgt hem; staan er meer op de eerste plek, dan krijgen ze hem allemaal. Buitenbeentje telt in kilometers, Binnenvetter in uren.",
+      "Een rit die later binnenkomt telt nog twee weken mee. Daarna ligt de weekbadge vast.",
       "De Groeibriljant-badge krijg je alleen als je je {m:rennersniveau}-steen deelt. Zet je het delen uit, dan verdwijnen je Groeibriljant-badges.",
     ],
   },
@@ -536,6 +537,7 @@ export const INTERVALS_RIDE_NOTES = [
   "Oudere ritten: importeer het archief dat Strava je mailt (Settings → Download or delete your account) in intervals.icu, of upload activities.csv hieronder.",
   "Wat via intervals.icu niet kan: kudos en de kilometers per fiets in Mijn garage. Badges, weekstanden, {m:blokkenjacht}, cols en je trainingsschema werken wel. Segment- en coltijden meet {kort} zelf uit het spoor; die staan met GPS in het klassement.",
   "Heb je nu Strava gekoppeld? Op je profiel kun je overstappen. Je Strava-ritten blijven staan; nieuwe ritten komen via intervals.icu. Zo komt er een Strava-plek vrij voor een ander lid.",
+  "Overstappen en Ritten via intervals.icu gaan alleen door als intervals.icu je ritten van de afgelopen twee maanden zelf heeft, en niet via Strava. Koppel daarom eerst je toestel rechtstreeks. Komen er later toch alleen ritten via Strava binnen, dan krijg je een melding.",
   "Wil je Strava houden maar je ritten uit intervals.icu? Zet op je profiel bij Strava Ritten via intervals.icu aan. Strava blijft dan gekoppeld voor de {beter}-samenvatting in je beschrijving en de kilometers per fiets. Ritten die al van Strava kwamen, blijven staan. Zet je het weer uit, dan haalt Strava je ritten opnieuw op.",
 ];
 

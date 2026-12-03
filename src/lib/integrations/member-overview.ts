@@ -6,7 +6,7 @@
 // zelf bijhoudt; wat de externe dienst vindt, weten we niet, en dat beweren we
 // dus ook niet.
 
-import { rideSourceFor, type RideSource } from "@/lib/intervals/rides";
+import { rideSourceFor, STRAVA_STUB_SYNC_ERROR, type RideSource } from "@/lib/intervals/rides";
 import { hasActivityScope, hasActivityWriteScope } from "@/lib/strava/scope";
 
 export type IntegrationKey =
@@ -260,6 +260,9 @@ export function intervalsStatus(
   // intervals.icu zeggen die kolommen niets over deze koppeling.
   if (!ridesHere) return status("intervals", "ok", "Gekoppeld", facts);
 
+  if (row.last_ride_sync_error === STRAVA_STUB_SYNC_ERROR) {
+    return status("intervals", "problem", "Ritten komen via Strava en zijn onleesbaar", facts);
+  }
   if (row.last_ride_sync_error) return status("intervals", "problem", "Ritten ophalen faalt", facts);
   const sinceVisit = daysSince(visitBase, now);
   if (sinceVisit != null && sinceVisit >= INTERVALS_DORMANT_DAYS) {

@@ -12,6 +12,7 @@ import {
   SYNC_WINDOW_DAYS,
   syncIntervalsRidesForProfile,
 } from "@/lib/intervals/ride-sync";
+import { checkIntervalsCoverage } from "@/lib/intervals/switch-check";
 import { rateLimitHit } from "@/lib/rate-limit";
 import { syncStravaActivitiesForUser } from "@/lib/strava/client";
 import { revokeAndCleanupStravaConnection } from "@/lib/strava/sweep";
@@ -91,7 +92,8 @@ export async function confirmIntervalsVisit() {
  * Ritten via intervals.icu terwijl Strava gekoppeld blijft, of weer terug naar
  * Strava (ride-preference.ts, migratie 0299).
  *
- * Aan: de Strava-ritten blijven staan; intervals.icu vult aan vanaf de laatste
+ * Aan: alleen als intervals.icu de ritten zelf heeft (checkIntervalsCoverage).
+ * De Strava-ritten blijven staan; intervals.icu vult aan vanaf de laatste
  * rit die er staat, en ontdubbelt tegen de rest (dedupeRides).
  * Uit: de intervals-ritten gaan weg en Strava haalt ze opnieuw op, net als bij
  * een nieuwe Strava-koppeling.
@@ -143,6 +145,9 @@ export async function setRidesViaIntervals(on: boolean) {
   }
 
   const now = new Date();
+  // Eerst nagaan of intervals.icu de ritten zelf heeft, niet alleen via Strava.
+  const check = await checkIntervalsCoverage(admin, userId, connection, now);
+  if (!check.ok) return { ok: false as const, error: check.error };
   const days = await daysToFillFromLatestRide(admin, userId, now);
 
   const { error } = await admin
@@ -168,24 +173,32 @@ export async function setRidesViaIntervals(on: boolean) {
  * zo'n lid maanden leeg (Karen, 2026-12-02). intervals.icu vult aan vanaf de
  * laatste rit die er staat en ontdubbelt tegen de rest.
  *
+ * Vooraf controleert checkIntervalsCoverage of intervals.icu de ritten zelf
+ * heeft; komen ze daar alleen via Strava binnen, dan gaat de overstap niet door.
+ *
  * Lukt het intrekken bij Strava niet, dan blijft de koppeling gemarkeerd staan en
  * probeert de nachtelijke sweeper het opnieuw. Pas als die rij weg is, begint de
  * intervals-sync (rideSourceFor); zo komen er geen dubbele ritten.
  */
 export async function switchStravaToIntervals() {
-  const { supabase, userId } = await currentUserId();
+  const { userId } = await currentUserId();
   if (!userId) return { ok: false as const, error: "Niet ingelogd." };
 
-  const { data: connection } = await supabase
+  const admin = createAdminClient();
+  const { data: connection } = await admin
     .from("intervals_connections")
-    .select("athlete_id")
+    .select("athlete_id, api_key")
     .eq("profile_id", userId)
     .maybeSingle();
   if (!connection?.athlete_id) {
     return { ok: false as const, error: "Koppel eerst intervals.icu." };
   }
 
-  const admin = createAdminClient();
+  // Niets loskoppelen voordat vaststaat dat de ritten echt via intervals.icu
+  // binnenkomen (switch-check.ts). Bij Karen kwam alles via Strava.
+  const check = await checkIntervalsCoverage(admin, userId, connection);
+  if (!check.ok) return { ok: false as const, error: check.error };
+
   await admin
     .from("intervals_connections")
     .update({ rides_backfilled_at: null })

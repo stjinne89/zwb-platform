@@ -446,6 +446,29 @@ async function fetchAllActivities(
  * Wanneer activityIds wordt meegegeven, scant alleen die — bedoeld
  * voor incrementele sync. Anders: alle activities van het profiel.
  */
+type ExistingClimb = {
+  col_slug: string;
+  first_activity_id: number | string | null;
+  last_activity_id: number | string | null;
+};
+
+/**
+ * Welke beklommen cols weg mogen: niet meer gevonden, terwijl de rit die hem
+ * bewees er nog is. Is die rit weg (de verwijzing staat dan op null), dan blijft
+ * de col staan, net als bij ontkoppelen van Strava (retention.ts). Tot
+ * 2026-12-03 ging hij dan mee, en bij Karen verdwenen zo 23 cols toen haar
+ * Strava-ritten tijdelijk weg waren. Puur.
+ */
+export function staleClimbedCols(
+  existing: readonly ExistingClimb[],
+  detected: ReadonlySet<string>,
+): string[] {
+  return existing
+    .filter((row) => !detected.has(row.col_slug))
+    .filter((row) => row.first_activity_id != null || row.last_activity_id != null)
+    .map((row) => row.col_slug);
+}
+
 export async function syncClimbedColsForUser(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: any,
@@ -482,13 +505,12 @@ export async function syncClimbedColsForUser(
   // Diff-counter: hoeveel cols zijn er nieuw bijgekomen?
   const { data: existingRows } = await supabase
     .from("profile_climbed_cols")
-    .select("col_slug")
+    .select("col_slug, first_activity_id, last_activity_id")
     .eq("profile_id", profileId);
-  const existing = new Set(
-    ((existingRows ?? []) as { col_slug: string }[]).map((r) => r.col_slug),
-  );
+  const existingClimbs = (existingRows ?? []) as ExistingClimb[];
+  const existing = new Set(existingClimbs.map((r) => r.col_slug));
   const detected = new Set(agg.keys());
-  const stale = Array.from(existing).filter((slug) => !detected.has(slug));
+  const stale = staleClimbedCols(existingClimbs, detected);
 
   if (stale.length > 0) {
     await supabase

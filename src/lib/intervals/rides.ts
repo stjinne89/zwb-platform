@@ -95,6 +95,43 @@ export function isUsableIntervalsRide(activity: IntervalsRideInput): boolean {
   return positive(activity.distance) != null || positive(activity.moving_time) != null;
 }
 
+/** Zo ver kijkt stravaStubsOnly terug; gelijk aan de trainerslijst (unreadable-rides.ts). */
+export const STRAVA_STUB_LOOKBACK_DAYS = 14;
+/** Vanaf zoveel dagen met alleen stubs is het een patroon, geen toeval. */
+export const STRAVA_STUB_MIN_DAYS = 2;
+
+/**
+ * In de fout-kolom van de ritten-sync (last_ride_sync_error): de sync zelf
+ * slaagt, maar intervals.icu geeft alleen Strava-stubs. /beheer/koppelingen
+ * toont het als probleem.
+ */
+export const STRAVA_STUB_SYNC_ERROR = "Ritten komen alleen via Strava binnen.";
+
+/**
+ * Komen er recent wel ritten bij intervals.icu binnen, maar alleen als
+ * Strava-stub? Dan mist ZWB ze allemaal, terwijl de sync zonder fout klaar is.
+ */
+export function stravaStubsOnly(
+  activities: readonly IntervalsRideInput[],
+  now: Date = new Date(),
+): boolean {
+  const from = now.getTime() - STRAVA_STUB_LOOKBACK_DAYS * 86400_000;
+  const recent = (activity: IntervalsRideInput) => {
+    const at = Date.parse(activity.start_date ?? activity.start_date_local ?? "");
+    return Number.isFinite(at) && at >= from;
+  };
+  if (activities.some((activity) => recent(activity) && isUsableIntervalsRide(activity))) {
+    return false;
+  }
+  const stubDays = new Set(
+    activities
+      .filter((activity) => recent(activity) && isStravaStub(activity))
+      .filter((activity) => !activity.type || isCyclingSportType(activity.type))
+      .map((activity) => String(activity.start_date_local ?? activity.start_date ?? "").slice(0, 10)),
+  );
+  return stubDays.size >= STRAVA_STUB_MIN_DAYS;
+}
+
 /** Strava-naam voor het type; onbekende fietstypes tellen als Ride. */
 function sportTypeFor(activity: IntervalsRideInput): string {
   const type = String(activity.type ?? "");

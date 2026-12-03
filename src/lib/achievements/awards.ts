@@ -44,6 +44,22 @@ export type BadgeDefinition = {
  */
 export const AWARD_WEEKS = 8;
 
+/**
+ * Zoveel dagen na het einde van een week liggen de badges van die week vast.
+ * Daarna haalt een gewone run er niemand meer af en zet hij er niemand bij;
+ * alleen een badge die in die week nog helemaal niet is uitgereikt, komt er
+ * nog bij. Besluit 2026-12-03: bij Karen verdwenen tijdelijk ritten, en de
+ * herrekening gaf 16 van haar badges aan anderen. `weeks: "all"` herrekent
+ * bewust alles, ook vastgezette weken.
+ */
+export const AWARD_FREEZE_DAYS = 14;
+
+/** Of de badges van deze week (maandag, YYYY-MM-DD) vastliggen. */
+export function isFrozenAwardWeek(week: string, now: Date = new Date()): boolean {
+  const end = Date.parse(`${addWeeks(week, 1)}T00:00:00.000Z`);
+  return Number.isFinite(end) && end + AWARD_FREEZE_DAYS * 86400_000 <= now.getTime();
+}
+
 const ACTIVITY_COLUMNS =
   "id, profile_id, start_date, distance_m, total_elevation_gain_m, moving_time_seconds, trainer";
 const PAGE = 1000;
@@ -315,7 +331,8 @@ async function loadAwards(supabase: Db, fromWeek: string | null, toWeek: string)
  * Legt de weekbadges vast voor de afgesloten weken: per badge en week wie op
  * plek 1 van zijn ranglijst staat. Herrekent de laatste AWARD_WEEKS weken, of
  * alles met `weeks: "all"`. Een eerdere winnaar van een herrekende week die het
- * niet meer is, verliest de badge.
+ * niet meer is, verliest de badge, maar alleen zolang de week niet vastligt
+ * (isFrozenAwardWeek); `weeks: "all"` negeert dat.
  *
  * Met de service-rol: Clubmens en Groeibriljant moeten alle aanmeldingen,
  * live-ritten en gedeelde stenen zien, niet wat de sessie van één lid mag lezen.
@@ -364,14 +381,25 @@ export async function awardCompletedAchievementWeeks(
         .filter((week): week is string => week !== null && week < currentWeek && (!fromWeek || week >= fromWeek)),
     ),
   ].sort();
-  const awards = scoredWeeks.flatMap((week) => winnersForWeek(sources, week));
+  const computed = scoredWeeks.flatMap((week) => winnersForWeek(sources, week));
 
   const existing = await loadAwards(supabase, fromWeek, currentWeek);
   const key = (award: { badge_id: string; profile_id: string; period_start: string }) =>
     `${award.badge_id}:${award.profile_id}:${award.period_start}`;
-  const winners = new Set(awards.map(key));
+  // Vastgezette weken: wie er staat blijft staan, en alleen een badge die in die
+  // week nog niemand heeft, wordt uitgereikt.
+  const now = new Date();
+  const frozen = (week: string) => weeks !== "all" && isFrozenAwardWeek(week, now);
+  const awardedBadgeWeeks = new Set(existing.map((award) => `${award.badge_id}:${award.period_start}`));
+  const awards = computed.filter(
+    (award) =>
+      !frozen(award.period_start) || !awardedBadgeWeeks.has(`${award.badge_id}:${award.period_start}`),
+  );
+  const winners = new Set(computed.map(key));
   const existingKeys = new Set(existing.map(key));
-  const stale = existing.filter((award) => counted.has(award.badge_id) && !winners.has(key(award)));
+  const stale = existing.filter(
+    (award) => !frozen(award.period_start) && counted.has(award.badge_id) && !winners.has(key(award)),
+  );
   const newAwards = awards.filter((award) => !existingKeys.has(key(award)));
 
   // Per badge: een badge die nog niet in achievement_badges staat (de migratie
