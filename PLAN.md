@@ -11,9 +11,11 @@ gaat stabiliteit voor nieuwe features.
    (2026-12-03), geen migratie.** Commit `7cc0a6d4`, op 2026-12-03 gepusht naar
    `main` (eigenaar: "Push"). Aanleiding: Karen van de Rakt verloor bij haar
    overstap haar ritten van oktober tot nu. Op 2026-12-03 uit de back-up van
-   2 december teruggezet (eigenaar: "Ja, terugzetten"). **Open:** het tijdelijke
-   Supabase-project `zwb-herstel-karen-2dec` verwijderen; Karen moet Garmin en
-   Zwift weer rechtstreeks aan intervals.icu koppelen. Zie de ronde met dezelfde naam.
+   2 december teruggezet (eigenaar: "Ja, terugzetten"); het tijdelijke project
+   `zwb-herstel-karen-2dec` is dezelfde dag verwijderd (eigenaar: "Ja,
+   verwijderen"). Karen koppelde Garmin en Zwift weer rechtstreeks aan
+   intervals.icu; Strava in ZWB is niet nodig voor haar ritten. **Open:** haar
+   eerste nieuwe rit via intervals.icu nakijken. Zie de ronde met dezelfde naam.
 
 0. **Gebouwd — DS-opname in de race-analyse (2026-12-02), migratie `0383`.**
    Commit `c51bf108`, op 2026-12-03 gepusht naar `main` (eigenaar: "Ja, toepassen
@@ -13481,7 +13483,8 @@ Nagekeken: per week weer precies één winnaar, geen trainingsverslag naar een
 ontbrekende rit. Hulpschema en extensie `dblink` daarna verwijderd. Karens schema
 is niet door de overstap veranderd: de aanpassing van 2 december is van 05:00,
 vóór de overstap. Niet terug: haar ritten van 2 december zelf (na de back-up, en
-in intervals.icu alleen Strava-stubs).
+in intervals.icu alleen Strava-stubs). Het tijdelijke project is op 2026-12-03
+verwijderd.
 
 ### Gebouwd — Meetcheck fase 2 en 3: de captain en tegenstanders (0382)
 
