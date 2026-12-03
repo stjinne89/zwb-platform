@@ -157,10 +157,10 @@ describe("ladderLive", () => {
 
 describe("scoreOf", () => {
   const places = [
-    { zwiftId: 1, name: "A", own: true, place: 1, points: 10, gapMs: 0 },
-    { zwiftId: 2, name: "B", own: false, place: 2, points: 9, gapMs: 0 },
-    { zwiftId: 3, name: "C", own: false, place: 3, points: 8, gapMs: 0 },
-    { zwiftId: 4, name: "D", own: true, place: 4, points: 7, gapMs: 0 },
+    { zwiftId: 1, name: "A", own: true, place: 1, points: 10, gapMs: 0, bonus: 0 },
+    { zwiftId: 2, name: "B", own: false, place: 2, points: 9, gapMs: 0, bonus: 0 },
+    { zwiftId: 3, name: "C", own: false, place: 3, points: 8, gapMs: 0, bonus: 0 },
+    { zwiftId: 4, name: "D", own: true, place: 4, points: 7, gapMs: 0, bonus: 0 },
   ];
   it("laat de uitdager verliezen bij gelijke stand", () => {
     expect(scoreOf(places, true).win).toBe(false);

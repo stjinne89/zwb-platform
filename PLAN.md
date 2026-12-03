@@ -7,6 +7,16 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — Club Ladder 3 december: segmentregels op de racebriefing en
+   in de live stand (2026-12-03), geen migratie.** Het
+   Advent Road Book zet zes segmenten op Innsbruckring (±51 punten naast 55
+   voor de finish). Ingevuld als captainblokken in `race_briefings` van de
+   drie races van vanavond (data). Daarna ook in de live ladderstand, alleen
+   voor deze avond (`club-ladder/live-segment-rules.ts`), in de commit die
+   dit toevoegt. **Open:** pushen vóór 19:00. Na de races
+   nakijken of de live segmentpunten kloppen met de ladderuitslag. Zie de
+   ronde met dezelfde naam.
+
 0. **Gebouwd — Krachttraining in het fietsschema (2026-12-03), migratie
    `0385`.** Op 2026-12-03 gepusht naar `main` (eigenaar: "ja pas toe en push en 5386362f, b100811f en 815e9416 ook naar main"). 0385 dezelfde dag vóór de push via de
    connector toegepast (versie `20261203160207`, eigenaar: "ja pas toe") en
@@ -13427,6 +13437,73 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Gebouwd — Club Ladder 3 december: segmentregels op de racebriefing en in de live stand
+
+**2026-12-03, geen migratie. De briefings zijn data in productie; de live
+stand is code, in de commit die deze ronde toevoegt.** Op vraag
+van de eigenaar, met een foto uit het Club Ladder Advent Road Book 2026:
+"kun je deze regels voor vanavond invoegen in de racebriefing en daarin ook
+een tactiek adviseren op basis van de kracht van de renners?"
+
+Innsbruckring (3 rondes, 26,6 km) telt vanavond niet alleen de finish. Er zijn
+zes segmenten: KOM 1 FAL 3-2-1 per renner; sprint 1 en 3 als ploegtijd (alle
+tijden opgeteld, betere ploeg 5); KOM 2 en sprint 2 FTS 5-4-3-2-1 per renner;
+KOM 3 FAL waarbij alleen de beste per ploeg telt (5). Samen ±51 punten, naast
+55 voor de finish. De gewone ladderbriefing (`club-ladder/briefing.ts`) gaat
+uit van "alleen de streep telt" en zou vanavond verkeerd adviseren.
+
+Voor de drie races (ZWBandits – GTR Krakens, ZWBeasts – Foudre Reblochon, The
+Watt Squad 2 – ZWBullets) staat in `race_briefings` nu per race: een plan,
+een rol per renner, en captainblokken voor onthouden, belangrijke punten en
+het profiel. Het veld en de verwachting blijven van de app. De tactiek volgt
+uit de vastgelegde verwachting van vóór de start
+(`club_ladder_event_expectations`): 1 minuut voor de KOM's, 15 s voor de
+sprints, 5 en 20 minuten om te zien wie een harde race wil. Op productie
+nagekeken: het briefje van de Bandits toont de segmenten op de juiste pieken.
+
+**Live ladderstand, alleen voor deze avond.** Daarna vroeg de eigenaar: "Kun
+je deze regels ook meenemen in de livestats van de ladder vanavond? Het is
+alleen voor vanavond". `club-ladder/live-segment-rules.ts` geeft regels per
+passage van de route, maar alleen voor Innsbruckring (route 2592027600) op
+3 december in Amsterdamse tijd; elke andere avond krijgt null en dan blijft de
+stand zoals hij was. `ladderLive` telt per passage de segmentpunten uit de
+Zwift-passages: FAL op volgorde over de streep, FTS op de tijd over het
+segment, de ploegtijd op de gemiddelde tijd per ploeg, en bij KOM 3 de eerste
+van de ploeg. Die punten komen bij de tussenstand van de finishplekken, en
+dus ook in de score van de stream-overlay. Op het livebord staan onder de
+score "Waarvan segmenten", in de kop van een segment de punten van dat
+segment, en "+n" bij de renner.
+
+Gemiddelde in plaats van de som, omdat de som bij vier tegen vijf de ploeg
+met vier bevoordeelt. Bij gelijke aantallen geven ze dezelfde winnaar. Zolang
+nog niet iedereen over een segment is, is het een tussenstand. Niet live
+getest: er was geen ladderrace met segmentpunten vóór vanavond. De tests
+draaien op verzonnen passages.
+
+**Bewust niet gebouwd:** segmentpunten als vaste ladderfunctie (op het
+racebriefje, in de verwachting of in de uitslag). Een Advent-race heeft per
+avond andere regels, en de eigenaar vroeg het alleen voor deze avond. Als
+segmentregels op de ladder vaker terugkomen, hoort dat in het plannenboek.
+
+Daarna meldde de eigenaar dat hij zelf bij de Bandits rijdt, maar nog niet
+gesynct was vanaf de laddersite. De Bandits-briefing is herzien voor vijf tegen
+vijf (verwacht ±27–28 op de finish, op het vermogen van ZwiftRacing voor
+Stijn): Stijn en Larissa op KOM 1 en 2, Jeroen gespaard voor sprint 2 en de
+finish. De melding "4 van de 5 startplekken" is weggehaald. Stijns rol staat
+al onder zijn Zwift-ID en verschijnt op het briefje zodra de sync hem in de
+opstelling zet.
+
+Daarna gaf de eigenaar zijn eigen tactiek voor de Bandits, en die staat nu op
+het briefje in plaats van het voorstel. Op KOM 1 gaan alleen de drie met het
+beste 1-minuutvermogen (Larissa, Jeroen, Stijn) voluit, en Jan (Woude) en
+Gonda sparen zich. Bij sprint 2 sprinten alleen de kansrijken, en Jan en Gonda
+rijden weg in het gat dat dan valt. Op KOM 3 pakt een van hen als eerste boven
+de 5. Bij beide ploegsprints gaat iedereen 15 s voluit.
+
+**Niet na te gaan:** hoe de ladder sprint 1 en 3 telt als een ploeg met vier
+rijdt (ZWBeasts), want een opgetelde tijd van vier is korter dan die van vijf.
+Na de race in de uitslag nakijken.
 
 ### Gebouwd — Krachttraining in het fietsschema
 

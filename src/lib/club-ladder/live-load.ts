@@ -10,6 +10,7 @@ import { normalizeTeamName } from "@/lib/ladder";
 import { routeSegments } from "@/lib/zwift/route-segments";
 import { hasClubTag, loadLiveRaceData, pickSubgroup, subgroupSettled } from "@/lib/zrl-live/snapshot";
 import { ladderChallengerFromTitle, ladderOpponentFromTitle } from "./fixture-events";
+import { ladderSegmentRules } from "./live-segment-rules";
 import {
   inLadderLiveWindow,
   LADDER_LIVE_LEAD_MS,
@@ -112,6 +113,7 @@ export async function loadLadderLive(eventId: string, now: number = Date.now()):
     results: subgroup.results.map((r) => ({ zwiftId: r.profileId, durationMs: r.durationMs })),
     final: subgroupSettled(subgroup, data.passages, data.fetchedAt),
     challenger,
+    segmentRules: route ? ladderSegmentRules(subgroup.startAt, subgroup.routeId) : null,
   });
 
   const { data: profileRows } = riders.length

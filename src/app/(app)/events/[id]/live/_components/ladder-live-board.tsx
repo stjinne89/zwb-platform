@@ -60,6 +60,24 @@ function ScoreLine({ view, score, size = "large" }: { view: LadderLiveView; scor
   );
 }
 
+/** Op een avond met segmentpunten: wat de segmenten tot nu toe opleverden. */
+function SegmentScore({ checkpoint }: { checkpoint: LadderLiveCheckpoint }) {
+  if (!checkpoint.segmentScore) return null;
+  return (
+    <p className="text-sm text-muted-foreground">
+      Waarvan segmenten{" "}
+      <span className="font-semibold tabular-nums text-foreground">
+        {checkpoint.segmentScore.ours}–{checkpoint.segmentScore.theirs}
+      </span>
+    </p>
+  );
+}
+
+/** "KOM 2 · FTS: 7–8" */
+function bonusLabel(checkpoint: LadderLiveCheckpoint): string | null {
+  return checkpoint.bonus ? `${checkpoint.bonus.label}: ${checkpoint.bonus.ours}–${checkpoint.bonus.theirs}` : null;
+}
+
 function PlaceRows({ view, places, finish }: { view: LadderLiveView; places: LadderLivePlace[]; finish: boolean }) {
   return (
     <ol className="divide-y">
@@ -80,6 +98,7 @@ function PlaceRows({ view, places, finish }: { view: LadderLiveView; places: Lad
               {rider.name}
             </MemberLink>
           </span>
+          {rider.bonus > 0 && <span className="text-xs font-semibold tabular-nums text-primary">+{rider.bonus}</span>}
           <span className="w-14 text-right text-xs tabular-nums text-muted-foreground">
             {rider.gapMs === null && rider.place !== null ? (finish ? (view.live.final ? "DNF" : "rijdt") : "…") : gap(rider.gapMs)}
           </span>
@@ -119,6 +138,7 @@ function Earlier({ view, checkpoints }: { view: LadderLiveView; checkpoints: Lad
                 </span>
               </summary>
               <div className="border-t">
+                {checkpoint.bonus && <p className="px-3 pt-2 text-xs text-muted-foreground">{bonusLabel(checkpoint)}</p>}
                 <PlaceRows view={view} places={checkpoint.places} finish={false} />
               </div>
             </details>
@@ -166,9 +186,10 @@ function LiveView({ view }: { view: LadderLiveView }) {
       {current ? (
         <>
           <ScoreLine view={view} score={current.score} />
+          <SegmentScore checkpoint={current} />
           <section>
             <SectionHeader
-              title={current.kind === "finish" ? "Finish" : current.name}
+              title={current.kind === "finish" ? "Finish" : current.bonus ? bonusLabel(current) ?? current.name : current.name}
               action={<span className="text-xs tabular-nums text-muted-foreground">{raceTime(current.leaderMs)}</span>}
             />
             <div className="rounded-lg border bg-card">

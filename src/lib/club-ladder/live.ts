@@ -10,6 +10,7 @@
 import { LADDER_POINTS, ladderWins } from "./briefing";
 import { cleanRiderName } from "@/lib/race-briefing/field";
 import { racePassages, routePasses, type Passage, type RouteSegment } from "@/lib/zrl-live/scoring";
+import { segmentBonus, type LadderSegmentRule, type SegmentBonus } from "./live-segment-rules";
 
 /** Zoals FINISH_MARGIN_MS in zrl-live/snapshot.ts: ligt een boog op de finishlijn, dan stempelt Zwift die net na de finish. */
 const FINISH_MARGIN_MS = 10 * 1000;
@@ -59,6 +60,8 @@ export type LadderLiveInput = {
   final: boolean;
   /** Wij dagen uit (gelijk is verlies), zij dagen uit, of onbekend. */
   challenger: boolean | null;
+  /** Punten op segmenten, per passage van `route`; alleen op een avond met segmentregels (live-segment-rules.ts). */
+  segmentRules?: LadderSegmentRule[] | null;
 };
 
 export type LadderLivePlace = LadderLiveRider & {
@@ -67,6 +70,8 @@ export type LadderLivePlace = LadderLiveRider & {
   points: number;
   /** Achterstand op de eerste over dit punt (ms); null als de renner er (nog) niet langs is. */
   gapMs: number | null;
+  /** Segmentpunten van deze renner op dit punt. */
+  bonus: number;
 };
 
 export type LadderLiveScore = {
@@ -87,7 +92,12 @@ export type LadderLiveCheckpoint = {
   /** Zoveel renners zijn hier langs (bij de finish: binnen). */
   passed: number;
   places: LadderLivePlace[];
+  /** Tussenstand op de finishplekken plus de segmentpunten tot en met dit punt. */
   score: LadderLiveScore;
+  /** De punten van dit segment, op een avond met segmentregels. */
+  bonus: { label: string; ours: number; theirs: number } | null;
+  /** Alle segmentpunten tot en met dit punt; null als de ladder alleen de finish telt. */
+  segmentScore: { ours: number; theirs: number } | null;
 };
 
 export type LadderLive = {
@@ -102,11 +112,15 @@ export type LadderLive = {
 };
 
 type Crossing = { zwiftId: number; ts: number };
-type Point = { kind: "segment" | "finish"; name: string; crossings: Crossing[] };
+type Point = { kind: "segment" | "finish"; name: string; crossings: Crossing[]; bonus?: SegmentBonus };
 
-export function scoreOf(places: LadderLivePlace[], challenger: boolean | null): LadderLiveScore {
-  let ours = 0;
-  let theirs = 0;
+export function scoreOf(
+  places: LadderLivePlace[],
+  challenger: boolean | null,
+  extra: { ours: number; theirs: number } | null = null,
+): LadderLiveScore {
+  let ours = extra?.ours ?? 0;
+  let theirs = extra?.theirs ?? 0;
   for (const place of places) {
     if (place.own) ours += place.points;
     else theirs += place.points;
@@ -176,6 +190,8 @@ export function ladderLive(input: LadderLiveInput): LadderLive {
   });
   const passes = routePasses(input.route, passages);
   const repeated = (segmentId: string) => input.route.filter((segment) => segment.segmentId === segmentId).length > 1;
+  const ownIds = new Set(input.riders.filter((rider) => rider.own).map((rider) => rider.zwiftId));
+  const rules = input.segmentRules ?? null;
 
   // Op het moment dat de eerste erlangs kwam: zo staat de volgorde ook goed als
   // de routetabel en de echte route niet gelijk lopen.
@@ -190,6 +206,7 @@ export function ladderLive(input: LadderLiveInput): LadderLive {
       kind: "segment",
       name: repeated(pass.segmentId) ? `${pass.name} ${pass.lap}` : pass.name,
       crossings: pass.crossings.map((c) => ({ zwiftId: c.athleteId, ts: c.ts })),
+      bonus: rules?.[pass.index] ? segmentBonus(rules[pass.index], pass.crossings, (id) => ownIds.has(id)) : undefined,
     }));
   const points: Point[] = finishLeader !== null
     ? [...segments, { kind: "finish", name: "Finish", crossings: results.map((r) => ({ zwiftId: r.zwiftId, ts: input.startAt + r.durationMs })) }]
@@ -211,9 +228,16 @@ export function ladderLive(input: LadderLiveInput): LadderLive {
     const leaderTs = point.crossings[0].ts;
     const here = new Map(point.crossings.map((c) => [c.zwiftId, c.ts]));
     const finish = point.kind === "finish";
+    const segmentScore = rules
+      ? points.slice(0, index + 1).reduce(
+          (sum, p) => ({ ours: sum.ours + (p.bonus?.ours ?? 0), theirs: sum.theirs + (p.bonus?.theirs ?? 0) }),
+          { ours: 0, theirs: 0 },
+        )
+      : null;
     let place = 0;
     const places = order.map((rider): LadderLivePlace => {
-      if (!reached.has(rider.zwiftId)) return { ...rider, place: null, points: 0, gapMs: null };
+      const bonus = point.bonus?.riders.get(rider.zwiftId) ?? 0;
+      if (!reached.has(rider.zwiftId)) return { ...rider, place: null, points: 0, gapMs: null, bonus };
       place += 1;
       // Na een complete uitslag telt wie niet binnen is niet mee.
       const out = finish && input.final && !here.has(rider.zwiftId);
@@ -223,6 +247,7 @@ export function ladderLive(input: LadderLiveInput): LadderLive {
         place,
         points: out ? 0 : (LADDER_POINTS[place - 1] ?? 0),
         gapMs: ts === undefined ? null : ts - leaderTs,
+        bonus,
       };
     });
     return {
@@ -232,7 +257,9 @@ export function ladderLive(input: LadderLiveInput): LadderLive {
       leaderMs: leaderTs - input.startAt,
       passed: point.crossings.length,
       places,
-      score: scoreOf(places, input.challenger),
+      score: scoreOf(places, input.challenger, segmentScore),
+      bonus: point.bonus ? { label: point.bonus.label, ours: point.bonus.ours, theirs: point.bonus.theirs } : null,
+      segmentScore,
     };
   });
 
