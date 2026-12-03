@@ -31,6 +31,8 @@ import {
   clampMinutes,
   mondayKey,
   normalizeMinutesByDay,
+  normalizeStrengthDays,
+  strengthDaysFromForm,
   WEEKDAY_SLUGS,
   type MinutesByDay,
 } from "@/lib/training/availability";
@@ -308,6 +310,7 @@ export async function createTrainingGoal(formData: FormData) {
       minutesByDay[day] = clampMinutes(formData.get(`minutes_${day}`));
     }
     const availableDays = WEEKDAY_SLUGS.filter((day) => (minutesByDay[day] ?? 0) > 0);
+    const strengthDays = strengthDaysFromForm(formData);
 
     if (!GOAL_TYPES.includes(goalType)) throw new Error("Ongeldig doeltype.");
     if (!MODES.includes(preferredMode)) throw new Error("Ongeldige trainingsvoorkeur.");
@@ -417,6 +420,9 @@ export async function createTrainingGoal(formData: FormData) {
         profile_id: user.id,
         week_start: null,
         minutes_by_day: minutesByDay,
+        // Alleen meesturen als er iets is aangevinkt: zo blijft een doel
+        // aanmaken werken zolang 0384 nog niet is toegepast.
+        ...(strengthDays.length > 0 ? { strength_days: strengthDays } : {}),
         created_by: user.id,
         updated_by: user.id,
       });
@@ -1446,19 +1452,38 @@ export async function saveWeekAvailability(formData: FormData) {
       minutesByDay[day] = clampMinutes(formData.get(`minutes_${day}`));
     }
 
+    // "*": strength_days bestaat pas na 0384.
     const { data: existing } = await admin
       .from("training_availability")
-      .select("id, minutes_by_day, note")
+      .select("*")
       .eq("profile_id", user.id)
       .filter("week_start", weekStart ? "eq" : "is", weekStart ?? null)
       .maybeSingle();
+
+    // Het weekoverzicht heeft geen krachtvinkjes. Dan blijven de krachtdagen
+    // staan: die van de rij zelf, of voor een nieuwe weekrij die van de standaard.
+    let strengthDays = strengthDaysFromForm(formData);
+    if (formData.get("strength_fields") !== "1") {
+      if (existing) {
+        strengthDays = normalizeStrengthDays(existing.strength_days);
+      } else if (weekStart) {
+        const { data: standard } = await admin
+          .from("training_availability")
+          .select("*")
+          .eq("profile_id", user.id)
+          .is("week_start", null)
+          .maybeSingle();
+        strengthDays = normalizeStrengthDays(standard?.strength_days);
+      }
+    }
 
     const note = optionalString(formData.get("note"));
     const unchanged =
       existing != null &&
       (existing.note ?? null) === note &&
       JSON.stringify(normalizeMinutesByDay(existing.minutes_by_day)) ===
-        JSON.stringify(minutesByDay);
+        JSON.stringify(minutesByDay) &&
+      JSON.stringify(normalizeStrengthDays(existing.strength_days)) === JSON.stringify(strengthDays);
 
     // Niets gewijzigd: ook niet schrijven. De touch-trigger zou updated_at
     // anders vooruitzetten, en daar leest de dagelijkse cron aan af of er nog een
@@ -1471,10 +1496,14 @@ export async function saveWeekAvailability(formData: FormData) {
       return { ok: true as const, generationId: null };
     }
 
+    // De kolom alleen schrijven als hij er is (0384) of als er iets is
+    // aangevinkt; anders faalt opslaan zolang de migratie nog niet is toegepast.
+    const hasStrengthColumn = existing != null && "strength_days" in existing;
     const values = {
       profile_id: user.id,
       week_start: weekStart,
       minutes_by_day: minutesByDay,
+      ...(hasStrengthColumn || strengthDays.length > 0 ? { strength_days: strengthDays } : {}),
       note,
       updated_by: user.id,
     };

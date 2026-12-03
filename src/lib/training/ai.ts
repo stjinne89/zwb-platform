@@ -191,7 +191,19 @@ export type TrainingAiInput = {
   availability?: {
     default: Record<string, number> | null;
     weeks: Array<{ weekStart: string; minutesByDay: Record<string, number> }>;
+    /**
+     * Datums in het planvenster waarop het lid krachttraining doet: de vinkjes
+     * Kracht in de beschikbaarheid (0384). Geen sleutelsessie op die dag, liefst
+     * ook niet de dag erna (strength-plan.ts).
+     */
+    strengthDays?: string[];
   } | null;
+  /**
+   * Dagen met gedane krachttraining in de afgelopen 14 dagen, vandaag
+   * meegerekend: WeightTraining uit intervals.icu, een workout met aangetikte
+   * spieren en de krachtseries van het krachtspoor (strength-plan.ts).
+   */
+  recentStrength?: Array<{ date: string; minutes: number | null }>;
   /**
    * De jaarplanning van het lid, beperkt tot deze planperiode: de mikpunten met
    * hun prioriteit en de periodes waarin het niet, minder of juist veel meer

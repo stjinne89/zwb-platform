@@ -7,6 +7,14 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — Krachttraining in het fietsschema (2026-12-03), migratie
+   `0384`.** Lokaal gecommit, niet gepusht; 0384 is **niet toegepast**.
+   Opdracht van de eigenaar: een vinkje Kracht per dag in de beschikbaarheid,
+   en "geen sleutelsessie op dezelfde dag als kracht". **Open:** de privacyzin
+   over krachttraining (ligt bij de eigenaar), dan vóór de push `origin/main`
+   op het migratienummer nakijken en 0384 toepassen. Zie de ronde met dezelfde
+   naam.
+
 0. **Hersteld — Femkes schema: race-rit, racedag en nachtvolgorde
    (2026-12-03), geen migratie.** De commit die dit blok toevoegt, op
    2026-12-03 gepusht naar `main` (eigenaar: "push en d3f4fb29, 3771a05d en
@@ -13389,6 +13397,78 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Gebouwd — Krachttraining in het fietsschema
+
+**2026-12-03, migratie `0384_training_availability_strength_days.sql`.**
+Lokaal gecommit (de commit met deze ronde), niet gepusht. 0384 is **niet
+toegepast** en lokaal niet op Supabase te testen (geen Docker of config); de
+baseline-test speelt hem wel af op PGlite. Vóór de push: `origin/main` op het
+nummer nakijken, dan toepassen.
+
+**Waarom.** Karen deed op 3 december krachttraining terwijl er "Drempel 3x12"
+gepland stond, en het schema wist dat niet: de planner las alleen ritten, en
+het krachtspoor stond er los naast. Op de vraag "In hoeverre houdt het schema
+rekening met de krachttraining die wordt gedaan?" was het antwoord: nauwelijks.
+De eigenaar wilde een vinkje per dag en besliste: "niet benen maar kracht", en
+"geen sleutelsessie op dezelfde dag als kracht. Dat is niet verstandig."
+
+**Wat er is.**
+
+- **Vinkje Kracht per dag** in de beschikbaarheid op de schemapagina en in het
+  doelformulier (`availability-grid.tsx`). Opgeslagen als
+  `training_availability.strength_days` (0384), per rij: de standaardweek of
+  één week apart. Een eigen weekrij volgt alleen die rij, ook zonder krachtdag.
+  Het weekoverzicht heeft geen vinkjes; opslaan daar laat de krachtdagen staan
+  (de rij zelf, of voor een nieuwe weekrij die van de standaard).
+- **Nieuwe schema's en herzieningen.** De AI krijgt `availability.strengthDays`
+  (datums). Regel in de schemaprompt: op een krachtdag nooit een sleutelsessie
+  (sweet spot, drempel, VO2max, anaeroob, sprint), de dag erna liefst ook niet;
+  past de week anders niet, dan mag de dag erna, de krachtdag zelf nooit.
+  Vangnet na de AI in `insertPlanWorkouts`: een sleutelsessie op een krachtdag
+  wordt rustige duur van hooguit 90 minuten (`easeKeySessionsOnStrengthDays`).
+  De regelmotor (`compose.ts`) volgt dezelfde regel, zodat de vergelijking klopt.
+- **Dagaanpassing.** De AI krijgt `recentStrength`: de dagen met krachttraining
+  in de laatste 14 dagen, met duur (`strength-plan.ts`). Bronnen: WeightTraining
+  uit intervals.icu, een Workout met aangetikte spieren, en de eigen
+  krachtseries van ZWB (niet de botserie "springen"). Kracht gisteren of
+  vandaag en een sleutelsessie vandaag: rustige duur of verschuiven
+  (promptregel, en `dag.kracht` in de regelmotor). Een krachtdag zonder rit is
+  nu ook een aanleiding voor het ochtendvoorstel.
+- **Krachtcontrole in de uurcron.** Komt er vandaag krachttraining binnen
+  terwijl er nog een sleutelsessie openstaat en het lid nog niet reed, dan
+  loopt één extra dagaanpassing (`STRENGTH_TODAY_REASON`), tot 17:00 zoals de
+  late readiness-herkansing. Hij gebruikt dezelfde plek in de unieke index van
+  0324 (`late_readiness`): per schema per dag hooguit één extra voorstel, welke
+  van de twee ook. De controle haalt eerst de laatste drie dagen bij
+  intervals.icu op, omdat de sync voor Strava-leden niet elk uur draait.
+- `/hulp` (training): één alinea over het vinkje.
+
+**Bewust niet.**
+
+- Krachttraining telt niet mee in TSS, CTL of naleving; dat blijft zo.
+- Geen gymtijd van de beschikbare minuten af: het lid geeft zelf de fietstijd op.
+- Krachttraining wordt niet als sessie in het fietsschema gepland.
+- Geen onderscheid naar spiergroep (eerst voorgesteld als vinkje "Benen"; de
+  eigenaar koos "Kracht").
+- Geen onderzoek onder de regel: voor de afstand tussen kracht en een zware
+  rit is niets bruikbaars gevonden (`docs/kracht-literatuur.md`). Het is een
+  keuze van ZWB.
+
+**Niet meer waar.** In de ronde over gymseries met halters stond onder "Bewust
+niet gebouwd": "Kracht in TSS, CTL, het fietsschema of intervals.icu". Het
+fietsschema houdt nu wel rekening met krachtdagen; dat is daar aangepast.
+
+**Nog bij de eigenaar.** De privacyverklaring zegt over aangetikte spieren
+"Dat ziet alleen jij", en noemt niet dat krachtdagen naar de AI gaan. Een
+aangepaste zin ligt ter goedkeuring; zonder nieuwe versie.
+
+**Lokaal gecontroleerd.** Nieuwe test `strength-plan` (sleutelsessie,
+krachtdagen uit de bronnen, vinkje uit het formulier, vangnet, regelmotor),
+`availability` aangepast; de hele suite groen op `baseline` na, die alleen
+onder volle last een time-out geeft en los slaagt. Lint schoon; `tsc` geeft
+alleen de bekende fout over `uqr`. Niet in de browser gezien en niet met een
+echte AI-run of uurcron getest.
 
 ### Hersteld — Femkes schema: race-rit, racedag en nachtvolgorde
 
@@ -43971,7 +44051,9 @@ series met literatuur onderbouwd zijn. Op de vraag welk materiaal mag, koos hij
   blijft één vinkje; de tekst zegt hoe zwaar het moet voelen.
 - Een blokkenplanner die bijhoudt in welke week van de opbouw je zit. Het lid
   kiest zelf de serie.
-- Kracht in TSS, CTL, het fietsschema of intervals.icu.
+- Kracht in TSS, CTL of intervals.icu. *(Het fietsschema houdt sinds
+  2026-12-03 wel rekening met krachtdagen: geen sleutelsessie op die dag. Zie
+  "Gebouwd — Krachttraining in het fietsschema".)*
 - Drie bronnen die niet te vinden waren zijn weggelaten en staan als zodanig in
   het document, waaronder een vaak aangehaalde studie uit 2023 over stoppen
   tegenover onderhoud.

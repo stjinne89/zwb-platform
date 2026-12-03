@@ -11,6 +11,10 @@
 // De range-inputs dragen hun eigen `name`, dus in een gewoon formulier komen ze
 // vanzelf mee; de kaart op de schemapagina bouwt zijn FormData zelf op en heeft
 // daar geen last van.
+//
+// Sinds 2026-12-03 staat er per dag een vinkje Kracht naast (0384): op die dag
+// doet het lid krachttraining, en het schema plant er geen sleutelsessie
+// (lib/training/strength-plan.ts). Het vinkje draagt `strength_<dag>`.
 
 import {
   AVAILABILITY_MAX_MINUTES,
@@ -31,21 +35,32 @@ export function minutesLabel(minutes: number) {
 export function AvailabilityGrid({
   minutes,
   onChange,
+  strength,
+  onStrengthChange,
   disabled = false,
   idPrefix,
 }: {
   minutes: Record<string, number>;
   onChange: (day: string, value: number) => void;
+  /** Dagen met krachttraining; zonder onStrengthChange geen vinkjes. */
+  strength?: Record<string, boolean>;
+  onStrengthChange?: (day: string, value: boolean) => void;
   disabled?: boolean;
   /** Uniek per plek op de pagina; twee rasters mogen niet dezelfde id's krijgen. */
   idPrefix: string;
 }) {
+  const withStrength = Boolean(onStrengthChange);
   return (
     <div className="space-y-3">
       {WEEKDAY_SLUGS.map((day) => {
         const value = minutes[day] ?? 0;
         return (
-          <div key={day} className="grid grid-cols-[5.5rem_1fr_4.5rem] items-center gap-3">
+          <div
+            key={day}
+            className={`grid items-center gap-3 ${
+              withStrength ? "grid-cols-[5.5rem_1fr_4.5rem_auto]" : "grid-cols-[5.5rem_1fr_4.5rem]"
+            }`}
+          >
             <label htmlFor={`${idPrefix}-${day}`} className="text-sm">
               {WEEKDAY_LABELS[day]}
             </label>
@@ -68,6 +83,20 @@ export function AvailabilityGrid({
             >
               {minutesLabel(value)}
             </span>
+            {withStrength ? (
+              <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <input
+                  type="checkbox"
+                  name={`strength_${day}`}
+                  value="1"
+                  checked={Boolean(strength?.[day])}
+                  disabled={disabled}
+                  onChange={(event) => onStrengthChange?.(day, event.target.checked)}
+                  className="size-4 accent-primary"
+                />
+                Kracht
+              </label>
+            ) : null}
           </div>
         );
       })}

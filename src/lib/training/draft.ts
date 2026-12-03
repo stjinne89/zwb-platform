@@ -38,6 +38,7 @@ import {
   loadDurationWishes,
   loadFixedWorkouts,
   minutesForDate,
+  strengthDatesInRange,
 } from "@/lib/training/availability";
 import {
   asFtpTestType,
@@ -81,6 +82,10 @@ import { TARGET_TIME_GOAL_TYPES } from "@/lib/training/goal-target-types";
 import { amsterdamDayKey, endOfWeekKey } from "@/lib/training/zwbeterworden";
 import { changeReachSince, replanWindowEnd, type ChangeReach } from "@/lib/training/replan-window";
 import { getClub } from "@/lib/club";
+import {
+  easeKeySessionsOnStrengthDays,
+  loadRecentStrength,
+} from "@/lib/training/strength-plan";
 
 type TrainingDraftStatus = "queued" | "in_progress" | "completed" | "failed" | "cancelled";
 
@@ -413,7 +418,7 @@ async function buildTrainingInput(
   // klaar voor events waar het lid niet eens heen ging. De beschikbaarheid gaat
   // over het hele venster: één week meegeven liet de planner elke latere week op
   // de minuten van vandaag plannen.
-  const [availability, loadedFixedWorkouts, durationWishes, upcomingEvents, ftpTests, seasonPlan] =
+  const [availability, loadedFixedWorkouts, durationWishes, upcomingEvents, ftpTests, seasonPlan, recentStrength] =
     await Promise.all([
       availabilityForAi(admin, athleteId, today, horizonKey),
       loadFixedWorkouts(admin, athleteId, today, horizonKey).catch(() => []),
@@ -424,6 +429,7 @@ async function buildTrainingInput(
       // opbouwblok dwars door een vakantie heen en tapert hij naar de doeldatum
       // in plaats van naar de piek die het lid zelf heeft aangewezen.
       seasonPlanForAi(admin, athleteId, today, horizonKey).catch(() => null),
+      loadRecentStrength(admin, athleteId, today).catch(() => []),
     ]);
 
   const fixedWorkouts: NonNullable<TrainingAiInput["fixedWorkouts"]> = [...loadedFixedWorkouts];
@@ -461,6 +467,7 @@ async function buildTrainingInput(
     upcomingEvents,
     compliance,
     availability,
+    ...(recentStrength.length > 0 ? { recentStrength } : {}),
     seasonPlan,
     fixedWorkouts,
     ...(durationWishes.length > 0 ? { durationWishes } : {}),
@@ -600,8 +607,22 @@ export async function insertPlanWorkouts(
     .maybeSingle();
   const ftpWatts = Number(profile?.ftp_watts) > 0 ? Number(profile?.ftp_watts) : null;
 
+  // Nooit een sleutelsessie op een krachtdag (strength-plan.ts). De prompt zegt
+  // het al; dit is het vangnet, ook bij een dag-aanpassing.
+  const strengthPlan =
+    dates.length === 0
+      ? null
+      : (availability ??
+        (await loadAvailabilityRange(admin, plan.profile_id, dates[0], dates[dates.length - 1]).catch(
+          () => null,
+        )));
+  const strengthDates = new Set(
+    strengthPlan ? strengthDatesInRange(strengthPlan, dates[0], dates[dates.length - 1]) : [],
+  );
+  const eased = easeKeySessionsOnStrengthDays(workouts, strengthDates, ftpWatts).workouts;
+
   const shortRides = options.shortRidesAsRest ?? "easy";
-  const planned = shortRides === "keep" ? workouts : dropShortEasyRides(workouts, ftpWatts, shortRides);
+  const planned = shortRides === "keep" ? eased : dropShortEasyRides(eased, ftpWatts, shortRides);
   const rows = dropWorkoutsOnBlockedDays(planned, blockedDays)
     // Een rustdag komt soms als 0-minuten-workout terug; die hoort niet in het schema.
     .filter((workout) => Math.round(workout.durationMinutes) >= 1)
@@ -1102,7 +1123,7 @@ export async function startTodayAdjustmentDraft(
     if (!profile) return { ok: false, error: "Profiel niet gevonden." };
 
     const { wellnessForAi, wellnessInputForAi } = await import("@/lib/training/wellness");
-    const [wellness, yesterday, todayRides, recentLoad, intervalsLoad, availability, fixedWorkouts, ftpTests] =
+    const [wellness, yesterday, todayRides, recentLoad, intervalsLoad, availability, fixedWorkouts, ftpTests, recentStrength] =
       await Promise.all([
         wellnessForAi(admin, user.id, { fresh: true }).catch(() => null),
         buildYesterdayContext(admin, user.id).catch(() => null),
@@ -1112,6 +1133,9 @@ export async function startTodayAdjustmentDraft(
         availabilityForAi(admin, user.id, today, planTo),
         loadFixedWorkouts(admin, user.id, today, planTo).catch(() => []),
         loadFtpTests(admin, user.id, 1).catch(() => []),
+        // Vers: wie net uit de sportschool komt en zijn dag aanpast, moet die
+        // sessie meetellen.
+        loadRecentStrength(admin, user.id, today, { refresh: true }).catch(() => []),
       ]);
 
     const input: TrainingAiInput = {
@@ -1133,6 +1157,7 @@ export async function startTodayAdjustmentDraft(
       wellness: wellnessInputForAi(wellness),
       intervalsLoad,
       availability,
+      ...(recentStrength.length > 0 ? { recentStrength } : {}),
       fixedWorkouts,
       preferences: await preferencesForAi(admin, user.id),
       protocols: await loadProtocolsForAi(admin, user.id, today, planTo),

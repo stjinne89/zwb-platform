@@ -201,7 +201,7 @@ describe("loadAvailabilityRange", () => {
     const plan = await loadAvailabilityRange(admin, "lid", from, to);
     expect(plan.default).toEqual({ ma: 60 });
     expect(plan.weeks).toEqual([
-      { weekStart: "2026-08-17", minutesByDay: { ma: 0, di: 90 } },
+      { weekStart: "2026-08-17", minutesByDay: { ma: 0, di: 90 }, strengthDays: [] },
     ]);
   });
 
@@ -221,7 +221,7 @@ describe("loadAvailabilityRange", () => {
   it("geeft een leeg plan als het lid niets heeft ingevuld", async () => {
     const admin = fakeAdmin({ training_availability: [] });
     const plan = await loadAvailabilityRange(admin, "lid", from, to);
-    expect(plan).toEqual({ default: null, weeks: [] });
+    expect(plan).toEqual({ default: null, defaultStrengthDays: [], weeks: [] });
   });
 });
 

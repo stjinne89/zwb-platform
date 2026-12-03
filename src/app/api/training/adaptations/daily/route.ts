@@ -36,6 +36,13 @@ import { refreshEventWorkouts } from "@/lib/training/events";
 import { refreshZwiftWorkouts } from "@/lib/events/zwift-route";
 import { reconcileZrlReservations } from "@/lib/training/zrl-reservation";
 import { getClub } from "@/lib/club";
+import {
+  loadRecentStrength,
+  promptHadStrengthOn,
+  STRENGTH_TODAY_REASON,
+  type StrengthDay,
+} from "@/lib/training/strength-plan";
+import { shiftDayKey } from "@/lib/training/mobility";
 import { profileIdsBlockedFrom } from "@/lib/auth/permissions";
 import { isKeyWorkout } from "@/lib/training/engine/daily";
 import type { WellnessSummary } from "@/lib/training/wellness";
@@ -345,7 +352,10 @@ async function lateReadinessDue(
     .eq("adaptation_kind", "daily")
     .gte("created_at", dayStart);
   for (const row of generations ?? []) {
-    if (row.adaptation_reason === LATE_READINESS_REASON) return null;
+    // De krachtcontrole gebruikt dezelfde extra plek (strength-plan.ts).
+    if (row.adaptation_reason === LATE_READINESS_REASON || row.adaptation_reason === STRENGTH_TODAY_REASON) {
+      return null;
+    }
     if (promptHadCurrentReadiness(row.prompt_summary)) return null;
   }
 
@@ -412,6 +422,91 @@ async function runLateReadinessCheck(
   }
 }
 
+/**
+ * Krachttraining die vandaag binnenkomt terwijl er nog een sleutelsessie
+ * openstaat: één extra dagaanpassing (besluit van de eigenaar, 2026-12-03; zie
+ * strength-plan.ts). Alleen als het lid nog niet gereden heeft, er vandaag nog
+ * geen extra voorstel liep, en geen voorstel van vandaag deze krachttraining al
+ * kende. Geeft de krachtdagen terug als de aanpassing moet lopen, anders null.
+ */
+async function strengthCheckDue(
+  admin: ReturnType<typeof createAdminClient>,
+  plan: PlanRow,
+  today: string,
+  dayStart: string,
+): Promise<StrengthDay[] | null> {
+  const { data: generations } = await admin
+    .from("training_ai_generations")
+    .select("adaptation_reason, prompt_summary")
+    .eq("parent_plan_id", plan.id)
+    .eq("adaptation_kind", "daily")
+    .gte("created_at", dayStart);
+  const rows = generations ?? [];
+  if (rows.some((row) => row.adaptation_reason === LATE_READINESS_REASON || row.adaptation_reason === STRENGTH_TODAY_REASON)) {
+    return null;
+  }
+
+  // Zonder verse sync ziet een Strava-lid zijn krachtsessie van vandaag niet.
+  const recentStrength = await loadRecentStrength(admin, plan.profile_id, today, { refresh: true });
+  if (!recentStrength.some((day) => day.date === today)) return null;
+  if (rows.some((row) => promptHadStrengthOn(row.prompt_summary, today))) return null;
+
+  const rides = await buildTodayRides(admin, plan.profile_id).catch(() => null);
+  if (rides == null || rides.length > 0) return null;
+  return recentStrength;
+}
+
+/** Zet de krachtcontrole uit als hij nodig is; zelfde vorm als de late herkansing. */
+async function runStrengthCheck(
+  admin: ReturnType<typeof createAdminClient>,
+  plan: PlanRow,
+  today: string,
+  dayStart: string,
+  shortName: string,
+): Promise<{ status: string; attempted: boolean; error?: string } | null> {
+  try {
+    const recentStrength = await strengthCheckDue(admin, plan, today, dayStart);
+    if (!recentStrength) return null;
+
+    const built = await buildDailyInput(admin, plan, shortName, { requireActivity: false, recentStrength });
+    if (!built.ok) return null;
+
+    const started = await startBackgroundAdaptation({
+      admin,
+      input: built.input,
+      prompt: adaptiveDailyPrompt(),
+      profileId: plan.profile_id,
+      trainerId: plan.trainer_id,
+      goalId: plan.goal_id,
+      parentPlanId: plan.id,
+      adaptationKind: "daily",
+      adaptationReason: STRENGTH_TODAY_REASON,
+      adaptFromDate: today,
+      // De plek van het tweede voorstel van de dag (0324).
+      lateReadiness: true,
+      options: { reasoningEffort: "low", minWorkouts: 0 },
+    });
+    if (started.ok) return { status: "strength_queued", attempted: true };
+    if (started.duplicate) return { status: "already_started", attempted: false };
+    if (lateColumnMissing(started.error)) return { status: "strength_unavailable", attempted: false };
+    await admin.from("training_adaptation_runs").insert({
+      profile_id: plan.profile_id,
+      trainer_id: plan.trainer_id,
+      source_plan_id: plan.id,
+      status: "failed",
+      input_json: { reason: STRENGTH_TODAY_REASON },
+      error: started.error,
+    });
+    return { status: "failed", attempted: true, error: started.error };
+  } catch (err) {
+    return {
+      status: "failed",
+      attempted: false,
+      error: err instanceof Error ? err.message : "Krachtcontrole faalde.",
+    };
+  }
+}
+
 type DailyInput =
   | { ok: true; input: TrainingAiInput }
   | { ok: false; reason: string };
@@ -425,7 +520,12 @@ async function buildDailyInput(
   admin: ReturnType<typeof createAdminClient>,
   plan: PlanRow,
   shortName: string,
-  options: { requireActivity: boolean; wellness?: WellnessSummary | null },
+  options: {
+    requireActivity: boolean;
+    wellness?: WellnessSummary | null;
+    /** Al opgehaalde krachtdagen (de krachtcontrole); anders hier geladen. */
+    recentStrength?: StrengthDay[];
+  },
 ): Promise<DailyInput> {
   const [{ data: recentActivities }, { data: goal }, { data: profile }] = await Promise.all([
     options.requireActivity
@@ -445,14 +545,24 @@ async function buildDailyInput(
       .single(),
   ]);
 
-  if (options.requireActivity && (!recentActivities || recentActivities.length === 0)) {
+  // De activiteiten van gisteren zijn alleen de trigger; de AI krijgt de
+  // trainingsbelasting over 28 dagen, net als de andere flows.
+  const today = amsterdamDayKey();
+  const recentStrength =
+    options.recentStrength ?? (await loadRecentStrength(admin, plan.profile_id, today).catch(() => []));
+
+  // Ook krachttraining van gisteren of vandaag is een aanleiding: zonder rit
+  // bleef de sleutelsessie na een sportschooldag anders gewoon staan.
+  const strengthSinceYesterday = recentStrength.some((day) => day.date >= shiftDayKey(today, -1));
+  if (
+    options.requireActivity &&
+    (!recentActivities || recentActivities.length === 0) &&
+    !strengthSinceYesterday
+  ) {
     return { ok: false, reason: "Geen nieuwe activiteit of geen doel/profiel." };
   }
   if (!goal || !profile) return { ok: false, reason: "Geen nieuwe activiteit of geen doel/profiel." };
 
-  // De activiteiten van gisteren zijn alleen de trigger; de AI krijgt de
-  // trainingsbelasting over 28 dagen, net als de andere flows.
-  const today = amsterdamDayKey();
   const planEnd = String(plan.end_date).slice(0, 10);
   const { wellnessForAi, wellnessInputForAi } = await import("@/lib/training/wellness");
   const [wellness, yesterday, todayRides, recent, intervalsLoad, availability, fixedWorkouts, ftpTests] =
@@ -512,6 +622,7 @@ async function buildDailyInput(
       wellness: wellnessInputForAi(wellness),
       intervalsLoad,
       availability,
+      ...(recentStrength.length > 0 ? { recentStrength } : {}),
       fixedWorkouts,
       preferences: await preferencesForAi(admin, plan.profile_id),
       protocols: await loadProtocolsForAi(admin, plan.profile_id, today, planEnd),
@@ -816,10 +927,16 @@ export async function POST(request: Request) {
           lateCandidates.has(plan.profile_id) &&
           dailyStartedToday < MAX_GENERATIONS_STARTED_PER_DAY
         ) {
-          const outcome = await runLateReadinessCheck(admin, plan, today, dayStart, clubTexts.shortName);
+          const outcome =
+            (await runLateReadinessCheck(admin, plan, today, dayStart, clubTexts.shortName)) ??
+            (generationsStarted < MAX_GENERATIONS_STARTED_PER_RUN && Date.now() < deadline
+              ? await runStrengthCheck(admin, plan, today, dayStart, clubTexts.shortName)
+              : null);
           if (outcome) {
             if (outcome.attempted) generationsStarted += 1;
-            if (outcome.status === "late_readiness_queued") dailyStartedToday += 1;
+            if (outcome.status === "late_readiness_queued" || outcome.status === "strength_queued") {
+              dailyStartedToday += 1;
+            }
             results.push({ profileId: plan.profile_id, status: outcome.status, error: outcome.error });
           }
         }

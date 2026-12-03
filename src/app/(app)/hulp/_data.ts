@@ -270,6 +270,7 @@ export const GUIDES = [
     bullets: [
       "Koppel intervals.icu voor geplande workouts en trainingsbelasting.",
       "Je doeltype bepaalt of het schema naar één piekdag toewerkt of doorbouwt tot het eind.",
+      "Vink bij je beschikbaarheid Kracht aan op de dagen dat je krachttraining doet. Het schema zet daar geen sleutelsessie (sweet spot, drempel, VO2max, anaeroob of sprint), en liefst ook niet de dag erna. Deed je gisteren of vandaag krachttraining, dan wordt een sleutelsessie van vandaag rustige duur. Krachttraining telt niet mee in je belasting.",
       "Je kiest zelf welke trainer jouw trainingsdata mag zien.",
       "AI maakt conceptschema's; de trainer keurt publicatie goed.",
       "Sla je een doel op, dan krijgt je trainer een melding dat er een concept gedraaid kan worden.",

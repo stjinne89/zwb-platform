@@ -20,6 +20,7 @@ import type {
   TrainingAiInput,
 } from "@/lib/training/engine/types";
 import { OPTIONAL_REST_RIDE_MINUTES } from "@/lib/training/workouts";
+import { isKeySession } from "@/lib/training/strength-plan";
 
 type PlannedWorkout = NonNullable<TrainingAiInput["currentPlan"]>["workouts"][number];
 
@@ -228,6 +229,22 @@ export function adaptDay(input: TrainingAiInput, buildSession: BuildSession): En
       }
     }
     return { workouts: dedupeByDate(workouts), reasons };
+  }
+
+  // Kracht gisteren of vandaag: de sleutelsessie van vandaag wordt rustige duur
+  // (strength-plan.ts). Krachttraining is geen zwaarder uitgevallen rit, dus de
+  // rest van de week blijft staan.
+  const strengthRecent =
+    (input.availability?.strengthDays ?? []).includes(today) ||
+    (input.recentStrength ?? []).some((day) => day.date === today || day.date === shiftDays(today, -1));
+  if (!todayBlocked && strengthRecent && todayPlanned && isKeySession(todayPlanned)) {
+    const why = "Krachttraining gisteren of vandaag: vandaag rustige duur.";
+    const lighter = lighten(todayPlanned, availableMinutes, why);
+    if (lighter) {
+      workouts.push(lighter);
+      reasons.push({ rule: "dag.kracht", date: today, text: why, caution: true });
+    }
+    return { workouts, reasons };
   }
 
   if (todayBlocked) return { workouts, reasons };

@@ -24,6 +24,8 @@ export type AvailabilityWeek = {
   weekStart: string | null;
   availability: {
     minutesByDay: MinutesByDay;
+    /** Weekdagen met krachttraining (0384). */
+    strengthDays?: string[];
     source: "week" | "default" | "goal";
   };
 };
@@ -40,12 +42,20 @@ function toMinutes(availability: AvailabilityWeek["availability"]): Record<strin
   return result;
 }
 
+function toStrength(availability: AvailabilityWeek["availability"]): Record<string, boolean> {
+  const chosen = new Set(availability.strengthDays ?? []);
+  return Object.fromEntries(WEEKDAY_SLUGS.map((day) => [day, chosen.has(day)]));
+}
+
 export function AvailabilityForm({ options }: { options: AvailabilityOptions }) {
   const [weekKey, setWeekKey] = useState(options.weeks[0]?.key ?? "deze");
   const week = options.weeks.find((row) => row.key === weekKey) ?? options.weeks[0];
 
   const [drafts, setDrafts] = useState<Record<string, Record<string, number>>>(() =>
     Object.fromEntries(options.weeks.map((row) => [row.key, toMinutes(row.availability)])),
+  );
+  const [strengthDrafts, setStrengthDrafts] = useState<Record<string, Record<string, boolean>>>(() =>
+    Object.fromEntries(options.weeks.map((row) => [row.key, toStrength(row.availability)])),
   );
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<string | null>(null);
@@ -62,6 +72,7 @@ export function AvailabilityForm({ options }: { options: AvailabilityOptions }) 
   });
 
   const minutes = drafts[week?.key ?? ""] ?? {};
+  const strength = strengthDrafts[week?.key ?? ""] ?? {};
   const total = WEEKDAY_SLUGS.reduce((sum, day) => sum + (minutes[day] ?? 0), 0);
   const busy = saving || poll.pending;
   const ownWeek = Boolean(week?.weekStart) && week?.availability.source === "week";
@@ -69,6 +80,14 @@ export function AvailabilityForm({ options }: { options: AvailabilityOptions }) 
   function setDay(day: string, value: number) {
     if (!week) return;
     setDrafts((current) => ({
+      ...current,
+      [week.key]: { ...current[week.key], [day]: value },
+    }));
+  }
+
+  function setStrengthDay(day: string, value: boolean) {
+    if (!week) return;
+    setStrengthDrafts((current) => ({
       ...current,
       [week.key]: { ...current[week.key], [day]: value },
     }));
@@ -103,8 +122,10 @@ export function AvailabilityForm({ options }: { options: AvailabilityOptions }) 
     if (!week) return;
     const formData = new FormData();
     if (week.weekStart) formData.set("week_start", week.weekStart);
+    formData.set("strength_fields", "1");
     for (const day of WEEKDAY_SLUGS) {
       formData.set(`minutes_${day}`, String(minutes[day] ?? 0));
+      if (strength[day]) formData.set(`strength_${day}`, "1");
     }
     void run(() => saveWeekAvailability(formData));
   }
@@ -118,6 +139,7 @@ export function AvailabilityForm({ options }: { options: AvailabilityOptions }) 
       const outcome = await resetWeekAvailability(formData);
       if (outcome.ok && standard) {
         setDrafts((current) => ({ ...current, [week.key]: toMinutes(standard.availability) }));
+        setStrengthDrafts((current) => ({ ...current, [week.key]: toStrength(standard.availability) }));
       }
       return outcome;
     });
@@ -159,6 +181,8 @@ export function AvailabilityForm({ options }: { options: AvailabilityOptions }) 
           idPrefix={`availability-${week.key}`}
           disabled={busy}
           onChange={setDay}
+          strength={strength}
+          onStrengthChange={setStrengthDay}
         />
       </div>
 

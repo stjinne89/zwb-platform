@@ -11,9 +11,18 @@ import { useState } from "react";
 import { WEEKDAY_SLUGS } from "@/lib/training/availability";
 import { AvailabilityGrid, minutesLabel } from "../../_components/availability-grid";
 
-export function GoalAvailability({ initial }: { initial: Record<string, number> }) {
+export function GoalAvailability({
+  initial,
+  initialStrength = [],
+}: {
+  initial: Record<string, number>;
+  initialStrength?: string[];
+}) {
   const [minutes, setMinutes] = useState<Record<string, number>>(() =>
     Object.fromEntries(WEEKDAY_SLUGS.map((day) => [day, initial[day] ?? 0])),
+  );
+  const [strength, setStrength] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(WEEKDAY_SLUGS.map((day) => [day, initialStrength.includes(day)])),
   );
   const total = WEEKDAY_SLUGS.reduce((sum, day) => sum + (minutes[day] ?? 0), 0);
 
@@ -25,6 +34,8 @@ export function GoalAvailability({ initial }: { initial: Record<string, number> 
           minutes={minutes}
           idPrefix="doel-beschikbaarheid"
           onChange={(day, value) => setMinutes((current) => ({ ...current, [day]: value }))}
+          strength={strength}
+          onStrengthChange={(day, value) => setStrength((current) => ({ ...current, [day]: value }))}
         />
       </div>
       <p className="mt-2 text-sm text-muted-foreground">

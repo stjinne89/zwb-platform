@@ -7,6 +7,11 @@
 // Er zijn drie bronnen, in deze volgorde: de rij voor die specifieke week, de
 // standaardrij van het lid, en anders het oude available_days. Die laatste kent
 // geen minuten; een aangevinkte dag blijft daar dus onbeperkt.
+//
+// Sinds 0384 staan er per rij ook krachtdagen bij (strength_days): de weekdagen
+// waarop het lid krachttraining doet. Het schema plant daar geen sleutelsessie
+// en liefst ook niet de dag erna (strength-plan.ts). De loaders lezen met "*",
+// zodat de beschikbaarheid blijft werken zolang 0384 nog niet is toegepast.
 
 import type { createAdminClient } from "@/lib/supabase/admin";
 
@@ -37,6 +42,8 @@ export type Availability = {
   /** Maandag van de week, of null bij het standaardpatroon. */
   weekStart: string | null;
   minutesByDay: MinutesByDay;
+  /** Weekdagen met krachttraining (0384). */
+  strengthDays: WeekdaySlug[];
   source: AvailabilitySource;
 };
 
@@ -45,6 +52,8 @@ export type AvailabilityWeekMinutes = {
   /** Maandag van de week. */
   weekStart: string;
   minutesByDay: MinutesByDay;
+  /** Leeg als het lid die week geen krachtdag aanvinkte; ontbreekt alleen buiten de loaders. */
+  strengthDays?: WeekdaySlug[];
 };
 
 /**
@@ -53,6 +62,8 @@ export type AvailabilityWeekMinutes = {
  */
 export type AvailabilityPlan = {
   default: MinutesByDay | null;
+  /** Krachtdagen van het standaardpatroon. */
+  defaultStrengthDays?: WeekdaySlug[];
   weeks: AvailabilityWeekMinutes[];
 };
 
@@ -100,6 +111,20 @@ export function normalizeMinutesByDay(value: unknown): MinutesByDay {
   return result;
 }
 
+/** Alleen bekende weekdagen, elk één keer, in de volgorde van de week. */
+export function normalizeStrengthDays(value: unknown): WeekdaySlug[] {
+  const chosen = new Set(Array.isArray(value) ? value.map(String) : []);
+  return WEEKDAY_SLUGS.filter((day) => chosen.has(day));
+}
+
+/** De aangevinkte krachtdagen uit een formulier (`strength_ma` t/m `strength_zo`). */
+export function strengthDaysFromForm(formData: FormData): WeekdaySlug[] {
+  return WEEKDAY_SLUGS.filter((day) => {
+    const value = formData.get(`strength_${day}`);
+    return value === "1" || value === "on" || value === "true";
+  });
+}
+
 /** Uit het oude available_days: aangevinkt = beschikbaar zonder minutenlimiet. */
 function fromAvailableDays(days: string[] | null | undefined): MinutesByDay {
   const available = new Set(days ?? []);
@@ -123,7 +148,7 @@ export async function loadAvailability(
 
   const { data: rows } = await admin
     .from("training_availability")
-    .select("week_start, minutes_by_day")
+    .select("*")
     .eq("profile_id", profileId)
     .or(week ? `week_start.eq.${week},week_start.is.null` : "week_start.is.null");
 
@@ -132,6 +157,7 @@ export async function loadAvailability(
     return {
       weekStart: week,
       minutesByDay: normalizeMinutesByDay(forWeek.minutes_by_day),
+      strengthDays: normalizeStrengthDays(forWeek.strength_days),
       source: "week",
     };
   }
@@ -141,6 +167,7 @@ export async function loadAvailability(
     return {
       weekStart: week,
       minutesByDay: normalizeMinutesByDay(fallback.minutes_by_day),
+      strengthDays: normalizeStrengthDays(fallback.strength_days),
       source: "default",
     };
   }
@@ -156,6 +183,7 @@ export async function loadAvailability(
   return {
     weekStart: week,
     minutesByDay: fromAvailableDays(goal?.available_days as string[] | null),
+    strengthDays: [],
     source: "goal",
   };
 }
@@ -180,28 +208,34 @@ export async function loadAvailabilityRange(
 
   const { data: rows } = await admin
     .from("training_availability")
-    .select("week_start, minutes_by_day")
+    .select("*")
     .eq("profile_id", profileId)
     .or(`and(week_start.gte.${firstWeek},week_start.lte.${lastWeek}),week_start.is.null`)
     .order("week_start", { ascending: true });
 
   const weeks: AvailabilityWeekMinutes[] = [];
   let fallback: MinutesByDay | null = null;
+  let fallbackStrength: WeekdaySlug[] = [];
 
   for (const row of rows ?? []) {
     if (row.week_start == null) {
       fallback = normalizeMinutesByDay(row.minutes_by_day);
+      fallbackStrength = normalizeStrengthDays(row.strength_days);
       continue;
     }
     // Ook hier filteren en niet alleen in de query: een week buiten het venster
     // hoort de planner niet te zien, wat de kolom ook teruggeeft.
     const week = String(row.week_start).slice(0, 10);
     if (week < firstWeek || week > lastWeek) continue;
-    weeks.push({ weekStart: week, minutesByDay: normalizeMinutesByDay(row.minutes_by_day) });
+    weeks.push({
+      weekStart: week,
+      minutesByDay: normalizeMinutesByDay(row.minutes_by_day),
+      strengthDays: normalizeStrengthDays(row.strength_days),
+    });
   }
 
   weeks.sort((a, b) => a.weekStart.localeCompare(b.weekStart));
-  return { default: fallback, weeks };
+  return { default: fallback, defaultStrengthDays: fallbackStrength, weeks };
 }
 
 /**
@@ -225,7 +259,29 @@ export async function availabilityForAi(
       weekStart: week.weekStart,
       minutesByDay: week.minutesByDay as Record<string, number>,
     })),
+    strengthDays: strengthDatesInRange(plan, from, to),
   };
+}
+
+/**
+ * De datums in het bereik waarop het lid krachttraining doet: de krachtdagen
+ * van de eigen rij van die week, anders die van de standaard. Een week met een
+ * eigen rij volgt alleen die rij, ook als daar geen krachtdag in staat.
+ */
+export function strengthDatesInRange(plan: AvailabilityPlan, from: string, to: string): string[] {
+  const dates: string[] = [];
+  for (let day = from; day <= to; day = shiftDay(day, 1)) {
+    const week = plan.weeks.find((row) => row.weekStart === mondayKey(day));
+    const days = week ? (week.strengthDays ?? []) : (plan.defaultStrengthDays ?? []);
+    if (days.includes(weekdayOf(day))) dates.push(day);
+  }
+  return dates;
+}
+
+function shiftDay(dayKey: string, days: number): string {
+  const date = new Date(`${dayKey}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
 }
 
 /**

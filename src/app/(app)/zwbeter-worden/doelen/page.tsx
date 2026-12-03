@@ -77,6 +77,7 @@ export default async function ZwbeterWordenGoalsPage({ searchParams }: SearchPar
   // Al eerder ingevuld? Dan begint het formulier daarmee in plaats van op nul.
   const bestaand = await loadAvailability(viewer.admin, viewer.user.id, null).catch(() => null);
   const availability = (bestaand?.minutesByDay ?? {}) as Record<string, number>;
+  const strengthDays = bestaand?.strengthDays ?? [];
 
   const goals = (goalRows ?? []) as GoalRow[];
 
@@ -259,7 +260,7 @@ export default async function ZwbeterWordenGoalsPage({ searchParams }: SearchPar
                 ))}
               </select>
             </label>
-            <GoalAvailability initial={availability} />
+            <GoalAvailability initial={availability} initialStrength={strengthDays} />
             <label className="sm:col-span-2 text-sm">
               Blessures, risico&apos;s of aandachtspunten
               <textarea

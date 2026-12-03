@@ -37,6 +37,7 @@ import type {
   WeekPlan,
 } from "@/lib/training/engine/types";
 import { OPTIONAL_REST_RIDE_MINUTES } from "@/lib/training/workouts";
+import { strengthConflict } from "@/lib/training/strength-plan";
 
 /** Aangevinkte dag zonder minuten (goal.availableDays): zo lang mag een sessie hooguit. */
 const UNBOUNDED_DAY_MINUTES = 300;
@@ -330,11 +331,15 @@ function composeWeek(state: State, week: WeekPlan, variant: number, range: PlanW
   }
 
   // Sleutelsessies: niet naast een andere sleutelsessie, race of test; liefst niet naast de lange rit.
+  // Nooit op een krachtdag, liefst ook niet de dag erna (strength-plan.ts).
+  const strengthDates = new Set(input.availability?.strengthDays ?? []);
   for (const form of keyForms) {
     const day = free()
-      .filter((date) => !nextToHard(state, date))
+      .filter((date) => !nextToHard(state, date) && strengthConflict(date, strengthDates) !== "same")
       .sort(
         (a, b) =>
+          Number(strengthConflict(a, strengthDates) === "after") -
+            Number(strengthConflict(b, strengthDates) === "after") ||
           Number(nextTo(a, longDay)) - Number(nextTo(b, longDay)) ||
           caps.get(b)! - caps.get(a)! ||
           a.localeCompare(b),
