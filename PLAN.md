@@ -8,10 +8,11 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 gaat stabiliteit voor nieuwe features.
 
 0. **Bijgesteld — Overstappen naar intervals.icu bewaart de Strava-ritten
-   (2026-12-03), geen migratie.** Commit: zie git log, nog niet gepusht.
-   Aanleiding: Karen van de Rakt verloor bij haar overstap haar ritten van
-   oktober tot nu. **Open:** Karens ritten terughalen (zie de ronde) en de
-   wijziging pushen. Zie de ronde met dezelfde naam.
+   (2026-12-03), geen migratie.** Commit `7cc0a6d4`, op 2026-12-03 gepusht naar
+   `main` (eigenaar: "Push"). Aanleiding: Karen van de Rakt verloor bij haar
+   overstap haar ritten van oktober tot nu. **Open, bij de eigenaar, uiterlijk
+   2026-12-09:** kiezen of Karens data terugkomt uit de back-up van 2 december
+   (zie de ronde met dezelfde naam).
 
 0. **Gebouwd — DS-opname in de race-analyse (2026-12-02), migratie `0383`.**
    Commit `c51bf108`, op 2026-12-03 gepusht naar `main` (eigenaar: "Ja, toepassen
@@ -13393,7 +13394,8 @@ ontbrekende pakket `uqr` in deze worktree.
 
 ### Bijgesteld — Overstappen naar intervals.icu bewaart de Strava-ritten
 
-**2026-12-03.** Geen migratie. Lokaal: unit-tests (`strava-keep-data`, met een
+**2026-12-03.** Commit `7cc0a6d4`, gepusht naar `main` op 2026-12-03 (eigenaar:
+"Push"). Geen migratie. Lokaal: unit-tests (`strava-keep-data`, met een
 nieuwe test voor de overstap), lint en `tsc` schoon op de gewijzigde bestanden.
 Niet met een echt account getest.
 
@@ -13439,7 +13441,18 @@ wist haar intervals-ritten en laat Strava alles opnieuw ophalen, ook de historie
 van vóór december 2025. Daarna kan ze, na de push, opnieuw overstappen. Niet
 terug te halen: de koppelingen van de 72 trainingsverslagen (de detectie legt
 alleen recente ritten opnieuw vast) en de administratie van de
-ZWBeter-samenvattingen (cascade). Een databaseback-up is niet bekeken.
+ZWBeter-samenvattingen (cascade).
+
+**Back-up (nagekeken 2026-12-03 in het dashboard).** Pro-plan: dagelijkse
+fysieke back-ups, zeven dagen terug, geen PITR. Die van **2 december 01:31 UTC**
+is van vóór de overstap (2 december ~19:39 UTC) en heeft haar Strava-ritten,
+samenvattingen en de oude koppelingen. Hij verloopt rond **9 december**. Een
+fysieke back-up is niet te downloaden, en terugzetten op productie wist alles
+van daarna. De route is **Restore to new project** (bèta, kost een tijdelijk
+project): daar Karens rijen uit `strava_activities` en
+`strava_activity_summaries` halen, in productie terugzetten en het tijdelijke
+project weer verwijderen. Ritten die op 2 december overdag binnenkwamen, staan
+niet in die back-up. Nog niet gedaan: wacht op een besluit van de eigenaar.
 
 ### Gebouwd — Meetcheck fase 2 en 3: de captain en tegenstanders (0382)
 
