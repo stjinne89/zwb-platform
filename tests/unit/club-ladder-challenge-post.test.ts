@@ -37,18 +37,18 @@ describe("parseDirectoryCaptains", () => {
 
 describe("formatChallengeDays", () => {
   it("schrijft dagen in één maand als rangtelwoorden", () => {
-    expect(formatChallengeDays(["2026-11-19", "2026-11-18"])).toBe("the 18th or 19th");
-    expect(formatChallengeDays(["2026-11-01", "2026-11-02", "2026-11-03"])).toBe("the 1st, 2nd or 3rd");
-    expect(formatChallengeDays(["2026-11-11", "2026-11-12", "2026-11-13"])).toBe("the 11th, 12th or 13th");
+    expect(formatChallengeDays(["2026-11-19", "2026-11-18"])).toBe("Nov 18th or 19th");
+    expect(formatChallengeDays(["2026-11-01", "2026-11-02", "2026-11-03"])).toBe("Nov 1st, 2nd or 3rd");
+    expect(formatChallengeDays(["2026-11-11", "2026-11-12", "2026-11-13"])).toBe("Nov 11th, 12th or 13th");
   });
 
   it("zet de maand erbij over een maandgrens", () => {
-    expect(formatChallengeDays(["2026-11-30", "2026-12-01"])).toBe("30 Nov or 1 Dec");
+    expect(formatChallengeDays(["2026-11-30", "2026-12-01"])).toBe("Nov 30th or Dec 1st");
   });
 
   it("negeert lege velden", () => {
     expect(formatChallengeDays(["", ""])).toBe("??");
-    expect(formatChallengeDays(["2026-11-18", ""])).toBe("the 18th");
+    expect(formatChallengeDays(["2026-11-18", ""])).toBe("Nov 18th");
   });
 });
 
@@ -84,10 +84,10 @@ describe("buildChallengePost", () => {
         { name: "Geen Captain", ladderTeamId: 10, position: 15, captains: [] },
       ],
     });
-    expect(post.title).toBe("ZWBandits vs ?? On the 18th or 19th");
+    expect(post.title).toBe("ZWBandits vs ?? On Nov 18th or 19th");
     expect(post.body).toBe(
       [
-        "We are looking for a race on the 18th or 19th approx 20:00 CET",
+        "We are looking for a race on Nov 18th or 19th approx 20:00 CET",
         "@elliott0969 (CLS Chasers)",
         "@vice_bak (BAKPDL C)",
         "Geen Captain",
@@ -139,7 +139,7 @@ describe("uitdagers zoeken", () => {
         { name: "Ploeg 11", ladderTeamId: 11, position: 11, captains: [{ name: "A B", role: "captain", discordName: "ab" }] },
       ],
     });
-    expect(post.title).toBe("ZWBandits vs ?? On the 25th");
-    expect(post.body).toBe("Looking for a challenger on the 25th approx 20:00 CET\n@ab (Ploeg 11)");
+    expect(post.title).toBe("ZWBandits vs ?? On Nov 25th");
+    expect(post.body).toBe("Looking for a challenger on Nov 25th approx 20:00 CET\n@ab (Ploeg 11)");
   });
 });

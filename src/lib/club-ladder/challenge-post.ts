@@ -1,7 +1,7 @@
 import { normalizeTeamName } from "@/lib/ladder";
 
 // Een uitdaging in het race-organisation-kanaal van de Club Ladder-Discord:
-// titel "<ploeg> vs ?? On the 18th or 19th" en een tekst met de captains van de
+// titel "<ploeg> vs ?? On Nov 18th or 19th" en een tekst met de captains van de
 // ploegen die je mag uitdagen, zoals captains dat daar zelf posten (2026-11-11).
 // Puur, want de dialoog bouwt de tekst in de browser terwijl je kiest.
 
@@ -91,13 +91,20 @@ function validDates(dates: string[]) {
   return [...new Set(dates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
 }
 
-/** "the 18th or 19th"; over een maandgrens "30 Nov or 1 Dec". */
+/**
+ * "Dec 7th", "Nov 18th or 19th"; over een maandgrens "Nov 30th or Dec 1st".
+ * Niet "the 7th": dat leest als het Nederlandse "de zevende" (2026-12-03).
+ */
 export function formatChallengeDays(dates: string[]) {
   const days = validDates(dates);
   if (days.length === 0) return "??";
-  const months = new Set(days.map((d) => d.slice(0, 7)));
-  if (months.size === 1) return `the ${joinOr(days.map((d) => ordinal(Number(d.slice(8)))))}`;
-  return joinOr(days.map((d) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`));
+  return joinOr(
+    days.map((d, i) => {
+      const day = ordinal(Number(d.slice(8)));
+      const sameMonth = i > 0 && days[i - 1].slice(0, 7) === d.slice(0, 7);
+      return sameMonth ? day : `${MONTHS[Number(d.slice(5, 7)) - 1]} ${day}`;
+    }),
+  );
 }
 
 /** CET of CEST op die dag, voor een tijd in Nederland. */

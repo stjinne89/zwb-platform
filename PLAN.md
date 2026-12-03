@@ -13367,6 +13367,30 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Bijgesteld — Club Ladder-uitdaging: datum weghalen en de maand in de titel
+
+**2026-12-03, geen migratie; commit "Club Ladder-uitdaging: datum weghalen,
+maand in de titel".** Op verzoek van de eigenaar, met een screenshot van de
+iPhone: "de tweede datum kan ik niet verwijderen", en de titel liever "On Dec
+7th" dan "On the 7th", omdat dat laatste het Nederlandse "de zevende" is.
+
+- **Datum weghalen.** Het blok begon met twee lege datumvelden, en een
+  datumveld op iOS heeft geen wisknop: een gekozen tweede dag bleef staan.
+  Nu begint het met één veld, "+ dag" voegt er een toe, en zodra er meer dan
+  één is staat naast elk veld een kruisje.
+- **Maand in de titel en de tekst.** `formatChallengeDays` geeft "Dec 7th",
+  "Nov 18th or 19th" en over een maandgrens "Nov 30th or Dec 1st" (was "the
+  7th", "the 18th or 19th" en "30 Nov or 1 Dec"). De maand staat alleen
+  vóór de eerste dag van die maand.
+
+**Bewust niet:** geen wisknop in het eerste veld; zonder dag is er niets te
+kopiëren, en een andere dag kiezen kan altijd.
+
+**Niet lokaal gecontroleerd:** het blok is niet in de browser of op een
+iPhone gezien. Vitest `club-ladder-challenge-post` 13 groen (verwachtingen
+aangepast), eslint schoon; `tsc` geeft alleen de bekende fout over het
+ontbrekende pakket `uqr` in deze worktree.
+
 ### Bijgesteld — Overstappen naar intervals.icu bewaart de Strava-ritten
 
 **2026-12-03.** Geen migratie. Lokaal: unit-tests (`strava-keep-data`, met een
@@ -24739,7 +24763,9 @@ een post van Jeroen in `emea-race-organisation`. Geen migratie.
   de ladder wacht. Daarna kies je dagen en een tijd, vink je ploegen aan (een
   ploeg met een geplande wedstrijd staat uit) en kopieer je titel en tekst
   apart, want een Discord-forumpost heeft die twee velden. De titel is
-  "<ploeg> vs ?? On the 18th or 19th", de tekst "We are looking for a race on
+  "<ploeg> vs ?? On Nov 18th or 19th" (tot 2026-12-03 "On the 18th or 19th",
+  zie de ronde "Bijgesteld — Club Ladder-uitdaging: datum weghalen en de
+  maand in de titel"), de tekst "We are looking for a race on
   ... approx 20:00 CET" met per ploeg `@discordnaam (ploeg)`: de captain, of de
   vice-captain als de captain geen Discord-naam heeft. CET of CEST volgt uit
   de eerste dag. Open Discord opent het kanaal uit

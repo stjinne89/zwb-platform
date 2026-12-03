@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { ArrowUpRight, Check, Copy, Megaphone, UserPlus } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Megaphone, UserPlus, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   buildChallengePost,
@@ -42,7 +42,7 @@ export function LadderChallengePost({
   const [chosen, setChosen] = useState<Set<string>>(
     () => new Set(candidates.filter((c) => !c.planned).map((c) => c.name)),
   );
-  const [dates, setDates] = useState<string[]>(["", ""]);
+  const [dates, setDates] = useState<string[]>([""]);
   const [time, setTime] = useState("20:00");
   const [copied, setCopied] = useState<"title" | "body" | null>(null);
 
@@ -105,14 +105,27 @@ export function LadderChallengePost({
     <div className="w-full space-y-4 rounded-md border bg-background p-3">
       <div className="flex flex-wrap items-end gap-2">
         {dates.map((date, index) => (
-          <input
-            key={index}
-            type="date"
-            value={date}
-            onChange={(event) => setDates((current) => current.map((d, i) => (i === index ? event.target.value : d)))}
-            aria-label={`Dag ${index + 1}`}
-            className={FIELD}
-          />
+          <div key={index} className="flex items-center gap-1">
+            <input
+              type="date"
+              value={date}
+              onChange={(event) => setDates((current) => current.map((d, i) => (i === index ? event.target.value : d)))}
+              aria-label={`Dag ${index + 1}`}
+              className={FIELD}
+            />
+            {dates.length > 1 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setDates((current) => current.filter((_, i) => i !== index))}
+                aria-label={`Dag ${index + 1} weghalen`}
+                className="min-h-11 min-w-11 sm:min-h-0 sm:min-w-0"
+              >
+                <X className="size-4" />
+              </Button>
+            )}
+          </div>
         ))}
         {dates.length < 4 && (
           <Button type="button" variant="ghost" size="sm" onClick={() => setDates((current) => [...current, ""])}>
