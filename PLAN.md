@@ -10,9 +10,10 @@ gaat stabiliteit voor nieuwe features.
 0. **Bijgesteld — Overstappen naar intervals.icu bewaart de Strava-ritten
    (2026-12-03), geen migratie.** Commit `7cc0a6d4`, op 2026-12-03 gepusht naar
    `main` (eigenaar: "Push"). Aanleiding: Karen van de Rakt verloor bij haar
-   overstap haar ritten van oktober tot nu. **Open, bij de eigenaar, uiterlijk
-   2026-12-09:** kiezen of Karens data terugkomt uit de back-up van 2 december
-   (zie de ronde met dezelfde naam).
+   overstap haar ritten van oktober tot nu. Op 2026-12-03 uit de back-up van
+   2 december teruggezet (eigenaar: "Ja, terugzetten"). **Open:** het tijdelijke
+   Supabase-project `zwb-herstel-karen-2dec` verwijderen; Karen moet Garmin en
+   Zwift weer rechtstreeks aan intervals.icu koppelen. Zie de ronde met dezelfde naam.
 
 0. **Gebouwd — DS-opname in de race-analyse (2026-12-02), migratie `0383`.**
    Commit `c51bf108`, op 2026-12-03 gepusht naar `main` (eigenaar: "Ja, toepassen
@@ -13452,7 +13453,35 @@ van daarna. De route is **Restore to new project** (bèta, kost een tijdelijk
 project): daar Karens rijen uit `strava_activities` en
 `strava_activity_summaries` halen, in productie terugzetten en het tijdelijke
 project weer verwijderen. Ritten die op 2 december overdag binnenkwamen, staan
-niet in die back-up. Nog niet gedaan: wacht op een besluit van de eigenaar.
+niet in die back-up.
+
+**Teruggezet (2026-12-03, eigenaar: "Ja, terugzetten").** De back-up van
+2 december is teruggezet in een tijdelijk project `zwb-herstel-karen-2dec`. De
+eigenaar haalde met een dblink-script (eigen wachtwoord, in de SQL-editor) Karens
+rijen als jsonb naar een hulpschema `herstel_karen` in productie. Daarna is in
+één transactie via de connector teruggezet:
+
+- 4.539 Strava-ritten (vanaf mei 2017) en 210 samenvattingen;
+- 521 van de 525 intervals-ritten waren dezelfde rit (zelfde regel als
+  `isDuplicateRecording`) en zijn weggehaald. Verwijzingen ernaar
+  (trainingsverslagen, ZWBlokken) gaan nu naar de Strava-rit. Vier ritten zonder
+  Strava-tegenhanger (drie van 0 km, één van 5,6 km) bleven staan;
+- 23 cols, 63 segmenttijden (alle 25 bestaande rijen vervangen: de back-up had
+  dezelfde of betere tijden), 9 fietsen met 4 bandensets en 1 weggehaalde dubbele
+  opname;
+- 7 trainingsverslagen met hun oude koppeling, en 5 trainingen (26 en 28
+  november, 1 december) weer op voltooid;
+- 17 weekbadges. 16 daarvan waren op 2 december om 19:39 aan een ander lid
+  toegekend, omdat `awardCompletedAchievementWeeks` de weken zonder Karens ritten
+  opnieuw had berekend. Die 16 zijn bij dat andere lid weer weggehaald; in de
+  back-up had alleen Karen ze. Een eventuele melding aan die leden is niet terug
+  te draaien.
+
+Nagekeken: per week weer precies één winnaar, geen trainingsverslag naar een
+ontbrekende rit. Hulpschema en extensie `dblink` daarna verwijderd. Karens schema
+is niet door de overstap veranderd: de aanpassing van 2 december is van 05:00,
+vóór de overstap. Niet terug: haar ritten van 2 december zelf (na de back-up, en
+in intervals.icu alleen Strava-stubs).
 
 ### Gebouwd — Meetcheck fase 2 en 3: de captain en tegenstanders (0382)
 
