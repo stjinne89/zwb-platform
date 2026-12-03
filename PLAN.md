@@ -8,11 +8,13 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 gaat stabiliteit voor nieuwe features.
 
 0. **Gebouwd — Krachttraining in het fietsschema (2026-12-03), migratie
-   `0385`.** Lokaal gecommit, niet gepusht; 0385 is **niet toegepast**.
+   `0385`.** Lokaal gecommit, niet gepusht. 0385 op 2026-12-03 via de
+   connector toegepast (versie `20261203160207`, eigenaar: "ja pas toe") en
+   nagekeken; eerst als 0384 gemaakt, hernummerd omdat de durability-test
+   0384 al had.
    Opdracht van de eigenaar: een vinkje Kracht per dag in de beschikbaarheid,
    en "geen sleutelsessie op dezelfde dag als kracht". Privacyzin aangepast
-   zonder nieuwe versie (eigenaar: "Ja"). **Open:** vóór de push `origin/main`
-   op het migratienummer nakijken en 0385 toepassen. Zie de ronde met dezelfde
+   zonder nieuwe versie (eigenaar: "Ja"). **Open:** pushen. Zie de ronde met dezelfde
    naam.
 
 0. **Gebouwd — Trainerkalender: cijfers van een gereden training
@@ -13426,10 +13428,12 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ### Gebouwd — Krachttraining in het fietsschema
 
 **2026-12-03, migratie `0385_training_availability_strength_days.sql`.**
-Lokaal gecommit (de commit met deze ronde), niet gepusht. 0385 is **niet
-toegepast** en lokaal niet op Supabase te testen (geen Docker of config); de
-baseline-test speelt hem wel af op PGlite. Vóór de push: `origin/main` op het
-nummer nakijken, dan toepassen.
+Lokaal gecommit (de commit met deze ronde), niet gepusht. Eerst als 0384
+gemaakt; hernummerd naar 0385 omdat "Een wedstrijd als durability-test" 0384
+al had. Op 2026-12-03 via de connector toegepast (versie `20261203160207`,
+eigenaar: "ja pas toe") en nagekeken: kolom, standaard `'{}'` en de controle
+op weekdagen staan, nog geen rij met krachtdagen. Lokaal niet op Supabase te
+testen; de baseline-test speelt hem wel af op PGlite.
 
 **Waarom.** Karen deed op 3 december krachttraining terwijl er "Drempel 3x12"
 gepland stond, en het schema wist dat niet: de planner las alleen ritten, en
