@@ -8,11 +8,13 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 gaat stabiliteit voor nieuwe features.
 
 0. **Gebouwd — DS-opname in de race-analyse (2026-12-02), migratie `0383`.**
-   De commit die dit punt toevoegt, niet gepusht; 0383 niet toegepast. Upload
+   Commit `c51bf108`, op 2026-12-03 gepusht naar `main` (eigenaar: "Ja, toepassen
+   en pushen"); 0383 dezelfde dag vóór de push via de connector toegepast
+   (versie `20261203074607`) en nagekeken. Upload
    van een Director Sportif-opname onder "Waar je reed" bij je race: plek in de
-   groep, sprints naast je punten, lossen, powerups, draft. **Open:** 0383
-   toepassen vóór de push; de privacyzin zonder nieuwe versie voorleggen; de
-   pagina in de browser bekijken met de opname van Bon Voyage. Zie de ronde
+   groep, sprints naast je punten, lossen, powerups, draft. De privacyzin gaat zonder nieuwe versie (eigenaar, zelfde
+   antwoord). **Open:** de pagina in de browser bekijken en de opname van Bon
+   Voyage uploaden. Zie de ronde
    "Onderzocht en gebouwd — Director Sportif", punt "In de race-analyse".
 
 0. **Gebouwd — Live stand: WTRL-teams mee naar de volgende ronde (2026-12-02),
@@ -15104,7 +15106,7 @@ toegepast. Daarna gecontroleerd: `authenticated` leest van `tv_devices` alleen
   - **Getest:** `ds-capture-race.test.ts` (nagebouwde race van vier minuten)
     en het script één keer vanaf de opdrachtregel op een nagemaakte opname.
     Sinds 2026-12-02 ook op een echte opname, zie het volgende punt.
-- **Eerste echte opname (2026-12-02, commit `92744981`, niet gepusht, geen migratie).** Twee
+- **Eerste echte opname (2026-12-02, commit `92744981`, op 2026-12-03 gepusht naar `main` met de ronde hieronder, geen migratie).** Twee
   opnames van de eigenaar van 2026-12-01. De eerste (4,5 min) had in geen
   enkele seconde eigen gegevens (`me` leeg): onbruikbaar, de scripts gaven een
   lege uitkomst zonder dat te zeggen. De tweede (75 min, Bon Voyage, 31,4 km
@@ -15118,8 +15120,8 @@ toegepast. Daarna gecontroleerd: `authenticated` leest van `tv_devices` alleen
   Dat past bij de box, maar minder diep dan de DS-regel (23–31 %): één rit,
   geen bewijs. ~~**Niet** gedaan: een melding als `me` ontbreekt.~~ In de app
   meldt de upload dat nu ("geen eigen gegevens van een race"); de scripts nog niet.
-- **In de race-analyse (2026-12-02, de commit die dit punt toevoegt, migratie
-  `0383`, niet toegepast, niet gepusht).** Vraag van de eigenaar: de twee
+- **In de race-analyse (2026-12-02, commit `c51bf108`, migratie `0383`, op
+  2026-12-03 toegepast en gepusht naar `main`; eigenaar: "Ja, toepassen en pushen").** Vraag van de eigenaar: de twee
   bestanden (opname en racekaart) samen met de uitslag en live-stand in de
   race-analyse; op het voorstel "Nee je mag dit bouwen" (geen losse proef eerst).
   - **Rekenwerk gedeeld:** `scripts/ds-capture-*.mjs` verhuisd naar
@@ -15144,12 +15146,14 @@ toegepast. Daarna gecontroleerd: `authenticated` leest van `tv_devices` alleen
     `/hulp/racen#racen-begrippen`). Weghalen en vervangen met een knop.
   - **0383 `race_ds_rides`:** per lid en Zwift-event de samenvatting (jsonb,
     < 64 kB), RLS alleen de eigen rij lezen, schrijven en weghalen. Zonder 0383
-    toont de pagina de uploadknop, maar faalt bewaren ("Bewaren lukte niet"):
-    **eerst 0383 toepassen, dan pushen.** Nummer na `0382` op `origin/main`
-    (gecheckt 2026-12-02).
-  - **Privacy:** een zin in `/privacy#racen`, zonder nieuwe privacyversie
-    (voorstel: uploaden is de toestemming, alleen eigen uitkomsten, alleen voor
-    jezelf); **nog voorleggen aan de eigenaar**. Hulp: een punt "Opname" in de
+    toont de pagina de uploadknop, maar faalt bewaren ("Bewaren lukte niet").
+    Nummer na `0382` op `origin/main` en op productie (gecheckt 2026-12-03).
+    Toegepast via de connector (versie `20261203074607`); nagekeken: RLS aan,
+    vier eigen-rij-policy's (select, insert, update, delete), 0 rijen. `anon`
+    heeft de standaard tabelrechten, maar geen policy, dus ziet niets.
+  - **Privacy:** een zin in `/privacy#racen`, bewust zonder nieuwe
+    privacyversie: uploaden is de toestemming, alleen eigen uitkomsten, alleen
+    voor jezelf (eigenaar 2026-12-03: "Ja, toepassen en pushen" op die vraag). Hulp: een punt "Opname" in de
     sectie Director Sportif, zoektermen erbij.
   - **Bewust niet:** de opname zelf of de anonieme renners bewaren; ploeggenoten
     in de opname herkennen; DS-uitkomsten voor captains of de ploeg (alleen het
