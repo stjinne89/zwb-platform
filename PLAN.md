@@ -32,6 +32,14 @@ gaat stabiliteit voor nieuwe features.
    rijen van de eigenaar een `strava_sport_type` krijgen en het label bij hem
    verdwijnt. Zie de ronde met dezelfde naam.
 
+0. **Gebouwd — Een wedstrijd als durability-test (2026-12-03), migratie
+   `0384`.** Lokale commit, niet gepusht; de migratie is nog niet toegepast.
+   Vraag van de eigenaar: de 20 minuten na 1000 kJ kunnen ook in een
+   wedstrijd vallen, en dan wil je die kunnen aanvinken. Voorstel, eigenaar:
+   "Ja". **Open:** de nieuwe zin in de privacyverklaring voorleggen, 0384
+   toepassen vóór of met de push, en het blok op een eigen race in de browser
+   bekijken. Zie de ronde met dezelfde naam.
+
 0. **Hersteld — Femkes schema: race-rit, racedag en nachtvolgorde
    (2026-12-03), geen migratie.** De commit die dit blok toevoegt, op
    2026-12-03 gepusht naar `main` (eigenaar: "push en d3f4fb29, 3771a05d en
@@ -13605,6 +13613,70 @@ de ontbrekende `uqr` in de gedeelde `node_modules`, los van deze ronde.
 > `tsc --noEmit` (alleen de bekende `uqr`-melding), eslint op de gewijzigde
 > bestanden. Volle suite: alleen migratietests met een time-out onder de load.
 > **Niet** lokaal te testen: de Strava-call en het wegschrijven in `raw`.
+
+### Gebouwd — Een wedstrijd als durability-test
+
+**2026-12-03, migratie `0384_durability_test_races`. Lokale commit (de commit
+die deze ronde toevoegt), niet gepusht.**
+
+- **De vraag.** De eigenaar: de durability-test meet hoe hard je 20 minuten
+  rijdt met 1000 kJ in de benen, "maar dat kan toch ook tijdens een wedstrijd
+  gebeuren en dat je dat dan kan aanvinken dat hij die mag meetellen?" Eerst
+  een voorstel; de eigenaar: "Ja".
+- **Waarom het past.** De test herkent geen rit maar een dag: op een testdag
+  leest `loadDurabilityTest` bij intervals.icu de beste 20 minuten na de
+  laagste kJ-stand (minstens 10 kJ/kg) en zet die tegen de beste 20 minuten
+  van de 90 dagen ervoor. Een racedag is voor die meting gelijk aan een
+  testdag.
+- **Wat er is.**
+  - Tabel `durability_test_races` (`profile_id`, `event_id`, `day`), RLS alleen
+    voor het lid zelf (lezen, toevoegen, weghalen). Geen foreign key naar
+    `events`: een kalenderevent dat opnieuw wordt gesynct, mag een test niet
+    stil laten verdwijnen. In de accountexport.
+  - `durabilityTestDays` (`server.ts`) telt een aangevinkte race als
+    afgevinkte dag; verder blijft alles gelijk: 90 dagen vers, een jaar
+    geldig, de nieuwste testdag met een uitslag telt (hooguit drie dagen
+    geprobeerd). Zonder 0384 geeft die vraag een fout en telt er gewoon geen
+    race mee.
+  - `raceDurabilityTest` (`server.ts`): voor één race wat hij als test zou
+    opleveren (`durabilityTestFrom` en `durabilityTestDecline` op de racedag),
+    of hij aangevinkt is en of er een nieuwere testdag is.
+  - Blok "Durability-test" op de eigen racepagina
+    (`/zwbeter-worden/racen/[eventId]`, ZRL en andere races uit de kalender),
+    in `Suspense` zodat de vraag aan intervals.icu de pagina niet ophoudt:
+    "331 W na 1000 kJ · 3,1% per 10 kJ/kg" en het vinkje "Telt als
+    durability-test". Alleen zichtbaar als de race 20 minuten na het werk
+    heeft, of al aangevinkt is. Is er een nieuwere test, dan staat er "Je test
+    van … is nieuwer en telt" en geen vinkje (wel om een aangevinkte race uit
+    te zetten). De server-action `setRaceDurabilityTest` haalt de dag uit
+    `events.start_at`, niet uit de browser.
+  - Teksten: `/hulp` (ZWBriljant, "Een wedstrijd als test", met dat een
+    aangevinkte race een oudere test vervangt, ook als hij slechter is), een
+    aandachtspunt in het protocol Durability-test, zoekwoorden, en één zin in
+    de privacyverklaring ("Vink je een race aan als test, dan bewaren we welke
+    race en de dag").
+- **Bewust niet gebouwd:**
+  - races vanzelf laten meetellen: in een race is de beste 20 minuten na het
+    werk vaak geen 20 minuten voluit (draft, korte finale), en dat telt als
+    verval. Daarom alleen met het vinkje;
+  - de beste in plaats van de nieuwste uitslag laten tellen: dat verandert ook
+    hoe de bestaande test telt. Het voorbeeld naast het vinkje laat zien wat
+    de race oplevert;
+  - een race uit een geplakte Zwift-link (`/racen/zwift/[id]`) zonder
+    kalenderevent: er is dan geen `event_id`;
+  - de huidige testuitslag naast het voorbeeld: dat kost een tweede vraag aan
+    intervals.icu per racepagina.
+- **Gewicht.** Het voorbeeld rekent met het gewicht uit het powerprofiel of
+  het profiel. ZWBriljant valt daarnaast terug op intervals.icu en Zwift; heeft
+  een lid alleen daar een gewicht, dan staat er geen blok.
+- **Geverifieerd:** tsc (alleen de bestaande fout over `uqr` in
+  `src/app/tv/_actions.ts`), eslint op de gewijzigde bestanden, alle
+  unittests (twee time-outs in de volle run, `admin-areas` en
+  `intervals-ride-sync`, slagen los), een nieuw geval in
+  `briljant-snapshot.test.ts`.
+- **Niet geverifieerd:** de migratie (geen Docker of Supabase-config hier), het
+  blok in de browser, `next build`, en of de dagcurve van een racedag met
+  inrijden als aparte rit de kJ-stand haalt.
 
 ### Hersteld — Femkes schema: race-rit, racedag en nachtvolgorde
 

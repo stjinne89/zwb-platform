@@ -8,6 +8,8 @@ import { calendarEventForZwift } from "@/lib/zrl-analysis/load";
 import { checkOpponent, type OpponentCheckView } from "@/lib/meetcheck/opponent-server";
 import { deleteDsRide, saveDsRide, type SaveDsRideResult } from "@/lib/ds/ride-store";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { amsterdamDayKey } from "@/lib/training/zwbeterworden";
 
 export type OpenRaceState = { error: string | null };
 
@@ -55,4 +57,31 @@ export async function deleteDsRideAction(zwiftEventId: string): Promise<SaveDsRi
   const result = await deleteDsRide(await createClient(), user.id, String(zwiftEventId));
   if (result.ok) revalidatePath("/zwbeter-worden/racen", "layout");
   return result;
+}
+
+/**
+ * 0384: een race wel of niet als durability-test laten tellen. De dag komt uit
+ * het event, niet uit de browser.
+ */
+export async function setRaceDurabilityTest(eventId: string, on: boolean): Promise<{ ok: boolean }> {
+  const user = await getRequestUser();
+  if (!user) return { ok: false };
+  const id = String(eventId);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { ok: false };
+  const supabase = await createClient();
+  if (on) {
+    const { data: event } = await createAdminClient().from("events").select("start_at").eq("id", id).maybeSingle();
+    if (!event?.start_at || Date.parse(event.start_at as string) > Date.now()) return { ok: false };
+    const day = amsterdamDayKey(new Date(event.start_at as string));
+    const { error } = await supabase
+      .from("durability_test_races")
+      .upsert({ profile_id: user.id, event_id: id, day }, { onConflict: "profile_id,event_id", ignoreDuplicates: true });
+    if (error) return { ok: false };
+  } else {
+    const { error } = await supabase.from("durability_test_races").delete().eq("profile_id", user.id).eq("event_id", id);
+    if (error) return { ok: false };
+  }
+  revalidatePath(`/zwbeter-worden/racen/${id}`);
+  revalidatePath("/stats/zwbriljant");
+  return { ok: true };
 }

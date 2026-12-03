@@ -24,6 +24,7 @@ import { amsterdamDayKey } from "@/lib/training/zwbeterworden";
 import { loadTestProfileIds, onlyVisibleProfiles, withoutTestProfiles } from "@/lib/profiles/test-accounts";
 import { syncOnePowerProfile, type IntervalsConnectionRow } from "@/lib/teams/power-sync";
 import {
+  durabilityTestDecline,
   valueAt,
   type BriljantInput,
   type ConsistencyInput,
@@ -247,12 +248,12 @@ const DURABILITY_TEST_TRIES = 3;
 
 /**
  * De dagen van het laatste jaar waarop dit lid de durability-test reed: een
- * afgeronde training in het schema met die titel, of de afgevinkte taak van het
- * protocol. Nieuwste eerst.
+ * afgeronde training in het schema met die titel, de afgevinkte taak van het
+ * protocol, of een race die het lid als test aanvinkte (0384). Nieuwste eerst.
  */
 async function durabilityTestDays(admin: Admin, profileId: string, today: string): Promise<string[]> {
   const from = shiftDay(today, -(DURABILITY_TEST_VALID_DAYS - 1));
-  const [{ data: workouts }, { data: runs }] = await Promise.all([
+  const [{ data: workouts }, { data: runs }, { data: races }] = await Promise.all([
     admin
       .from("training_workouts")
       .select("scheduled_at, status")
@@ -262,6 +263,7 @@ async function durabilityTestDays(admin: Admin, profileId: string, today: string
       .gte("scheduled_at", `${shiftDay(from, -1)}T00:00:00Z`)
       .lt("scheduled_at", `${shiftDay(today, 1)}T23:59:59Z`),
     admin.from("member_protocols").select("id").eq("profile_id", profileId).eq("protocol_slug", DURABILITY_TEST_SLUG),
+    admin.from("durability_test_races").select("day").eq("profile_id", profileId).gte("day", from).lte("day", today),
   ]);
   const runIds = ((runs ?? []) as Array<{ id: string }>).map((run) => run.id);
   const { data: checks } = runIds.length
@@ -278,7 +280,7 @@ async function durabilityTestDays(admin: Admin, profileId: string, today: string
       day: amsterdamDayKey(new Date(row.scheduled_at)),
       status: row.status,
     })),
-    ((checks ?? []) as Array<{ day: string }>).map((row) => row.day),
+    [...((checks ?? []) as Array<{ day: string }>), ...((races ?? []) as Array<{ day: string }>)].map((row) => row.day),
     from,
     today,
   );
@@ -309,6 +311,58 @@ async function loadDurabilityTest(
     if (test) return test;
   }
   return null;
+}
+
+export type RaceDurabilityTest = {
+  /** De racedag ("YYYY-MM-DD"), Amsterdamse tijd. */
+  day: string;
+  /** Wat de race als test zou opleveren; null zonder 20 minuten na het werk. */
+  reading: (DurabilityTestInput & { decline: number }) | null;
+  ticked: boolean;
+  /** Een nieuwere testdag: dan telt die, niet deze race. */
+  newerTestDay: string | null;
+};
+
+/**
+ * Een race als durability-test (0384): wat hij zou opleveren, of hij aangevinkt
+ * is en of er een nieuwere test telt. Null zonder intervals.icu, zonder gewicht,
+ * of voor een race buiten het jaar dat een test geldt.
+ */
+export async function raceDurabilityTest(
+  admin: Admin,
+  profileId: string,
+  eventId: string,
+  startAt: number,
+  today = amsterdamDayKey(),
+): Promise<RaceDurabilityTest | null> {
+  const day = amsterdamDayKey(new Date(startAt));
+  if (day > today || day < shiftDay(today, -(DURABILITY_TEST_VALID_DAYS - 1))) return null;
+  const [connection, { data: power }, { data: profile }, { data: tick }, days] = await Promise.all([
+    loadConnection(admin, profileId),
+    admin.from("rider_power_profiles").select("weight_kg, curve_points_fatigue").eq("profile_id", profileId).maybeSingle(),
+    admin.from("profiles").select("weight_kg").eq("id", profileId).maybeSingle(),
+    admin.from("durability_test_races").select("day").eq("profile_id", profileId).eq("event_id", eventId).maybeSingle(),
+    durabilityTestDays(admin, profileId, today),
+  ]);
+  const pw = power as Pick<PowerRow, "weight_kg" | "curve_points_fatigue"> | null;
+  const weightKg = num(pw?.weight_kg) ?? num((profile as { weight_kg: unknown } | null)?.weight_kg);
+  if (!connection?.athlete_id || !weightKg) return null;
+  const thresholds = (pw?.curve_points_fatigue ?? []).map((curve) => curve.afterKj).sort((a, b) => a - b);
+  const curves = await fetchIntervalsDurabilityTestCurves(
+    connection.api_key,
+    connection.athlete_id,
+    day,
+    shiftDay(day, -(DURABILITY_TEST_FRESH_DAYS - 1)),
+    thresholds,
+  ).catch(() => null);
+  const test = curves ? durabilityTestFrom(day, curves.fresh, curves.fatigued, weightKg) : null;
+  const decline = durabilityTestDecline(test, weightKg);
+  return {
+    day,
+    reading: test && decline != null ? { ...test, decline } : null,
+    ticked: Boolean(tick),
+    newerTestDay: days.find((testDay) => testDay > day) ?? null,
+  };
 }
 
 /** Alles wat de steen van dit lid nu nodig heeft. Ontbrekende bronnen blijven leeg. */

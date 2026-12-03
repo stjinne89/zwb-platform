@@ -639,6 +639,7 @@ export const TRAINING_PROTOCOLS: Protocol[] = [
     cautions: [
       "Rij hem uitgerust, niet de dag na een zware training of een race.",
       "Zet in intervals.icu je laagste kJ-stand op 1000 kJ; anders kan de app de 20 minuten niet aflezen.",
+      "Een wedstrijd telt ook, als je na 1000 kJ 20 minuten voluit reed: vink hem aan onder je race bij Racen.",
     ],
     notFor: ["Zonder vermogensmeter of intervals.icu."],
     limits: [

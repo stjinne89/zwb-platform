@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { BackLink, EmptyState, SectionHeader } from "@/components/app-ui";
 import { ResponsiveTable, type ResponsiveColumn } from "@/components/ui/responsive-table";
@@ -13,6 +14,7 @@ import { GapChart } from "../_components/gap-chart";
 import { Chip, OwnRide, Stat, TipList, dateLabel } from "../_components/race-parts";
 import { PersonalRaceView } from "../_components/personal-race";
 import { DsRide } from "../_components/ds-ride";
+import { RaceDurabilityTest } from "../_components/race-durability-test";
 import { loadDsRide } from "@/lib/ds/ride-store";
 import { ExpectationStats, PointsSources, RaceTrendView, SegmentDepth, ZrsTrendView } from "../_components/race-depth";
 import { OpponentCheck } from "../_components/opponent-check";
@@ -178,7 +180,19 @@ export default async function RaceAnalysisPage({ params }: PageProps) {
     const personal = await loadCalendarPersonalRace(eventId, user, supabase);
     if (personal.status === "not-found") notFound();
     const dsRide = personal.status === "ok" ? await loadDsRide(supabase, user.id, personal.zwiftEventId) : null;
-    return <PersonalRaceView outcome={personal} dsRide={dsRide} />;
+    return (
+      <PersonalRaceView
+        outcome={personal}
+        dsRide={dsRide}
+        durabilityTest={
+          personal.status === "ok" ? (
+            <Suspense fallback={null}>
+              <RaceDurabilityTest profileId={user.id} eventId={eventId} startAt={personal.startAt} />
+            </Suspense>
+          ) : null
+        }
+      />
+    );
   }
   const [outcome, opponentScope] = await Promise.all([
     loadRaceAnalysis(eventId, user, access, supabase),
@@ -236,6 +250,12 @@ export default async function RaceAnalysisPage({ params }: PageProps) {
       )}
 
       {ownRider && <DsRide zwiftEventId={event.zwiftEventId} eventId={event.id} summary={dsRide} ownSegments={ownRider.segments} />}
+
+      {ownRider && (
+        <Suspense fallback={null}>
+          <RaceDurabilityTest profileId={user.id} eventId={event.id} startAt={Date.parse(String(event.startAt))} />
+        </Suspense>
+      )}
 
       {viewer !== "rider" && (teamTips.length > 0 || riderTips.length > 0) && (
         <section className="space-y-3">

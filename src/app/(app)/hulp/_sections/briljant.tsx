@@ -60,7 +60,19 @@ export function BriljantHelp() {
                 Protocollen
               </Link>
               : 1000 kJ op duurtempo en daarna 20 minuten voluit. Start het protocol vóór je rijdt en vink de test af op
-              de dag zelf of de dag erna, ook als je een schema hebt. De uitslag geldt een jaar.
+              de dag zelf of de dag erna, ook als je een schema hebt. De uitslag geldt een jaar, en de nieuwste
+              test telt.
+            </li>
+            <li>
+              <strong className="text-foreground">Een wedstrijd als test.</strong> Reed je in een race na 1000 kJ
+              20 minuten voluit, bijvoorbeeld in een ontsnapping of op een lange klim, dan kun je die race laten
+              tellen. Onder je race bij{" "}
+              <Link href="/zwbeter-worden/racen" className="underline underline-offset-2">
+                Racen
+              </Link>{" "}
+              staat dan wat hij als test oplevert, met het vinkje &ldquo;Telt als durability-test&rdquo;. Vink
+              alleen aan als je echt 20 minuten hard reed: in het peloton trap je door de draft minder, en dat
+              telt als verval. Een aangevinkte race vervangt een oudere test, ook als hij slechter is.
             </li>
             <li>
               <strong className="text-foreground">Je gewicht bijhouden in intervals.icu.</strong> Alle vermogens

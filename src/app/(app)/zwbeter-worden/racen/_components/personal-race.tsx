@@ -2,6 +2,7 @@
 // kalender of een geplakte link. Tips bovenaan, de details eronder.
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { BackLink, EmptyState, SectionHeader } from "@/components/app-ui";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import type { PersonalRaceOutcome } from "@/lib/zrl-analysis/load";
@@ -22,9 +23,12 @@ const KIND_LABEL: Record<RaceKind, string> = {
 export function PersonalRaceView({
   outcome,
   dsRide = null,
+  durabilityTest = null,
 }: {
   outcome: Exclude<PersonalRaceOutcome, { status: "not-found" }>;
   dsRide?: DsRideSummary | null;
+  /** Alleen bij een race uit de kalender: de race als durability-test (0384). */
+  durabilityTest?: ReactNode;
 }) {
   if (outcome.status === "not-riding") {
     return (
@@ -135,6 +139,8 @@ export function PersonalRaceView({
       )}
 
       <DsRide zwiftEventId={outcome.zwiftEventId} eventId={outcome.calendarEventId} summary={dsRide} ownSegments={rider.segments} />
+
+      {durabilityTest}
 
       {frr && frr.peers.length > 0 ? (
         <section className="space-y-3">

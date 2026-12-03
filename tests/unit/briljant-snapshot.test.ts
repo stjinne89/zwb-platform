@@ -86,6 +86,10 @@ describe("snapshot", () => {
         "2026-11-23",
       ),
     ).toEqual(["2026-11-21", "2026-11-13"]);
+    // Een race die als test is aangevinkt (0384) telt als afgevinkte dag.
+    expect(
+      durabilityTestDaysFrom([{ day: "2026-11-13", status: "completed" }], ["2026-11-29"], "2025-12-04", "2026-12-03"),
+    ).toEqual(["2026-11-29", "2026-11-13"]);
   });
 
   it("legt alleen niveaus, de score, de consistentie en ja/nee per bron vast", () => {

@@ -44,6 +44,8 @@ const PROFILE_TABLES: string[] = [
   "nutrition_event_fuel",
   "member_zwift_bikes",
   "member_protocols",
+  // Races die als durability-test tellen (0384).
+  "durability_test_races",
   "member_knowledge",
   "member_knowledge_topics",
   "member_tips",

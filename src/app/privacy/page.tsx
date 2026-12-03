@@ -732,7 +732,8 @@ export default function PrivacyPage() {
             en je schema voor de consistentie, en je opgegeven
             geslacht (de normen voor vrouwen zijn anders). Reed je de
             durability-test, dan zoeken we de dag daarvan op in je schema of in het
-            protocol en halen we de vermogenscurve van die dag op bij intervals.icu. Heb je intervals.icu
+            protocol en halen we de vermogenscurve van die dag op bij intervals.icu. Vink je een race aan als
+            test, dan bewaren we welke race en de dag. Heb je intervals.icu
             gekoppeld, dan maken we elke week je steen, ook als je <ModuleName module="rennersniveau" /> zelf
             nooit opent: we bewaren per week je score, je punten per onderdeel, je
             consistentie (een getal van 0 tot 1), per bron alleen óf die er

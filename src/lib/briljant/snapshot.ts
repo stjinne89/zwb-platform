@@ -98,7 +98,8 @@ export function fatigueInputs(
 
 /**
  * De dagen waarop de durability-test gereden is, nieuwste eerst: een afgeronde
- * training of de afgevinkte taak. Een geplande of overgeslagen test telt niet,
+ * training, of een afgevinkte dag (de taak of een als test aangevinkte race).
+ * Een geplande of overgeslagen test telt niet,
  * anders wordt een gewone rit op die dag als testuitslag gelezen.
  */
 export function durabilityTestDaysFrom(
