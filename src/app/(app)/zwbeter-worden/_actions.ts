@@ -421,7 +421,7 @@ export async function createTrainingGoal(formData: FormData) {
         week_start: null,
         minutes_by_day: minutesByDay,
         // Alleen meesturen als er iets is aangevinkt: zo blijft een doel
-        // aanmaken werken zolang 0384 nog niet is toegepast.
+        // aanmaken werken zolang 0385 nog niet is toegepast.
         ...(strengthDays.length > 0 ? { strength_days: strengthDays } : {}),
         created_by: user.id,
         updated_by: user.id,
@@ -1452,7 +1452,7 @@ export async function saveWeekAvailability(formData: FormData) {
       minutesByDay[day] = clampMinutes(formData.get(`minutes_${day}`));
     }
 
-    // "*": strength_days bestaat pas na 0384.
+    // "*": strength_days bestaat pas na 0385.
     const { data: existing } = await admin
       .from("training_availability")
       .select("*")
@@ -1496,7 +1496,7 @@ export async function saveWeekAvailability(formData: FormData) {
       return { ok: true as const, generationId: null };
     }
 
-    // De kolom alleen schrijven als hij er is (0384) of als er iets is
+    // De kolom alleen schrijven als hij er is (0385) of als er iets is
     // aangevinkt; anders faalt opslaan zolang de migratie nog niet is toegepast.
     const hasStrengthColumn = existing != null && "strength_days" in existing;
     const values = {

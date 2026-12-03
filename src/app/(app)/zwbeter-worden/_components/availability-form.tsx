@@ -24,7 +24,7 @@ export type AvailabilityWeek = {
   weekStart: string | null;
   availability: {
     minutesByDay: MinutesByDay;
-    /** Weekdagen met krachttraining (0384). */
+    /** Weekdagen met krachttraining (0385). */
     strengthDays?: string[];
     source: "week" | "default" | "goal";
   };

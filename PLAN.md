@@ -8,11 +8,11 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 gaat stabiliteit voor nieuwe features.
 
 0. **Gebouwd — Krachttraining in het fietsschema (2026-12-03), migratie
-   `0384`.** Lokaal gecommit, niet gepusht; 0384 is **niet toegepast**.
+   `0385`.** Lokaal gecommit, niet gepusht; 0385 is **niet toegepast**.
    Opdracht van de eigenaar: een vinkje Kracht per dag in de beschikbaarheid,
    en "geen sleutelsessie op dezelfde dag als kracht". Privacyzin aangepast
    zonder nieuwe versie (eigenaar: "Ja"). **Open:** vóór de push `origin/main`
-   op het migratienummer nakijken en 0384 toepassen. Zie de ronde met dezelfde
+   op het migratienummer nakijken en 0385 toepassen. Zie de ronde met dezelfde
    naam.
 
 0. **Hersteld — Femkes schema: race-rit, racedag en nachtvolgorde
@@ -13400,8 +13400,8 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Gebouwd — Krachttraining in het fietsschema
 
-**2026-12-03, migratie `0384_training_availability_strength_days.sql`.**
-Lokaal gecommit (de commit met deze ronde), niet gepusht. 0384 is **niet
+**2026-12-03, migratie `0385_training_availability_strength_days.sql`.**
+Lokaal gecommit (de commit met deze ronde), niet gepusht. 0385 is **niet
 toegepast** en lokaal niet op Supabase te testen (geen Docker of config); de
 baseline-test speelt hem wel af op PGlite. Vóór de push: `origin/main` op het
 nummer nakijken, dan toepassen.
@@ -13417,7 +13417,7 @@ De eigenaar wilde een vinkje per dag en besliste: "niet benen maar kracht", en
 
 - **Vinkje Kracht per dag** in de beschikbaarheid op de schemapagina en in het
   doelformulier (`availability-grid.tsx`). Opgeslagen als
-  `training_availability.strength_days` (0384), per rij: de standaardweek of
+  `training_availability.strength_days` (0385), per rij: de standaardweek of
   één week apart. Een eigen weekrij volgt alleen die rij, ook zonder krachtdag.
   Het weekoverzicht heeft geen vinkjes; opslaan daar laat de krachtdagen staan
   (de rij zelf, of voor een nieuwe weekrij die van de standaard).

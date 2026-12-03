@@ -8,10 +8,10 @@
 // standaardrij van het lid, en anders het oude available_days. Die laatste kent
 // geen minuten; een aangevinkte dag blijft daar dus onbeperkt.
 //
-// Sinds 0384 staan er per rij ook krachtdagen bij (strength_days): de weekdagen
+// Sinds 0385 staan er per rij ook krachtdagen bij (strength_days): de weekdagen
 // waarop het lid krachttraining doet. Het schema plant daar geen sleutelsessie
 // en liefst ook niet de dag erna (strength-plan.ts). De loaders lezen met "*",
-// zodat de beschikbaarheid blijft werken zolang 0384 nog niet is toegepast.
+// zodat de beschikbaarheid blijft werken zolang 0385 nog niet is toegepast.
 
 import type { createAdminClient } from "@/lib/supabase/admin";
 
@@ -42,7 +42,7 @@ export type Availability = {
   /** Maandag van de week, of null bij het standaardpatroon. */
   weekStart: string | null;
   minutesByDay: MinutesByDay;
-  /** Weekdagen met krachttraining (0384). */
+  /** Weekdagen met krachttraining (0385). */
   strengthDays: WeekdaySlug[];
   source: AvailabilitySource;
 };

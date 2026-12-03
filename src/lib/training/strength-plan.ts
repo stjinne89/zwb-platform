@@ -7,7 +7,7 @@
 //
 // Besluit van de eigenaar (2026-12-03):
 // - Het lid vinkt in zijn beschikbaarheid aan op welke dagen het krachttraining
-//   doet (availability.ts, 0384).
+//   doet (availability.ts, 0385).
 // - Op een krachtdag nooit een sleutelsessie: "dat is niet verstandig".
 // - De dag erna liefst ook niet. Past de week anders niet, dan gaat het aantal
 //   sleutelsessies voor.

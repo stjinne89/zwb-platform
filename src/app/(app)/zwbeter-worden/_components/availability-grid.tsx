@@ -12,7 +12,7 @@
 // vanzelf mee; de kaart op de schemapagina bouwt zijn FormData zelf op en heeft
 // daar geen last van.
 //
-// Sinds 2026-12-03 staat er per dag een vinkje Kracht naast (0384): op die dag
+// Sinds 2026-12-03 staat er per dag een vinkje Kracht naast (0385): op die dag
 // doet het lid krachttraining, en het schema plant er geen sleutelsessie
 // (lib/training/strength-plan.ts). Het vinkje draagt `strength_<dag>`.
 

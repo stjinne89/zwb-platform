@@ -193,7 +193,7 @@ export type TrainingAiInput = {
     weeks: Array<{ weekStart: string; minutesByDay: Record<string, number> }>;
     /**
      * Datums in het planvenster waarop het lid krachttraining doet: de vinkjes
-     * Kracht in de beschikbaarheid (0384). Geen sleutelsessie op die dag, liefst
+     * Kracht in de beschikbaarheid (0385). Geen sleutelsessie op die dag, liefst
      * ook niet de dag erna (strength-plan.ts).
      */
     strengthDays?: string[];
