@@ -383,6 +383,15 @@ export async function syncIntervalsRidesForProfile(
     // open rit kost dit alleen een databasevraag.
     await writeStravaSummaries(admin, profileId);
 
+    // Lege Strava-rijen: is het een rit of een wandeling? Alleen met een
+    // Strava-koppeling, voor het signaal "Ritten onleesbaar" (stub-types.ts).
+    try {
+      const { labelStravaStubs } = await import("@/lib/intervals/stub-types");
+      await labelStravaStubs(admin, profileId, now);
+    } catch {
+      // Niet kritiek: zonder soort telt de lege rij als rit, zoals voorheen.
+    }
+
     await admin
       .from("intervals_connections")
       .update({

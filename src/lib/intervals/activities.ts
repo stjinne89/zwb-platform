@@ -1,5 +1,6 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { fetchIntervalsActivities, type IntervalsActivity } from "@/lib/intervals/client";
+import { STRAVA_STUB_TYPE_KEY } from "@/lib/training/unreadable-rides";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -57,6 +58,43 @@ export function toRow(profileId: string, activity: IntervalsActivity) {
 }
 
 /**
+ * Een lege Strava-rij krijgt bij een lid met Strava-koppeling het soort
+ * activiteit van Strava zelf in `raw` (stub-types.ts). De upsert vervangt `raw`
+ * elke run; zonder deze stap zou ZWB het soort elk uur opnieuw moeten vragen.
+ */
+async function keepStravaStubTypes(
+  admin: Admin,
+  profileId: string,
+  rows: Array<{ intervals_id: string; type: string | null; raw: Record<string, unknown> }>,
+) {
+  const stubs = rows.filter(
+    (row) => !row.type && String(row.raw.source ?? "").toUpperCase() === "STRAVA",
+  );
+  if (stubs.length === 0) return;
+  const { data, error } = await admin
+    .from("intervals_activities")
+    .select(`intervals_id, sport:raw->>${STRAVA_STUB_TYPE_KEY}`)
+    .eq("profile_id", profileId)
+    .in(
+      "intervals_id",
+      stubs.map((row) => row.intervals_id),
+    )
+    .not(`raw->>${STRAVA_STUB_TYPE_KEY}`, "is", null);
+  // Mislukt dit, dan vraagt de volgende run het soort gewoon opnieuw.
+  if (error) return;
+  const known = new Map(
+    ((data ?? []) as Array<{ intervals_id: string; sport: string | null }>).map((row) => [
+      row.intervals_id,
+      row.sport,
+    ]),
+  );
+  for (const row of stubs) {
+    const sport = known.get(row.intervals_id);
+    if (sport) row.raw = { ...row.raw, [STRAVA_STUB_TYPE_KEY]: sport };
+  }
+}
+
+/**
  * Haalt de laatste N dagen activiteiten op en werkt de opgeslagen rijen bij.
  * Geeft de opgehaalde lijst ook terug, zodat de ritten-sync (ride-sync.ts) er
  * geen tweede call voor hoeft te doen.
@@ -76,6 +114,7 @@ export async function syncIntervalsActivities(
     return row ? [row] : [];
   });
   if (rows.length === 0) return { synced: 0, activities };
+  await keepStravaStubTypes(admin, connection.profile_id, rows);
 
   const { error } = await admin
     .from("intervals_activities")

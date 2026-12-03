@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { pickStaleDrafts } from "@/lib/training/stale-drafts";
-import { isUnreadableStravaStub, pickUnreadableRideProfiles } from "@/lib/training/unreadable-rides";
+import {
+  isKnownNonRide,
+  isUnreadableStravaStub,
+  pickUnreadableRideProfiles,
+  rideDayKey,
+  STRAVA_STUB_TYPE_UNKNOWN,
+} from "@/lib/training/unreadable-rides";
+import { stubListAfterUnix, stubSportTypes } from "@/lib/intervals/stub-types";
 import { evaluateAiAuthFailures, evaluateTrainingCron } from "@/lib/health/checks";
 
 const stub = (profile_id: string, day: string) => ({
@@ -47,9 +54,57 @@ describe("pickUnreadableRideProfiles", () => {
     expect(pickUnreadableRideProfiles([stub("a", "2026-11-28")], []).size).toBe(0);
   });
 
+  it("negeert een dag waarop ZWB al een rit heeft (oude ritten na een overstap)", () => {
+    const result = pickUnreadableRideProfiles(
+      [stub("a", "2026-11-28"), stub("a", "2026-11-29"), stub("a", "2026-11-30")],
+      [],
+      { zwbRideDays: [rideDayKey("a", "2026-11-28"), rideDayKey("a", "2026-11-29")] },
+    );
+    expect(result.has("a")).toBe(false);
+  });
+
+  it("telt een lege rij die volgens Strava een wandeling is niet mee", () => {
+    const walk = { ...stub("a", "2026-11-28"), strava_type: "Walk" };
+    const strength = { ...stub("a", "2026-11-29"), strava_type: "WeightTraining" };
+    expect(pickUnreadableRideProfiles([walk, strength], []).has("a")).toBe(false);
+  });
+
+  it("blijft een lege rij tellen als Strava hem een rit noemt of niet kent", () => {
+    const rides = [
+      { ...stub("a", "2026-11-28"), strava_type: "VirtualRide" },
+      { ...stub("a", "2026-11-29"), strava_type: STRAVA_STUB_TYPE_UNKNOWN },
+    ];
+    expect(pickUnreadableRideProfiles(rides, []).get("a")).toBe(2);
+    expect(isKnownNonRide({ strava_type: "Run" })).toBe(true);
+    expect(isKnownNonRide({ strava_type: "GravelRide" })).toBe(false);
+    expect(isKnownNonRide({ strava_type: null })).toBe(false);
+  });
+
   it("herkent een stub ook aan de _note", () => {
     expect(isUnreadableStravaStub({ type: null, source: null, note: "STRAVA activities are not available" })).toBe(true);
     expect(isUnreadableStravaStub({ type: "Ride", source: "STRAVA" })).toBe(false);
+  });
+});
+
+describe("stubSportTypes", () => {
+  const stubRow = (id: string, day: string) => ({
+    intervals_id: id,
+    start_date_local: day,
+    raw: { id, source: "STRAVA" },
+  });
+
+  it("neemt het soort van Strava over en zet een onbekende op unknown", () => {
+    const types = stubSportTypes(
+      [stubRow("21091649604", "2026-11-23"), stubRow("21141291380", "2026-11-27")],
+      [{ id: 21091649604, sport_type: "Walk", type: "Walk" }],
+    );
+    expect(types.get("21091649604")).toBe("Walk");
+    expect(types.get("21141291380")).toBe(STRAVA_STUB_TYPE_UNKNOWN);
+  });
+
+  it("begint de lijst een dag voor de oudste lege rij", () => {
+    const after = stubListAfterUnix([stubRow("1", "2026-11-27"), stubRow("2", "2026-11-23")]);
+    expect(new Date(after * 1000).toISOString()).toBe("2026-11-22T00:00:00.000Z");
   });
 });
 

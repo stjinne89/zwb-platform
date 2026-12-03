@@ -15,8 +15,19 @@
 //
 // Wie zijn toestel zowel rechtstreeks als via Strava aan intervals.icu koppelt,
 // heeft van elke rit een leesbare kopie naast de lege. Daarom telt alleen een
-// dag met een lege rij en géén leesbare activiteit.
+// dag met een lege rij en géén leesbare activiteit, en ook geen rit in ZWB zelf
+// (strava_activities, uit welke bron ook): na een overstap van Strava naar
+// intervals.icu staan de oude ritten daar al, terwijl intervals.icu ze als lege
+// rij toont (Karen, 2026-12-03).
+//
+// Een lege rij hoeft geen rit te zijn: een wandeling of krachttraining die
+// alleen in Strava staat, ziet er net zo uit. Bij een lid met Strava-koppeling
+// zoekt de ritten-sync het soort op (lib/intervals/stub-types.ts) en zet het
+// onder STRAVA_STUB_TYPE_KEY in `raw`; een rij die geen fietsrit blijkt, telt
+// niet mee (Stijn, 2026-12-03). Zonder Strava-koppeling blijft het soort
+// onbekend en telt de rij als rit.
 
+import { isCyclingSportType } from "@/lib/strava/sports";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -26,12 +37,19 @@ export const UNREADABLE_LOOKBACK_DAYS = 14;
 /** Vanaf zoveel dagen met alleen onleesbare activiteiten geldt het als patroon. */
 export const UNREADABLE_MIN_COUNT = 2;
 
+/** Sleutel in `raw` van een lege rij: het soort activiteit volgens Strava. */
+export const STRAVA_STUB_TYPE_KEY = "strava_sport_type";
+/** Waarde als Strava de activiteit niet (meer) kent; telt als rit. */
+export const STRAVA_STUB_TYPE_UNKNOWN = "unknown";
+
 export type IntervalsActivityStub = {
   profile_id: string;
   start_date_local: string;
   type: string | null;
   source: string | null;
   note?: string | null;
+  /** Het soort volgens Strava, als de ritten-sync het kon opzoeken. */
+  strava_type?: string | null;
 };
 
 export type StravaLink = {
@@ -47,26 +65,40 @@ export function isUnreadableStravaStub(
   return !row.type && (String(row.source ?? "").toUpperCase() === "STRAVA" || Boolean(row.note));
 }
 
+/** Een lege rij die volgens Strava geen fietsrit is: een wandeling, krachttraining. */
+export function isKnownNonRide(row: Pick<IntervalsActivityStub, "strava_type">) {
+  const sport = row.strava_type;
+  return Boolean(sport) && sport !== STRAVA_STUB_TYPE_UNKNOWN && !isCyclingSportType(sport);
+}
+
+/** Sleutel per lid en dag, zoals pickUnreadableRideProfiles ze vergelijkt. */
+export function rideDayKey(profileId: string, day: string) {
+  return `${profileId}|${day.slice(0, 10)}`;
+}
+
 /**
  * Pure kern: per lid het aantal dagen met alleen onleesbare activiteiten, voor
  * leden van wie ZWB de ritten via intervals.icu leest en die het minimum halen.
+ * `zwbRideDays` zijn de dagen (rideDayKey) waarop ZWB al een rit van het lid heeft.
  */
 export function pickUnreadableRideProfiles(
   activities: IntervalsActivityStub[],
   stravaLinks: StravaLink[],
-  minCount = UNREADABLE_MIN_COUNT,
+  options: { minCount?: number; zwbRideDays?: Iterable<string> } = {},
 ): Map<string, number> {
+  const minCount = options.minCount ?? UNREADABLE_MIN_COUNT;
   // Met een gewone Strava-koppeling komen de ritten van Strava zelf; de lege
   // rijen in intervals.icu doen er dan niet toe.
   const readsStrava = new Set(
     stravaLinks.filter((link) => !link.rides_via_intervals).map((link) => link.profile_id),
   );
   const stubDays = new Set<string>();
-  const readableDays = new Set<string>();
+  const readableDays = new Set<string>(options.zwbRideDays ?? []);
   for (const row of activities) {
     if (readsStrava.has(row.profile_id)) continue;
-    const key = `${row.profile_id}|${String(row.start_date_local ?? "").slice(0, 10)}`;
-    (isUnreadableStravaStub(row) ? stubDays : readableDays).add(key);
+    const key = rideDayKey(row.profile_id, String(row.start_date_local ?? ""));
+    if (!isUnreadableStravaStub(row)) readableDays.add(key);
+    else if (!isKnownNonRide(row)) stubDays.add(key);
   }
   const counts = new Map<string, number>();
   for (const key of stubDays) {
@@ -93,7 +125,9 @@ export async function unreadableRideProfiles(
   const [activities, strava, intervals] = await Promise.all([
     admin
       .from("intervals_activities")
-      .select("profile_id, start_date_local, type, source:raw->>source, note:raw->>_note")
+      .select(
+        `profile_id, start_date_local, type, source:raw->>source, note:raw->>_note, strava_type:raw->>${STRAVA_STUB_TYPE_KEY}`,
+      )
       .in("profile_id", profileIds)
       .gte("start_date_local", since),
     admin
@@ -120,5 +154,32 @@ export async function unreadableRideProfiles(
     .filter((row) => !row.revoked_at)
     .map((row) => ({ profile_id: row.profile_id, rides_via_intervals: viaIntervals.has(row.profile_id) }));
 
-  return pickUnreadableRideProfiles((activities.data ?? []) as IntervalsActivityStub[], links);
+  const rows = (activities.data ?? []) as IntervalsActivityStub[];
+  const candidates = pickUnreadableRideProfiles(rows, links);
+  if (candidates.size === 0) return candidates;
+
+  // Ritten die ZWB al heeft, alleen voor wie anders het signaal krijgt: zo
+  // blijft de vraag onder de rijgrens. Een dag marge: start_date is UTC.
+  const rides = await admin
+    .from("strava_activities")
+    .select("profile_id, start_date")
+    .in("profile_id", [...candidates.keys()])
+    .gte("start_date", `${shiftDay(since, -1)}T00:00:00Z`);
+  if (rides.error) throw rides.error;
+  const zwbRideDays = ((rides.data ?? []) as Array<{ profile_id: string; start_date: string }>).map(
+    (row) => rideDayKey(row.profile_id, amsterdamDay(row.start_date)),
+  );
+
+  return pickUnreadableRideProfiles(rows, links, { zwbRideDays });
+}
+
+/** "YYYY-MM-DD" in Amsterdam, zoals intervals.icu start_date_local geeft. */
+function amsterdamDay(iso: string) {
+  return new Date(iso).toLocaleDateString("en-CA", { timeZone: "Europe/Amsterdam" });
+}
+
+function shiftDay(day: string, days: number) {
+  const date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
 }

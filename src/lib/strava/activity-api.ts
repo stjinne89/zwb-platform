@@ -169,6 +169,7 @@ export type StravaActivitySummary = {
 export async function fetchRecentStravaActivities(
   accessToken: string,
   afterUnix: number,
+  options: { perPage?: number } = {},
 ): Promise<
   | { ok: true; activities: StravaActivitySummary[]; usage: StravaRateLimitUsage | null }
   | StravaApiFailure
@@ -176,7 +177,7 @@ export async function fetchRecentStravaActivities(
   try {
     const url = new URL(`${STRAVA_API}/athlete/activities`);
     url.searchParams.set("after", String(Math.floor(afterUnix)));
-    url.searchParams.set("per_page", "30");
+    url.searchParams.set("per_page", String(options.perPage ?? 30));
     const res = await fetch(url, {
       headers: { Authorization: `Bearer ${accessToken}` },
       cache: "no-store",

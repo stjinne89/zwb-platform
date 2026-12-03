@@ -23,6 +23,15 @@ gaat stabiliteit voor nieuwe features.
    (alleen met voorbeelddata in een lokale previewpagina bekeken). Zie de ronde
    met dezelfde naam.
 
+0. **Bijgesteld — "Ritten onleesbaar" minder vals alarm (2026-12-03), geen
+   migratie.** De commit die dit blok toevoegt, nog niet gepusht (eigenaar:
+   "Ja, aanscherpen"). Een dag telt niet meer als ZWB die dag al een rit van
+   het lid heeft (Karen), en bij een lid met Strava-koppeling vraagt de
+   ritten-sync het soort van een lege rij bij Strava op; een wandeling of
+   krachttraining telt niet (Stijn). **Open:** na de push nakijken dat de lege
+   rijen van de eigenaar een `strava_sport_type` krijgen en het label bij hem
+   verdwijnt. Zie de ronde met dezelfde naam.
+
 0. **Hersteld — Femkes schema: race-rit, racedag en nachtvolgorde
    (2026-12-03), geen migratie.** De commit die dit blok toevoegt, op
    2026-12-03 gepusht naar `main` (eigenaar: "push en d3f4fb29, 3771a05d en
@@ -13532,6 +13541,71 @@ previewpagina (desktop en 375px breed, niet gecommit); niet ingelogd als trainer
 op echte data. Unit-tests, lint en typecheck groen; typecheck meldt lokaal alleen
 de ontbrekende `uqr` in de gedeelde `node_modules`, los van deze ronde.
 
+### Bijgesteld — "Ritten onleesbaar" minder vals alarm
+
+> **2026-12-03 — gebouwd, lokaal getest (unit, typecheck, ESLint), nog niet
+> gepusht.** De commit die dit blok toevoegt. Geen migratie: het soort staat in
+> `intervals_activities.raw`. Opdracht van de eigenaar: "Ja, aanscherpen".
+>
+> **Waarom.** De eigenaar zag bij de trainer "Ritten onleesbaar" bij zichzelf,
+> Henk SA en Karen van de Rakt, terwijl hij al zijn ritten binnenkreeg.
+> Nagekeken op productie (alleen lezen):
+> - **Stijn: vals alarm.** Al zijn Zwift- en Wahoo-ritten komen leesbaar
+>   binnen. Het signaal ging af op 23, 27 en 28 november: lege Strava-rijen met
+>   een starttijd op de hele minuut, dus met de hand of met een app in Strava
+>   gezet (wandeling, krachttraining). intervals.icu geeft het soort niet door.
+> - **Henk SA: terecht.** Zijn Garmin-ritten komen binnen, zijn Zwift-ritten
+>   niet: de lege rijen vallen op de ZRL-avonden (24 november en 1 december,
+>   warming-up en race) en op 26 november en 2 december. ZWB heeft die ritten
+>   niet. Hij moet Zwift rechtstreeks aan intervals.icu koppelen.
+> - **Karen: grotendeels oud.** De lege dagen van 19 tot en met 28 november
+>   staan in ZWB uit haar Strava-ritten van vóór de overstap (teruggezet uit
+>   de back-up). Wel kwam haar Zwift-warming-up van 1 december alleen via
+>   Strava in intervals.icu; zulke ritten mist ZWB voortaan.
+>
+> **Wat er veranderde.**
+> - `lib/training/unreadable-rides.ts`: een dag waarop `strava_activities` een
+>   rit van het lid heeft (uit welke bron ook, Amsterdamse dag) telt als
+>   leesbaar. Een lege rij met `raw.strava_sport_type` dat geen fietsrit is,
+>   telt helemaal niet; `unknown` of een fietssoort telt wel. Daarmee geldt dit
+>   ook voor de pop-up uit `stub-notices.ts`, die dezelfde functie gebruikt.
+> - `lib/intervals/stub-types.ts` (nieuw): na de ritten-sync, alleen bij een
+>   lid met werkende Strava-koppeling en lege rijen zonder soort in de laatste
+>   14 dagen, één lijst-call bij Strava (`per_page` 200, vanaf een dag voor de
+>   oudste lege rij). Het id van de lege rij is het Strava-id. Niet in de
+>   lijst: `unknown`, zodat ZWB het niet elk uur opnieuw vraagt. Slaat over als
+>   het app-brede Strava-budget (`strava_api_usage`) bijna op is.
+> - `lib/intervals/activities.ts`: de upsert vervangt `raw` elke run; het
+>   opgezochte soort gaat nu mee naar de nieuwe `raw`.
+> - `fetchRecentStravaActivities` kreeg een optionele `perPage`.
+>
+> **Proefdraai op productie (alleen lezen, regel 1).** Van 12 leden met het
+> label valt Karen af (9 dagen, alle met een rit in ZWB). De andere 11
+> (Martijn Wesseling 10, Casper C 9, Arja Snitselaar 8, Wouter eraly 8,
+> Michiel van den Beuken 6, Henk SA 4, Niekie Trines 4, Thijs van de
+> Nieuwenhof 4, Larissa Heijboer 3, Stijn 3, Rick van Bergen 2) houden het.
+> Alleen de eigenaar heeft een werkende Strava-koppeling, dus regel 2 raakt nu
+> alleen hem; dat kan pas na de push worden nagekeken.
+>
+> **Bewust niet.**
+> - Geen migratie met een eigen kolom voor het soort: `raw` is jsonb en de
+>   overname bij de upsert is één query. Met een kolom zou het signaal tot de
+>   migratie wegvallen (een mislukte query geeft geen signaal).
+> - Geen raden aan de starttijd op de hele minuut: ook een Zwift-rit via
+>   Strava kan zo beginnen.
+> - Zonder Strava-koppeling (Henk, Karen, de andere tien) is het soort niet op
+>   te vragen; daar telt een lege rij nog steeds als rit.
+> - Karens gemiste Zwift-warming-up geeft geen label: die dag heeft ook een
+>   leesbare rit. Zelfde regel als bij wie zijn toestel rechtstreeks én via
+>   Strava koppelt.
+>
+> **Geverifieerd:** `doorlichting-signals.test.ts` (nieuw: dag met ZWB-rit,
+> wandeling en krachttraining tellen niet, fietssoort en `unknown` wel,
+> `stubSportTypes`, `stubListAfterUnix`), `member-integrations.test.ts`,
+> `tsc --noEmit` (alleen de bekende `uqr`-melding), eslint op de gewijzigde
+> bestanden. Volle suite: alleen migratietests met een time-out onder de load.
+> **Niet** lokaal te testen: de Strava-call en het wegschrijven in `raw`.
+
 ### Hersteld — Femkes schema: race-rit, racedag en nachtvolgorde
 
 **2026-12-03, geen migratie; de commit die deze ronde toevoegt, op 2026-12-03
@@ -14484,7 +14558,10 @@ opvallende metingen als signaal"); hier alleen wat de repo raakt.
 >   en geen leesbare activiteit, bij een lid zonder werkende Strava-koppeling of
 >   met "Ritten via intervals.icu" (die vlag staat op `intervals_connections`,
 >   niet op `strava_connections`). Een dag met ook een leesbare rit telt niet:
->   wie zijn toestel rechtstreeks én via Strava koppelt, mist niets.
+>   wie zijn toestel rechtstreeks én via Strava koppelt, mist niets. *(Sinds
+>   2026-12-03 telt ook een dag met een rit in ZWB niet, en een lege rij die
+>   volgens Strava geen fietsrit is; zie de ronde met de
+>   naam "Ritten onleesbaar" minder vals alarm.)*
 > - De rennerkiezer van de trainer toont per renner "Concept wacht" en
 >   "Ritten onleesbaar", de gekozen renner ook in de kop, en de knop krijgt een
 >   rode stip zodra een renner een van beide heeft.
