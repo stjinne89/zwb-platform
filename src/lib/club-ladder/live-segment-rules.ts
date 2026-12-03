@@ -38,6 +38,7 @@ export function ladderSegmentRules(startAt: number, routeId: number | string | n
 
 export type SegmentBonus = {
   label: string;
+  kind: LadderSegmentRule["kind"];
   ours: number;
   theirs: number;
   /** Punten per renner op dit segment; leeg bij een ploegsegment. */
@@ -74,5 +75,5 @@ export function segmentBonus(
     const b = mean(crossings.filter((c) => !own(c.athleteId)));
     if (a !== null && b !== null && a !== b) give(a < b, rule.points[0] ?? 0);
   }
-  return { label: rule.label, ours, theirs, riders };
+  return { label: rule.label, kind: rule.kind, ours, theirs, riders };
 }

@@ -13,9 +13,11 @@ gaat stabiliteit voor nieuwe features.
    voor de finish). Ingevuld als captainblokken in `race_briefings` van de
    drie races van vanavond (data). Daarna ook in de live ladderstand, alleen
    voor deze avond (`club-ladder/live-segment-rules.ts`), in de commit die
-   dit toevoegt. **Open:** pushen vóór 19:00. Na de races
-   nakijken of de live segmentpunten kloppen met de ladderuitslag. Zie de
-   ronde met dezelfde naam.
+   dit toevoegt (`d42d5616`, op 2026-12-03 gepusht naar `main`, eigenaar:
+   "Ja, push"), en daarna ook in de Sauce-mod (eigenaar: "Ja, bouw het").
+   **Open:** na de races nakijken of de live segmentpunten kloppen met de
+   ladderuitslag, en of de Sauce-mod de ladderstand toonde. Zie de ronde met
+   dezelfde naam.
 
 0. **Gebouwd — Krachttraining in het fietsschema (2026-12-03), migratie
    `0385`.** Op 2026-12-03 gepusht naar `main` (eigenaar: "ja pas toe en push en 5386362f, b100811f en 815e9416 ook naar main"). 0385 dezelfde dag vóór de push via de
@@ -13480,6 +13482,22 @@ met vier bevoordeelt. Bij gelijke aantallen geven ze dezelfde winnaar. Zolang
 nog niet iedereen over een segment is, is het een tussenstand. Niet live
 getest: er was geen ladderrace met segmentpunten vóór vanavond. De tests
 draaien op verzonnen passages.
+
+**Sauce-mod toont de ladderstand.** De eigenaar vroeg "werkt dit dan ook
+gelijk voor de sauce velden?". Nee: de mod vraagt `/api/live/zrl/[zwiftEventId]/[subgroupId]`,
+en dat zocht alleen events van het type `zrl`. Een ladderrace gaf "Geen
+ZWB-race", ook vóór vandaag. Nu valt het endpoint bij "not-found" terug op een
+ladderrace met dat Zwift-event (`ladderForZwift`), en `club-ladder/live-sauce.ts`
+zet de live ladderstand om naar hetzelfde JSON als de ZRL-stand. De mod toont
+dan de twee ploegen met de score, bij de renner in beeld "FAL · FTS · FIN"
+(eigen segmentpunten en de punten van de huidige finishplek), en de top 3 van
+de laatste doorkomst. Er hoeft niets aan de mod zelf te veranderen, dus er is
+geen nieuwe modversie. De kop blijft "ZRL · …", omdat die tekst in de mod
+staat; de subgroep heet "Ladder". Vóór het livevenster geeft het endpoint een
+lege stand, dan toont de mod de starttijd. Het endpoint is openbaar (CORS),
+net als de ZRL-stand: alleen Zwift-namen en punten uit een openbaar
+Zwift-event, geen profielen. Niet getest in Sauce: dat kan pas in de race
+zelf, op de Sauce-testcomputer.
 
 **Bewust niet gebouwd:** segmentpunten als vaste ladderfunctie (op het
 racebriefje, in de verwachting of in de uitslag). Een Advent-race heeft per

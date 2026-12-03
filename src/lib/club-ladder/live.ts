@@ -95,7 +95,7 @@ export type LadderLiveCheckpoint = {
   /** Tussenstand op de finishplekken plus de segmentpunten tot en met dit punt. */
   score: LadderLiveScore;
   /** De punten van dit segment, op een avond met segmentregels. */
-  bonus: { label: string; ours: number; theirs: number } | null;
+  bonus: { label: string; kind: LadderSegmentRule["kind"]; ours: number; theirs: number } | null;
   /** Alle segmentpunten tot en met dit punt; null als de ladder alleen de finish telt. */
   segmentScore: { ours: number; theirs: number } | null;
 };
@@ -258,7 +258,7 @@ export function ladderLive(input: LadderLiveInput): LadderLive {
       passed: point.crossings.length,
       places,
       score: scoreOf(places, input.challenger, segmentScore),
-      bonus: point.bonus ? { label: point.bonus.label, ours: point.bonus.ours, theirs: point.bonus.theirs } : null,
+      bonus: point.bonus ? { label: point.bonus.label, kind: point.bonus.kind, ours: point.bonus.ours, theirs: point.bonus.theirs } : null,
       segmentScore,
     };
   });

@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { loadZrlLiveForZwift } from "@/lib/zrl-live/snapshot";
 import { standingLabel } from "@/lib/zrl-live/scoring";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { loadLadderLive } from "@/lib/club-ladder/live-load";
+import { ladderSauceJson } from "@/lib/club-ladder/live-sauce";
 
 // Live ZRL-stand als JSON voor de Sauce for Zwift-mod (sauce-mod/zwb-zrl-live).
 // De mod kent het Zwift-event en de subgroep van de renner in beeld. Dezelfde
@@ -17,6 +20,11 @@ export async function GET(
 ) {
   const { zwiftEventId, subgroupId } = await params;
   const outcome = await loadZrlLiveForZwift(zwiftEventId, subgroupId);
+  // Geen ZRL-race: misschien een ladderrace (2026-12-03, de Advent-race met segmentpunten).
+  if (outcome.status === "not-found") {
+    const ladder = await ladderForZwift(zwiftEventId);
+    if (ladder) return NextResponse.json(ladder, { headers: CORS });
+  }
   if (outcome.status !== "ok") {
     return NextResponse.json(
       { status: outcome.status },
@@ -94,4 +102,44 @@ export async function GET(
     },
     { headers: CORS },
   );
+}
+
+/** De live ladderstand voor de mod; null als dit Zwift-event geen ladderrace van ons is. */
+async function ladderForZwift(zwiftEventId: string) {
+  if (!/^\d+$/.test(zwiftEventId)) return null;
+  const { data: event } = await createAdminClient()
+    .from("events")
+    .select("id")
+    .eq("type", "ladder")
+    .eq("zwift_event_id", zwiftEventId)
+    .not("team_id", "is", null)
+    .limit(1)
+    .maybeSingle();
+  if (!event) return null;
+  const outcome = await loadLadderLive(event.id as string);
+  if (outcome.status === "ok") {
+    const { view } = outcome;
+    return ladderSauceJson({
+      eventId: view.event.id,
+      title: view.event.title,
+      ours: view.ours,
+      theirs: view.theirs,
+      startAt: view.event.startAt,
+      fetchedAt: view.fetchedAt,
+      live: view.live,
+    });
+  }
+  // Vóór het livevenster: de mod toont "Start 19:00" en "Nog geen punten".
+  if (outcome.status === "waiting") {
+    return ladderSauceJson({
+      eventId: outcome.event.id,
+      title: outcome.event.title,
+      ours: "",
+      theirs: "",
+      startAt: outcome.event.startAt,
+      fetchedAt: Date.now(),
+      live: { starters: 0, finished: 0, final: false, checkpoints: [], current: null },
+    });
+  }
+  return null;
 }
