@@ -19,7 +19,7 @@
 import type { FtpAt } from "@/lib/training/ftp-history";
 import type { HrBasis } from "@/lib/training/hr-load";
 import {
-  pickRideForWorkout,
+  pairWorkoutsWithRides,
   type PlannedWorkoutForCompliance,
 } from "@/lib/training/compliance";
 import {
@@ -94,31 +94,27 @@ export function unplannedRides(
   hr: HrBasis | null = null,
 ): UnplannedRide[] {
   const used = new Set<string>();
-  const alreadyPaired = new Set<string>();
+  const pinned = new Map<string, string>();
   for (const { workoutId, activityId } of pairings) {
     if (activityId == null || activityId === "") continue;
     used.add(String(activityId));
-    alreadyPaired.add(workoutId);
+    pinned.set(workoutId, String(activityId));
   }
 
+  // Zelfde verdeling als de naleving: raceblokken eerst, en een warming-up bij
+  // de race is niet de training van die dag (pairWorkoutsWithRides). Een
+  // vastgelegde koppeling doet mee, zodat zijn race-rit bekend is; hij claimt
+  // niets nieuws.
   const claiming = workouts
     .filter(
       (workout) =>
         workout.intensity !== "rest" &&
-        workout.status === "completed" &&
-        !alreadyPaired.has(workout.id),
+        (workout.status === "completed" || pinned.has(workout.id)),
     )
     .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
 
-  for (const workout of claiming) {
-    const available = rides.filter((ride) => !used.has(String(ride.id)));
-    if (available.length === 0) break;
-    const match = pickRideForWorkout(
-      available,
-      workout.scheduled_at,
-      workout.duration_minutes ?? null,
-    );
-    if (match) used.add(String(match.id));
+  for (const ride of pairWorkoutsWithRides(claiming, rides, pinned).values()) {
+    if (ride) used.add(String(ride.id));
   }
 
   return rides

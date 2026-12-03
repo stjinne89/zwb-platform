@@ -29,6 +29,9 @@ import { amsterdamWallTimeToIso } from "@/lib/birthdays";
 import { checkCronSecret } from "@/lib/cron/auth";
 import { amsterdamHour } from "@/lib/greeting";
 import { onePlanPerProfile } from "@/lib/training/active-plan";
+import { clearTrainingsBesideRaces } from "@/lib/training/publish";
+import { prioritizeCandidates, URGENT_RACE_HOURS } from "@/lib/training/adaptation-order";
+import { shiftDays } from "@/lib/training/season";
 import { refreshEventWorkouts } from "@/lib/training/events";
 import { refreshZwiftWorkouts } from "@/lib/events/zwift-route";
 import { reconcileZrlReservations } from "@/lib/training/zrl-reservation";
@@ -144,7 +147,8 @@ function since(days: number) {
 /**
  * Lopende schema's om een voorstel voor te maken. Alleen basisplannen: een
  * eerdere aanpassing is zelf geen schema, en zou een voorstel op een voorstel
- * opleveren. En één per lid; zie onePlanPerProfile.
+ * opleveren. En één per lid; zie onePlanPerProfile. Wie een herziening heeft
+ * klaarliggen of binnenkort racet gaat voor (adaptation-order.ts).
  */
 async function latestPlanCandidates(admin: ReturnType<typeof createAdminClient>) {
   const { data, error } = await admin
@@ -166,7 +170,38 @@ async function latestPlanCandidates(admin: ReturnType<typeof createAdminClient>)
     "training",
     plans.map((plan) => plan.profile_id),
   );
-  return onePlanPerProfile(plans.filter((plan) => !blocked.has(plan.profile_id))).slice(0, 25);
+  const open = onePlanPerProfile(plans.filter((plan) => !blocked.has(plan.profile_id)));
+  const urgent = await urgentProfiles(
+    admin,
+    open.map((plan) => plan.profile_id),
+  ).catch(() => ({ pendingReplan: new Set<string>(), raceSoon: new Set<string>() }));
+  return prioritizeCandidates(open, urgent.pendingReplan, urgent.raceSoon).slice(0, 25);
+}
+
+/** Wie een herziening heeft klaarliggen, en wie binnenkort racet. */
+async function urgentProfiles(
+  admin: ReturnType<typeof createAdminClient>,
+  profileIds: string[],
+): Promise<{ pendingReplan: Set<string>; raceSoon: Set<string> }> {
+  if (profileIds.length === 0) return { pendingReplan: new Set(), raceSoon: new Set() };
+  const now = Date.now();
+  const [{ data: requests }, { data: races }] = await Promise.all([
+    admin.from("training_replan_requests").select("profile_id").in("profile_id", profileIds),
+    admin
+      .from("training_workouts")
+      .select("profile_id")
+      .in("profile_id", profileIds)
+      .eq("origin", "event")
+      .eq("intensity", "race")
+      .eq("status", "planned")
+      .is("superseded_at", null)
+      .gte("scheduled_at", new Date(now).toISOString())
+      .lte("scheduled_at", new Date(now + URGENT_RACE_HOURS * 3600_000).toISOString()),
+  ]);
+  return {
+    pendingReplan: new Set((requests ?? []).map((row) => String(row.profile_id))),
+    raceSoon: new Set((races ?? []).map((row) => String(row.profile_id))),
+  };
 }
 
 /**
@@ -873,6 +908,13 @@ export async function POST(request: Request) {
       }
 
       try {
+        // Eerst een training naast een race van deze week weghalen: de
+        // dagaanpassing kan een racedag zelf niet aanraken en schreef dan alleen
+        // "haal die training weg" in de waarschuwingen (Femke, 1 en 2 december
+        // 2026). Kost geen AI-aanroep.
+        await clearTrainingsBesideRaces(admin, plan.profile_id, today, shiftDays(today, 7)).catch(
+          () => 0,
+        );
         const built = await buildDailyInput(admin, plan, clubTexts.shortName, {
           requireActivity: true,
         });

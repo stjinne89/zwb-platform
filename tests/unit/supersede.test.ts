@@ -162,8 +162,32 @@ describe("hardSessionsBesideEvent", () => {
     expect(result).toHaveLength(3);
   });
 
-  it("laat een rustige rit op de racedag staan", () => {
+  it("laat naast een groepsrit een rustige training staan", () => {
     const result = hardSessionsBesideEvent([rij("endurance"), rij("recovery"), rij("tempo")], dag);
+    expect(result).toHaveLength(0);
+  });
+
+  it("haalt naast een race ook een rustige training weg", () => {
+    // Femke, 2 december 2026: Tempo 3x20 van twee uur naast een Club Ladder-race.
+    const result = hardSessionsBesideEvent(
+      [rij("endurance"), rij("recovery"), rij("tempo"), rij("vo2max")],
+      dag,
+      "race",
+    );
+    expect(result).toHaveLength(4);
+  });
+
+  it("laat naast een race afspraken, tests en gereden sessies staan", () => {
+    const result = hardSessionsBesideEvent(
+      [
+        rij("race", { origin: "event" }),
+        rij("endurance", { origin: "member" }),
+        rij("tempo", { test_type: "ramp" }),
+        rij("tempo", { status: "completed" }),
+      ],
+      dag,
+      "race",
+    );
     expect(result).toHaveLength(0);
   });
 

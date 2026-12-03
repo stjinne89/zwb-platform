@@ -95,6 +95,7 @@ const EMPTY_RESULT: SummaryWriteResult = {
 
 type CandidateRow = {
   id: number;
+  name?: string | null;
   start_date: string;
   distance_m: number | string | null;
   moving_time_seconds: number | null;
@@ -178,7 +179,7 @@ export async function writeZwbSummariesForUser(
   const viaIntervals = await ridesComeViaIntervals(admin, profileId);
   const candidateQuery = admin
     .from("strava_activities")
-    .select("id, start_date, distance_m, moving_time_seconds, raw")
+    .select("id, name, start_date, distance_m, moving_time_seconds, raw")
     .eq("profile_id", profileId);
   const { data: candidateRows } = await (viaIntervals
     ? candidateQuery.lte("id", INTERVALS_RIDE_ID_CEILING)
@@ -320,6 +321,7 @@ export async function writeZwbSummariesForUser(
       plannedWorkouts,
       activityStart,
       activityMinutes,
+      candidate.name ?? null,
     );
 
     const plannedLoad = matchedWorkout

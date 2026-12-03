@@ -8,6 +8,11 @@
 // Regels zonder gegevens vallen weg.
 
 import { intensityLabel } from "@/lib/training/workouts";
+import {
+  isRaceWorkout,
+  RACE_START_WINDOW_HOURS,
+  raceNameScore,
+} from "@/lib/training/race-ride";
 import { amsterdamDayKey, type FitnessTrend } from "@/lib/training/zwbeterworden";
 import { rideTip } from "@/lib/training/strava-summary-tips";
 import type { StoredSnapshot } from "@/lib/briljant/compare";
@@ -286,24 +291,48 @@ type PlannedWorkoutLike = {
   scheduled_at: string;
   duration_minutes: number | null;
   intensity: string;
+  title?: string | null;
 };
 
 /**
  * De geplande workout die bij een rit hoort: zelfde dag in Amsterdam-tijd.
  * Rustdagen doen niet mee. Bij meerdere workouts op één dag pakken we die met de
  * duur die het dichtst bij de rit ligt, en anders de vroegst geplande.
+ *
+ * Een raceblok hoort alleen bij een rit die op de race lijkt: met de titel van
+ * het blok of het woord race in de naam, of rond de starttijd en minstens half
+ * zo lang. Zo krijgt een warming-up van tien minuten niet de race als "gepland"
+ * (2026-12-03, zie race-ride.ts). Heet de rit wél naar de race, dan gaat het
+ * raceblok voor.
  */
 export function pickPlannedWorkout<T extends PlannedWorkoutLike>(
   workouts: T[],
   activityStart: Date,
   activityMinutes: number | null,
+  activityName: string | null = null,
 ): T | null {
   const dayKey = amsterdamDayKey(activityStart);
-  const sameDay = workouts.filter(
+  const sameDayAll = workouts.filter(
     (w) =>
       w.intensity !== "rest" &&
       amsterdamDayKey(new Date(w.scheduled_at)) === dayKey,
   );
+  const named = sameDayAll
+    .filter(isRaceWorkout)
+    .map((w) => ({ w, score: raceNameScore(activityName, w.title) }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score || a.w.scheduled_at.localeCompare(b.w.scheduled_at));
+  if (named.length > 0) return named[0].w;
+
+  const sameDay = sameDayAll.filter((w) => {
+    if (!isRaceWorkout(w)) return true;
+    const nearStart =
+      Math.abs(Date.parse(w.scheduled_at) - activityStart.getTime()) <=
+      RACE_START_WINDOW_HOURS * 3600_000;
+    const longEnough =
+      activityMinutes == null || w.duration_minutes == null || activityMinutes * 2 >= w.duration_minutes;
+    return nearStart && longEnough;
+  });
   if (sameDay.length === 0) return null;
   if (sameDay.length === 1 || activityMinutes == null) {
     return [...sameDay].sort((a, b) =>

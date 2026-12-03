@@ -7,11 +7,22 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Hersteld — Femkes schema: race-rit, racedag en nachtvolgorde
+   (2026-12-03), geen migratie.** De commit die dit blok toevoegt, op
+   2026-12-03 gepusht naar `main` (eigenaar: "push en d3f4fb29, 3771a05d en
+   7831d0d6 ook"). Drie oorzaken: de warming-up hing aan het raceblok, een
+   training bleef naast een race staan, en de herziening kwam drie dagen te
+   laat. In productie zijn Femkes koppelingen van 1 en 2 december hersteld
+   (eigenaar: "ja begin met deze 4"). **Open:** bij de volgende race nakijken
+   dat het raceblok de race-rit krijgt, en of de cijfers van 1 en 2 december
+   bij Femke opnieuw zijn berekend. Zie de ronde met dezelfde naam.
+
 0. **Gebouwd — Overstap naar intervals.icu: controle vooraf, melding bij
    Strava-stubs, nabewerking wist niet meer (2026-12-03), geen migratie.**
-   Lokaal gecommit, niet gepusht. Opdracht van de eigenaar na de analyse van
+   Commit `7831d0d6`, op 2026-12-03 gepusht naar `main` (eigenaar: "push en
+   d3f4fb29, 3771a05d en 7831d0d6 ook"). Opdracht van de eigenaar na de analyse van
    Karens overstap: "Ja, bouwen" (punt 1 tot en met 3, weekbadges vast na 14
-   dagen). **Open:** pushen; daarna de eerste uurrun nakijken (`stubNotices` in
+   dagen). **Open:** de eerste uurrun nakijken (`stubNotices` in
    het antwoord) en of de leden met alleen stubs in /beheer/koppelingen rood
    staan. Zie de ronde met dezelfde naam.
 
@@ -13379,6 +13390,100 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Hersteld — Femkes schema: race-rit, racedag en nachtvolgorde
+
+**2026-12-03, geen migratie; de commit die deze ronde toevoegt, op 2026-12-03
+gepusht naar `main` (eigenaar: "push en d3f4fb29, 3771a05d en 7831d0d6 ook").**
+Op vraag van de eigenaar ("races en trainingen op 1 dag, warming ups die
+gezien worden als races, het schema lijkt niet goed mee te bewegen"). Eerst
+alleen gelezen in productie en een voorstel van vier punten; de eigenaar:
+"ja begin met deze 4".
+
+**Wat er misging (Femke, 24 november t/m 3 december).**
+
+- **Warming-up als race.** Femke rijdt warming-up, race en cooling-down als drie
+  losse Zwift-ritten. `pickRideForWorkout` koos per dag op duur, en de training
+  van 09:00 koos eerst. Op 1 december pakte "Openers 45 min" de ZRL-race (47
+  min, 97 TSS) en kreeg het raceblok de warming-up van 14 minuten; op 2 december
+  pakte "Tempo 3x20" de Club Ladder-race en het raceblok een rit van 10 minuten;
+  op 24 november kreeg het raceblok de cooling-down van 17 minuten. Daardoor
+  las de dagaanpassing van 2 december dat Femke "een ZRL-race reed in plaats
+  van de openers", en kreeg ze een bevestigvraag voor Tempo 3x20.
+- **Training naast race.** `clearHardSessionsForEvent` haalde naast een nieuw
+  eventblok alleen een zware training weg (ronde van 2026-11-10); Tempo 3x20
+  (tempo, 120 min) bleef naast de Club Ladder van 2 december staan. De
+  dagaanpassing kan een racedag niet aanraken (`todayBlocked`, en een
+  dagvoorstel kan alleen vervangen): de AI schreef op 1 en 2 december "haal die
+  training weg" in de waarschuwingen, aan een trainer die Femke niet heeft.
+- **Herziening te laat.** De Club Ladder kwam op 30 november in het schema; de
+  herziening draaide pas op 3 december 07:00, na beide races. De cron start per
+  run hooguit 3 generaties in 8 seconden, een herziening alleen vóór 09:00, en
+  liep de leden af op `updated_at` van het basisplan. Femkes basisplan is van
+  20 oktober: plek 18 van 22. Op 1 en 2 december kwam de run pas na 09:00 bij
+  haar en kreeg ze een dagvoorstel in plaats van de herziening.
+
+**Wat er veranderde.**
+
+1. **Race-rit bij het raceblok** (`lib/training/race-ride.ts`, gebruikt door
+   `compliance.ts`). `pairWorkoutsWithRides` laat raceblokken eerst kiezen. Een
+   raceblok kiest op naam: eerst een rit met de bloktitel in de naam ("ZWBeter
+   Worden - Club Ladder: …"), dan een rit die een race heet, dan de langste rit
+   binnen 3 uur van de geplande start; anders geen. Een rit tot 30 minuten vóór
+   of na de race-rit (warming-up, cooling-down) is daarna niet meer voor een
+   andere training van die dag. `unplannedRides` gebruikt dezelfde verdeling, dus
+   warming-up en cooling-down staan als ongeplande rit. `pickPlannedWorkout`
+   (het Strava-blok) geeft een rit alleen een raceblok als de naam erop lijkt, of
+   als hij rond de start begint en minstens half zo lang is.
+2. **Naast een race gaat elke training weg.** `hardSessionsBesideEvent` en
+   `clearHardSessionsForEvent` nemen nu de intensiteit van het event mee: naast
+   een race elke training die een herziening ook zou mogen vervangen, naast een
+   ander event (groepsrit) zoals voorheen alleen de zware. Nieuw vangnet:
+   `clearTrainingsBesideRaces`, bij elke publicatie van een plan (over zijn
+   bereik, vanaf vandaag) en in de cron vóór een dagvoorstel (vandaag t/m over
+   een week). Kost geen AI-aanroep.
+3. **Nachtvolgorde** (`lib/training/adaptation-order.ts`). Eerst wie een
+   openstaand verzoek in `training_replan_requests` heeft, dan wie binnen 48 uur
+   een race heeft, dan de rest in de oude volgorde. Ook vóór de grens van 25
+   leden.
+4. **Femkes data in productie** (SQL via de connector, 2026-12-03): Openers van
+   1 december en Tempo 3x20 van 2 december zonder rapportage en met
+   `superseded_at` (wat regel 2 had gedaan); de ZRL-race van 1 december aan rit
+   `-1000217076632` en de Club Ladder van 2 december aan `-1000217506937`, met
+   een lege `metrics_json`. `detectCompletedWorkouts` rekent een onbevestigde
+   koppeling zonder TSS binnen 7 dagen opnieuw uit op de vastgelegde rit, bij
+   het openen van ZWBeter Worden of na een sync.
+
+**Correctie op eerdere rondes.** "Een rustige rit (recovery, endurance, tempo)
+blijft staan" in de ronde "Gebouwd — Race of clubevent verdringt de zware
+training van die dag" (2026-11-10) geldt sinds deze ronde alleen nog naast een
+event dat geen race is.
+
+**Bewust niet gebouwd.**
+
+- Geen warming-up als stuk van de race-rit (ritstukken, 0306): dan telt de
+  warming-up mee in de cijfers van de race.
+- Het rollende venster van een herziening (minstens twee weken) blijft. Bij
+  Femke staan vanaf 22 december nog trainingen uit de versie van 1 november
+  (zoals "Duurrit 4u met drempel"); die gaan mee zodra een herziening die weken
+  raakt. Langer herzien kost per keer meer.
+- Geen herziening meteen bij een opstelling op de racedag: regel 2 ruimt de dag
+  gratis op.
+- Een training die het lid zelf inplande (origin `member`) blijft naast een
+  race staan: dat is een afspraak.
+- 24 november niet hersteld: de dag ligt buiten het venster van 7 dagen, dus de
+  cijfers worden niet opnieuw berekend, en de 75 minuten van 19:18 ("Round 2:
+  Team Temp…") waren mogelijk een andere ZRL-race dan het geplande blok van
+  20:17. De koppeling aan de cooling-down staat er nog.
+- Een training op een racedag in het verleden blijft staan als niet gereden;
+  het vangnet werkt alleen vanaf vandaag.
+
+**Getest.** Vitest: nieuw `race-ride.test.ts` (Femkes 24 november en 1 december
+nagespeeld), `adaptation-order.test.ts`, en `supersede.test.ts` uitgebreid;
+alle 5301 unit-tests groen, eslint schoon, `tsc` alleen de bekende fout over
+`uqr` in deze worktree. **Niet lokaal te controleren:** de databasekant van
+`clearTrainingsBesideRaces` en de nieuwe cronvolgorde (geen lokale Supabase),
+het wissen in intervals.icu, en of de herberekening bij Femke goed landt.
+
 ### Bijgesteld — Club Ladder-uitdaging: datum weghalen en de maand in de titel
 
 **2026-12-03, geen migratie; commit "Club Ladder-uitdaging: datum weghalen,
@@ -13405,7 +13510,8 @@ ontbrekende pakket `uqr` in deze worktree.
 
 ### Gebouwd — Overstap naar intervals.icu: controle vooraf, melding bij Strava-stubs, nabewerking wist niet meer
 
-**2026-12-03.** Lokaal gecommit (de commit met deze ronde), niet gepusht. Geen
+**2026-12-03.** Commit `7831d0d6`, op 2026-12-03 gepusht naar `main`
+(eigenaar: "push en d3f4fb29, 3771a05d en 7831d0d6 ook"). Geen
 migratie. Opdracht van de eigenaar: "Ja, bouwen", op het voorstel na de
 analyse van Karens overstap (punt 1 tot en met 3, weekbadges vast na 14
 dagen). Lokaal: de nieuwe unit-tests (`intervals-switch-guard`, plus een test
@@ -26762,7 +26868,9 @@ Mislukt het opruimen, dan staat het event er toch.
 - Een rustige rit (recovery, endurance, tempo) blijft staan. Een sweet spot
   draagt `tempo` en blijft dus ook staan. Zo'n rit hoeft niet weg voor een
   race; de herziening beslist erover. Dat is wat het voorstel noemde: alleen de
-  zware sessie.
+  zware sessie. *(Sinds 2026-12-03 niet meer naast een race: daar gaat elke
+  training weg. Zie "Hersteld — Femkes schema: race-rit, racedag en
+  nachtvolgorde".)*
 - Bij afmelden komt de oude training niet terug; de herziening van die nacht
   vult de dag.
 - Een herziening direct starten (`now: true`) bij een opstelling vlak voor de

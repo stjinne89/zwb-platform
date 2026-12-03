@@ -14,6 +14,7 @@ import {
   type WorkoutIntensity,
 } from "@/lib/training/workouts";
 import { getClub } from "@/lib/club";
+import { amsterdamDayKey } from "@/lib/training/zwbeterworden";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -253,34 +254,44 @@ export async function clearDayForTest(
 const HARD_INTENSITIES = new Set(["threshold", "vo2max", "anaerobic", "race"]);
 
 /**
- * De zware trainingen die naast een nieuw eventblok op `dayKey` staan. Dezelfde
- * regels als bij een herziening (supersedableWorkouts), plus: alleen een zware
- * sessie. Een rustige rit op een racedag mag blijven; de herziening van die
- * nacht beslist erover.
+ * De trainingen die wijken voor een nieuw eventblok op `dayKey`. Dezelfde regels
+ * als bij een herziening (supersedableWorkouts). Naast een race gaat elke
+ * training van die dag weg; naast een ander event (een groepsrit) alleen een
+ * zware sessie, en beslist de herziening over de rest.
+ *
+ * Waarom ook de rustige training naast een race (2026-12-03): Femke had op
+ * 2 december Tempo 3x20 van twee uur naast een Club Ladder-race. De herziening
+ * die het had moeten rechtzetten kwam drie dagen te laat, en de dagaanpassing
+ * kan een racedag niet aanraken: de AI schreef twee ochtenden op rij "haal die
+ * training weg", aan een trainer die Femke niet heeft.
  */
 export function hardSessionsBesideEvent<T extends SupersedeCandidate & { intensity?: string | null }>(
   candidates: T[],
   dayKey: string,
+  eventIntensity: string | null = null,
 ): T[] {
   return supersedableWorkouts(candidates, {
     newerPlanIds: new Set(),
     dayKeys: new Set([dayKey]),
     wholeRange: false,
-  }).filter((row) => HARD_INTENSITIES.has(String(row.intensity ?? "")));
+  }).filter(
+    (row) => eventIntensity === "race" || HARD_INTENSITIES.has(String(row.intensity ?? "")),
+  );
 }
 
 /**
- * Een race of clubevent verdringt de zware training van die dag.
+ * Een race verdringt elke training van die dag, een ander clubevent de zware.
  *
  * Tot november 2026 liet een toegezegd event dat over aan de herziening van die
  * nacht. Bleef die hangen, of kwam de opstelling pas op de racedag zelf, dan
  * stond de zware training gewoon naast de race: Karen had op 10 november
- * VO2max 5x4 én een ladderrace. Dit kost geen AI-aanroep; de herziening zet
- * daarna de rest van de week recht.
+ * VO2max 5x4 én een ladderrace. Sinds 3 december 2026 geldt dat voor elke
+ * training naast een race (zie hardSessionsBesideEvent). Dit kost geen
+ * AI-aanroep; de herziening zet daarna de rest van de week recht.
  */
 export async function clearHardSessionsForEvent(
   admin: Admin,
-  input: { profileId: string; dayKey: string; keepWorkoutId: string },
+  input: { profileId: string; dayKey: string; keepWorkoutId: string; eventIntensity?: string | null },
 ): Promise<number> {
   const { data: rows } = await admin
     .from("training_workouts")
@@ -291,7 +302,7 @@ export async function clearHardSessionsForEvent(
     .gte("scheduled_at", `${input.dayKey}T00:00:00`)
     .lte("scheduled_at", `${input.dayKey}T23:59:59`);
 
-  const retire = hardSessionsBesideEvent(rows ?? [], input.dayKey);
+  const retire = hardSessionsBesideEvent(rows ?? [], input.dayKey, input.eventIntensity ?? null);
   if (retire.length === 0) return 0;
 
   const { data: conn } = await admin
@@ -307,6 +318,45 @@ export async function clearHardSessionsForEvent(
     conn?.api_key && conn.athlete_id ? { api_key: conn.api_key, athlete_id: conn.athlete_id } : null,
   );
   return retire.length;
+}
+
+/**
+ * Ruimt de trainingen op die naast een race staan, voor elke racedag vanaf
+ * `fromDay` t/m `toDay`. Het vangnet naast clearHardSessionsForEvent: een race
+ * die er al stond vóór die regel elke training wegnam, of een herziening die
+ * toch iets op een racedag zette. Alleen vanaf vandaag: een gemiste training op
+ * een racedag in het verleden blijft geschiedenis.
+ */
+export async function clearTrainingsBesideRaces(
+  admin: Admin,
+  profileId: string,
+  fromDay: string,
+  toDay: string,
+): Promise<number> {
+  const { data: races } = await admin
+    .from("training_workouts")
+    .select("id, scheduled_at")
+    .eq("profile_id", profileId)
+    .eq("origin", "event")
+    .eq("intensity", "race")
+    .is("superseded_at", null)
+    .gte("scheduled_at", `${fromDay}T00:00:00`)
+    .lte("scheduled_at", `${toDay}T23:59:59`);
+  const byDay = new Map<string, string>();
+  for (const race of races ?? []) {
+    byDay.set(amsterdamDayKey(new Date(String(race.scheduled_at))), String(race.id));
+  }
+  let cleared = 0;
+  for (const [dayKey, keepWorkoutId] of byDay) {
+    if (dayKey < fromDay) continue;
+    cleared += await clearHardSessionsForEvent(admin, {
+      profileId,
+      dayKey,
+      keepWorkoutId,
+      eventIntensity: "race",
+    }).catch(() => 0);
+  }
+  return cleared;
 }
 
 /**
@@ -468,6 +518,24 @@ export async function pushPlanWorkoutsToIntervals(
     { api_key: conn.api_key, athlete_id: conn.athlete_id },
     range,
   ).catch(() => 0);
+
+  // Een herziening of dagvoorstel kan toch een training op een racedag zetten;
+  // die gaat er hier af, vóór het doorzetten (zie clearTrainingsBesideRaces).
+  const planDays = (workouts ?? [])
+    .map((workout) => amsterdamDayKey(new Date(String(workout.scheduled_at))))
+    .sort();
+  const sweepFrom = [range?.from, planDays[0]].filter(Boolean).sort()[0];
+  const sweepTo = [range?.to, planDays[planDays.length - 1]].filter(Boolean).sort().at(-1);
+  if (sweepFrom && sweepTo) {
+    const today = amsterdamDayKey();
+    await clearTrainingsBesideRaces(
+      admin,
+      profileId,
+      sweepFrom > today ? sweepFrom : today,
+      sweepTo,
+    ).catch(() => 0);
+  }
+  // Wat hier wegviel weigert pushOneWorkout zelf: superseded_at staat dan.
 
   const riderFtp = riderProfile?.ftp_watts ? Number(riderProfile.ftp_watts) : null;
   let pushed = 0;

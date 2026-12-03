@@ -17,6 +17,12 @@ import { amsterdamDayKey } from "@/lib/training/zwbeterworden";
 import { loadFtpAt, type FtpAt } from "@/lib/training/ftp-history";
 import { loadHrBasis, type HrBasis } from "@/lib/training/hr-load";
 import { withRideParts } from "@/lib/training/ride-parts";
+import {
+  isRaceAdjacent,
+  isRaceWorkout,
+  RACE_START_WINDOW_HOURS,
+  raceNameScore,
+} from "@/lib/training/race-ride";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -153,11 +159,16 @@ export type ReportForCompliance = {
   paired_activity_id?: string | null;
 };
 
-/** Wat de koppeling van een workout nodig heeft: wanneer, en hoe lang gepland. */
+/**
+ * Wat de koppeling van een workout nodig heeft: wanneer, hoe lang gepland, en
+ * voor een raceblok de titel en intensiteit (zie race-ride.ts).
+ */
 export type WorkoutForPairing = {
   id: string;
   scheduled_at: string;
   duration_minutes: number | null;
+  title?: string | null;
+  intensity?: string | null;
 };
 
 /**
@@ -178,6 +189,11 @@ export type WorkoutForPairing = {
  * vrijdag, ook als donderdag buiten het venster van de aanroeper valt.
  *
  * Staat dezelfde rit twee keer in `rides` (overlappende queries), dan telt hij één keer.
+ *
+ * Raceblokken kiezen eerst, en een rit vlak voor of na de race (warming-up,
+ * cooling-down) is daarna niet meer voor een andere training van die dag. Tot
+ * 3 december 2026 koos de training van 09:00 als eerste en op duur: bij Femke
+ * pakte "Openers 45 min" de ZRL-race en kreeg het raceblok de warming-up.
  */
 export function pairWorkoutsWithRides<T extends StravaRideRow>(
   workouts: WorkoutForPairing[],
@@ -192,19 +208,43 @@ export function pairWorkoutsWithRides<T extends StravaRideRow>(
   const uniqueRides = [...ridesById.values()];
 
   const pairs = new Map<string, T | null>();
-  for (const workout of workouts) {
+  const raceRides: T[] = [];
+  // Vastgelegde koppelingen eerst, dan de raceblokken, dan de rest in de
+  // volgorde van de aanroeper.
+  const pinned = (workout: WorkoutForPairing) => {
+    const paired = pairedActivityIds.get(workout.id);
+    return paired != null && paired !== "";
+  };
+  const ordered = [
+    ...workouts.filter(pinned),
+    ...workouts.filter((workout) => !pinned(workout) && isRaceWorkout(workout)),
+    ...workouts.filter((workout) => !pinned(workout) && !isRaceWorkout(workout)),
+  ];
+  for (const workout of ordered) {
     const paired = pairedActivityIds.get(workout.id);
     if (paired != null && paired !== "") {
-      pairs.set(workout.id, ridesById.get(String(paired)) ?? null);
+      const ride = ridesById.get(String(paired)) ?? null;
+      pairs.set(workout.id, ride);
+      if (ride && isRaceWorkout(workout)) raceRides.push(ride);
       continue;
     }
+    const race = isRaceWorkout(workout);
+    const available = uniqueRides.filter(
+      (ride) =>
+        !used.has(String(ride.id)) &&
+        (race || !raceRides.some((raceRide) => isRaceAdjacent(ride, raceRide))),
+    );
     const match = pickRideForWorkout(
-      uniqueRides.filter((ride) => !used.has(String(ride.id))),
+      available,
       workout.scheduled_at,
       workout.duration_minutes ?? null,
+      workout,
     );
     pairs.set(workout.id, match);
-    if (match) used.add(String(match.id));
+    if (match) {
+      used.add(String(match.id));
+      if (race) raceRides.push(match);
+    }
   }
   return pairs;
 }
@@ -285,6 +325,11 @@ export function complianceForWorkouts(
  * ritten die dag degene met de rijtijd het dichtst bij de geplande duur.
  * Spiegelbeeld van pickPlannedWorkout, dat vanuit de rit redeneert.
  *
+ * Een raceblok kiest niet op duur maar op naam: eerst een rit met de titel van
+ * het blok in de naam, dan een rit die een race heet, en anders de langste rit
+ * van die dag. Een warming-up ligt qua duur vaak dichter bij het blok dan de
+ * race zelf (zie race-ride.ts).
+ *
  * Een rit die het lid heeft losgekoppeld (`training_excluded_at`) doet niet mee:
  * anders hing de volgende sync hem er gewoon weer aan.
  */
@@ -292,12 +337,30 @@ export function pickRideForWorkout<T extends StravaRideRow>(
   rides: T[],
   scheduledAt: string,
   plannedMinutes: number | null,
+  workout?: { title?: string | null; intensity?: string | null },
 ): T | null {
   const dayKey = amsterdamDayKey(new Date(scheduledAt));
   const sameDay = rides.filter(
     (row) => !row.training_excluded_at && amsterdamDayKey(new Date(row.start_date)) === dayKey,
   );
   if (sameDay.length === 0) return null;
+  if (workout && isRaceWorkout(workout)) {
+    const score = (row: T) => raceNameScore(row.name, workout.title);
+    // Zonder naam die iets zegt alleen een rit rond de starttijd: de training
+    // van die ochtend is niet de race van die avond.
+    const planned = Date.parse(scheduledAt);
+    const candidates = sameDay.filter(
+      (row) =>
+        score(row) > 0 ||
+        Math.abs(Date.parse(row.start_date) - planned) <= RACE_START_WINDOW_HOURS * 3600_000,
+    );
+    return (
+      [...candidates].sort(
+        (a, b) =>
+          score(b) - score(a) || (b.moving_time_seconds ?? 0) - (a.moving_time_seconds ?? 0),
+      )[0] ?? null
+    );
+  }
   if (sameDay.length === 1 || plannedMinutes == null) {
     return [...sameDay].sort(
       (a, b) => (b.moving_time_seconds ?? 0) - (a.moving_time_seconds ?? 0),

@@ -931,13 +931,15 @@ export async function applyEventBlock(
     .single();
   if (error) throw new Error(error.message);
 
-  // De zware training van die dag gaat er meteen af, niet pas bij de herziening
-  // van vannacht; zie clearHardSessionsForEvent(). Mislukt dit, dan staat het
-  // event er toch en ruimt de herziening de dag op.
+  // De training van die dag gaat er meteen af (naast een race elke, anders de
+  // zware), niet pas bij de herziening van vannacht; zie
+  // clearHardSessionsForEvent(). Mislukt dit, dan staat het event er toch en
+  // ruimt de herziening de dag op.
   await clearHardSessionsForEvent(admin, {
     profileId,
     dayKey: amsterdamDayKey(new Date(event.start_at as string)),
     keepWorkoutId: created.id,
+    eventIntensity: intensity,
   }).catch(() => 0);
 
   if (event.parent_event_id) {
