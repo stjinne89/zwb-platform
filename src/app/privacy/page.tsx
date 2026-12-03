@@ -923,8 +923,8 @@ export default function PrivacyPage() {
             lid bent en zien clubleden ze zoals voorheen; wil je ze later alsnog
             weg, vraag het bestuur (zie &ldquo;Je rechten&rdquo;). Badges en
             {" "}<ModuleName module="blokkenjacht" /> blijven in beide gevallen staan. Stap je van Strava over naar intervals.icu,
-            dan verdwijnen je Strava-ritten en komen je ritten voortaan via
-            intervals.icu.
+            dan blijven je Strava-ritten staan, net als bij bewaren, en komen
+            nieuwe ritten via intervals.icu.
           </li>
           <li>
             Je kunt ook je intervals.icu-koppeling op elk moment verbreken. We

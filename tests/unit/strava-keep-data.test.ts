@@ -54,9 +54,10 @@ beforeEach(() => {
 });
 
 describe("keepsStravaData", () => {
-  it("geldt alleen voor de eigen keuze van het lid", () => {
+  it("geldt voor de eigen keuze van het lid en voor overstappen naar intervals.icu", () => {
     expect(keepsStravaData("member_keep_data")).toBe(true);
-    for (const reason of ["member", "admin", "inactive", "strava", "switched_to_intervals", null]) {
+    expect(keepsStravaData("switched_to_intervals")).toBe(true);
+    for (const reason of ["member", "admin", "inactive", "strava", null]) {
       expect(keepsStravaData(reason)).toBe(false);
     }
   });
@@ -74,6 +75,15 @@ describe("ontkoppelen met ritten bewaren", () => {
     expect(db.tables.profile_completed_segments).toHaveLength(4);
     expect(db.tables.strava_bikes).toHaveLength(1);
     expect(db.tables.profiles[0].strava_id).toBe("1");
+  });
+
+  it("laat bij overstappen naar intervals.icu de Strava-ritten staan", async () => {
+    const db = setup();
+    const result = await revokeAndCleanupStravaConnection(db, A, "switched_to_intervals");
+
+    expect(result).toEqual({ deauthorized: true, purged: false });
+    expect(db.tables.strava_connections).toEqual([]);
+    expect(db.tables.strava_activities.map((row) => row.id)).toEqual([111, -123, 222]);
   });
 
   it("wist zoals voorheen bij gewoon ontkoppelen", async () => {

@@ -1,11 +1,17 @@
 # ZWB Platform — Plan & Status
 
-## Actieve volgorde (bijgewerkt 2026-12-02)
+## Actieve volgorde (bijgewerkt 2026-12-03)
 
 Alleen wat nu openstaat, in volgorde. De rondes hieronder en "Bekende open
 dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
+
+0. **Bijgesteld — Overstappen naar intervals.icu bewaart de Strava-ritten
+   (2026-12-03), geen migratie.** Commit: zie git log, nog niet gepusht.
+   Aanleiding: Karen van de Rakt verloor bij haar overstap haar ritten van
+   oktober tot nu. **Open:** Karens ritten terughalen (zie de ronde) en de
+   wijziging pushen. Zie de ronde met dezelfde naam.
 
 0. **Gebouwd — DS-opname in de race-analyse (2026-12-02), migratie `0383`.**
    Commit `c51bf108`, op 2026-12-03 gepusht naar `main` (eigenaar: "Ja, toepassen
@@ -8597,7 +8603,9 @@ lid, ook buiten de kalender")*
 >
 > **Ongewijzigd.** Alle andere wegen wissen nog steeds: beheerder
 > ("Opheffen"), de 90-dagenregel, intrekken op strava.com, een afgewezen token,
-> overstappen naar intervals.icu en account verwijderen.
+> overstappen naar intervals.icu en account verwijderen. *(Achterhaald sinds
+> 2026-12-03: overstappen bewaart de ritten nu ook. Zie "Bijgesteld —
+> Overstappen naar intervals.icu bewaart de Strava-ritten".)*
 >
 > **Gevolg om te kennen.** Koppelt het lid daarna intervals.icu, dan slaat de
 > intervals-sync ritten over die al als Strava-rit staan (`dedupeRides`). De
@@ -8609,7 +8617,8 @@ lid, ook buiten de kalender")*
 > - Geen knop om bewaarde ritten later alsnog te wissen. Dat loopt via het
 >   bestuur of account verwijderen; `/privacy` zegt dat zo.
 > - Geen keuze bij de overstap naar intervals.icu: daar komen de ritten terug
->   uit intervals.icu.
+>   uit intervals.icu. *(Achterhaald 2026-12-03: dat klopt niet voor ritten die
+>   via Strava in intervals.icu komen. Overstappen bewaart nu altijd.)*
 > - Geen nieuwe privacyversie: het lid kiest zelf en er komt geen nieuwe
 >   verwerking bij. **Nog voor te leggen aan de eigenaar** of dat klopt, en of
 >   versie `2026-09-30` al op productie staat.
@@ -8837,6 +8846,8 @@ lid, ook buiten de kalender")*
 > - **Overstappen:** een knop op het profiel, alleen met een intervals-koppeling.
 >   Die trekt Strava in en ruimt meteen op (`revokeAndCleanupStravaConnection`,
 >   reden `switched_to_intervals`), en haalt dan een jaar op bij intervals.icu.
+>   *(Sinds 2026-12-03 blijven de Strava-ritten staan en vult intervals.icu
+>   alleen aan vanaf de laatste rit.)*
 >   Lukt het intrekken niet, dan wacht de intervals-sync tot de sweeper de rij
 >   heeft opgeruimd.
 > - **Bronregel aangescherpt:** ook een ingetrokken Strava-rij die nog op
@@ -13355,6 +13366,56 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Bijgesteld — Overstappen naar intervals.icu bewaart de Strava-ritten
+
+**2026-12-03.** Geen migratie. Lokaal: unit-tests (`strava-keep-data`, met een
+nieuwe test voor de overstap), lint en `tsc` schoon op de gewijzigde bestanden.
+Niet met een echt account getest.
+
+**Waarom.** Karen van de Rakt stapte op 2026-12-02 over met de knop
+**Overstappen naar intervals.icu**. Die wiste haar Strava-ritten; intervals.icu
+haalde een jaar terug op. Maar sinds 2 oktober (Garmin) en 4 oktober (Zwift)
+komt bij haar in intervals.icu alles via Strava binnen, en zulke activiteiten
+geeft de intervals.icu-API niet door (alleen een stub met
+`"STRAVA activities are not available via the API"`). Gevolg in productie: 6
+ritten in oktober (88 activiteiten in intervals.icu), 5 in november (62) en 0 in
+december (8). Ook 72 van haar 86 trainingsverslagen wijzen naar een gewiste
+rit, en ritten van vóór december 2025 zijn weg. ZWBlokken en segmenttijden
+bleven staan. De eigenaar: bewaren moet bij overstappen de standaard zijn.
+
+**Wat er veranderde.**
+
+- `keepsStravaData` (`lib/strava/lifecycle.ts`) geldt nu ook voor reden
+  `switched_to_intervals`; daardoor wissen de knop en de nachtrun niets meer.
+- `switchStravaToIntervals` controleert op `deauthorized` in plaats van
+  `purged`, en haalt bij intervals.icu alleen op vanaf de laatste rit die er
+  staat (minimaal 30 dagen, hooguit een jaar; dezelfde regel als de schakelaar
+  **Ritten via intervals.icu**, nu `daysToFillFromLatestRide`). Ontdubbelen
+  tegen de Strava-ritten doet `dedupeRides` al.
+- Teksten: de bevestiging bij de knop, `/hulp` (Ritten via intervals.icu) en
+  `/privacy` ("dan blijven je Strava-ritten staan, net als bij bewaren").
+
+**Bewust niet gebouwd.**
+
+- Geen keuze "wissen" bij de overstap: wie wil wissen, ontkoppelt gewoon met
+  **Ritten wissen**.
+- Geen nieuwe privacyversie: hetzelfde als "Ritten bewaren", dat het lid al
+  kon kiezen (eigenaar, 2026-12-03, via deze vraag).
+- Geen waarschuwing vooraf voor leden van wie intervals.icu vooral
+  Strava-stubs heeft. Met bewaren verliest zo iemand niets meer; nieuwe ritten
+  blijven wel weg tot het lid Garmin of Zwift rechtstreeks aan intervals.icu
+  koppelt.
+
+**Karen.** Haar data is niet hersteld door deze wijziging. De ritten zelf staan
+nog op Strava en zijn terug te halen: Strava opnieuw koppelen (op 2026-12-03 9
+van de 10 plekken bezet) en de schakelaar **Ritten via intervals.icu** uitzetten,
+want die staat bij haar nog aan en houdt de Strava-sync anders tegen. Uitzetten
+wist haar intervals-ritten en laat Strava alles opnieuw ophalen, ook de historie
+van vóór december 2025. Daarna kan ze, na de push, opnieuw overstappen. Niet
+terug te halen: de koppelingen van de 72 trainingsverslagen (de detectie legt
+alleen recente ritten opnieuw vast) en de administratie van de
+ZWBeter-samenvattingen (cascade). Een databaseback-up is niet bekeken.
 
 ### Gebouwd — Meetcheck fase 2 en 3: de captain en tegenstanders (0382)
 

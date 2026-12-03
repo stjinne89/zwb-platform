@@ -37,12 +37,14 @@ export type RevokedReason = (typeof REVOKED_REASONS)[number];
 
 /**
  * Of de opgehaalde Strava-data na het opheffen blijft staan. Besluit van de
- * eigenaar (2026-10-01): alleen als het lid daar bij het ontkoppelen zelf voor
- * kiest. De keuze zit in de reden, zodat ook de nachtrun hem kent als de
+ * eigenaar (2026-10-01): als het lid daar bij het ontkoppelen zelf voor kiest.
+ * Sinds 2026-12-03 ook bij overstappen naar intervals.icu: dat geeft ritten die
+ * via Strava in intervals.icu komen niet door, dus wissen liet gaten achter.
+ * De keuze zit in de reden, zodat ook de nachtrun hem kent als de
  * deauthorisatie eerst mislukte.
  */
 export function keepsStravaData(reason: string | null | undefined): boolean {
-  return reason === "member_keep_data";
+  return reason === "member_keep_data" || reason === "switched_to_intervals";
 }
 
 export function isRevokedReason(value: unknown): value is RevokedReason {

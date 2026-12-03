@@ -196,7 +196,7 @@ export function StravaSection({
                 onClick={() => {
                   if (
                     !confirm(
-                      `Overstappen naar intervals.icu? Je Strava-koppeling en je Strava-ritten verdwijnen; je ritten komen voortaan via intervals.icu, tot een jaar terug. Je badges en ${blocks} blijven.`,
+                      `Overstappen naar intervals.icu? Je Strava-koppeling verdwijnt; je Strava-ritten blijven staan en nieuwe ritten komen via intervals.icu. Je badges en ${blocks} blijven.`,
                     )
                   )
                     return;

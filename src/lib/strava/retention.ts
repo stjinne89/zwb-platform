@@ -13,7 +13,8 @@
 //
 // Uitzondering sinds 2026-10-01: ontkoppelt een lid zelf en kiest hij "Ritten
 // bewaren", dan wordt hier niets gewist (keepsStravaData in lifecycle.ts). Dat
-// gaat tegen Strava's API-beleid in; de eigenaar heeft dat zo besloten.
+// gaat tegen Strava's API-beleid in; de eigenaar heeft dat zo besloten. Sinds
+// 2026-12-03 geldt hetzelfde bij overstappen naar intervals.icu.
 
 import { INTERVALS_RIDE_ID_CEILING } from "@/lib/intervals/ride-id";
 

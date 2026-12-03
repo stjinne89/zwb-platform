@@ -32,6 +32,29 @@ async function currentUserId() {
   return { supabase, userId: user?.id ?? null };
 }
 
+/**
+ * Aanvullen vanaf de laatste rit die er al staat, niet een heel jaar: oudere
+ * ritten staan er al van Strava. Minimaal het gewone venster, hooguit een jaar.
+ */
+async function daysToFillFromLatestRide(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  admin: any,
+  userId: string,
+  now: Date,
+): Promise<number> {
+  const { data: latest } = await admin
+    .from("strava_activities")
+    .select("start_date")
+    .eq("profile_id", userId)
+    .order("start_date", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const sinceLatest = latest?.start_date
+    ? Math.ceil((now.getTime() - Date.parse(latest.start_date)) / 86400_000) + 1
+    : FIRST_SYNC_DAYS;
+  return Math.min(FIRST_SYNC_DAYS, Math.max(SYNC_WINDOW_DAYS, sinceLatest));
+}
+
 export async function syncMyIntervalsRides() {
   const { userId } = await currentUserId();
   if (!userId) return { ok: false as const, error: "Niet ingelogd." };
@@ -119,20 +142,8 @@ export async function setRidesViaIntervals(on: boolean) {
     return { ok: false as const, error: "Koppel eerst Strava." };
   }
 
-  // Aanvullen vanaf de laatste rit die er al staat, niet een heel jaar: oudere
-  // ritten staan er al van Strava.
   const now = new Date();
-  const { data: latest } = await admin
-    .from("strava_activities")
-    .select("start_date")
-    .eq("profile_id", userId)
-    .order("start_date", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const sinceLatest = latest?.start_date
-    ? Math.ceil((now.getTime() - Date.parse(latest.start_date)) / 86400_000) + 1
-    : FIRST_SYNC_DAYS;
-  const days = Math.min(FIRST_SYNC_DAYS, Math.max(SYNC_WINDOW_DAYS, sinceLatest));
+  const days = await daysToFillFromLatestRide(admin, userId, now);
 
   const { error } = await admin
     .from("intervals_connections")
@@ -152,8 +163,10 @@ export async function setRidesViaIntervals(on: boolean) {
 
 /**
  * Strava los, ritten voortaan via intervals.icu. Maakt een plek vrij in de
- * Strava-cap. De Strava-ritten gaan weg (retentie, lib/strava/retention.ts); de
- * eerste intervals-sync haalt een jaar op.
+ * Strava-cap. De Strava-ritten blijven staan (keepsStravaData): intervals.icu
+ * geeft ritten die er via Strava binnenkwamen niet door, dus wissen liet bij
+ * zo'n lid maanden leeg (Karen, 2026-12-02). intervals.icu vult aan vanaf de
+ * laatste rit die er staat en ontdubbelt tegen de rest.
  *
  * Lukt het intrekken bij Strava niet, dan blijft de koppeling gemarkeerd staan en
  * probeert de nachtelijke sweeper het opnieuw. Pas als die rij weg is, begint de
@@ -182,7 +195,7 @@ export async function switchStravaToIntervals() {
     userId,
     "switched_to_intervals",
   );
-  if (!revoked.purged) {
+  if (!revoked.deauthorized) {
     revalidateRidePages();
     return {
       ok: false as const,
@@ -190,8 +203,14 @@ export async function switchStravaToIntervals() {
     };
   }
 
+  const now = new Date();
   const source = await intervalsRideSourceFor(admin, userId);
-  const result = source ? await syncIntervalsRidesForProfile(admin, source) : null;
+  const result = source
+    ? await syncIntervalsRidesForProfile(admin, source, {
+        now,
+        days: await daysToFillFromLatestRide(admin, userId, now),
+      })
+    : null;
   revalidateRidePages();
   return {
     ok: true as const,
