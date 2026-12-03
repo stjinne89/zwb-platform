@@ -658,7 +658,11 @@ export default function PrivacyPage() {
             van de afgelopen vier weken in het krachtspoor, met datum, naam en
             duur. Een krachttraining telt mee voor het krachtadvies, een workout
             pas als je er spieren bij aantikt. Welke spieren je per training
-            aantikt, bewaren we bij die training. Dat ziet alleen jij. Het staat
+            aantikt, bewaren we bij die training; dat ziet alleen jij. Voor je
+            trainingsschema sturen we de dagen waarop je krachttraining deed, met
+            de duur, naar {AI}, zonder je naam en zonder de spieren. Dat geldt ook
+            voor de krachtseries die je in <ClubShortName /> afvinkt, en voor de dagen die je
+            in je beschikbaarheid als Kracht aanvinkt. Het staat
             in je data-export en verdwijnt als de training uit <ClubShortName /> verdwijnt of
             als je je account opheft.
           </li>

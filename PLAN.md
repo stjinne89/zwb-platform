@@ -10,8 +10,8 @@ gaat stabiliteit voor nieuwe features.
 0. **Gebouwd — Krachttraining in het fietsschema (2026-12-03), migratie
    `0384`.** Lokaal gecommit, niet gepusht; 0384 is **niet toegepast**.
    Opdracht van de eigenaar: een vinkje Kracht per dag in de beschikbaarheid,
-   en "geen sleutelsessie op dezelfde dag als kracht". **Open:** de privacyzin
-   over krachttraining (ligt bij de eigenaar), dan vóór de push `origin/main`
+   en "geen sleutelsessie op dezelfde dag als kracht". Privacyzin aangepast
+   zonder nieuwe versie (eigenaar: "Ja"). **Open:** vóór de push `origin/main`
    op het migratienummer nakijken en 0384 toepassen. Zie de ronde met dezelfde
    naam.
 
@@ -13459,9 +13459,12 @@ De eigenaar wilde een vinkje per dag en besliste: "niet benen maar kracht", en
 niet gebouwd": "Kracht in TSS, CTL, het fietsschema of intervals.icu". Het
 fietsschema houdt nu wel rekening met krachtdagen; dat is daar aangepast.
 
-**Nog bij de eigenaar.** De privacyverklaring zegt over aangetikte spieren
-"Dat ziet alleen jij", en noemt niet dat krachtdagen naar de AI gaan. Een
-aangepaste zin ligt ter goedkeuring; zonder nieuwe versie.
+**Privacy.** De verklaring zei over aangetikte spieren "Dat ziet alleen jij",
+en noemde niet dat krachtdagen naar de AI gaan. Nu staat er dat de dagen met
+krachttraining en de duur naar de AI gaan, zonder naam en zonder spieren, ook
+voor de eigen krachtseries en de aangevinkte krachtdagen. De eigen
+krachtseries stonden nog nergens in de verklaring. Zonder nieuwe versie: het
+is data die het lid al opgaf (eigenaar: "Ja", 2026-12-03).
 
 **Lokaal gecontroleerd.** Nieuwe test `strength-plan` (sleutelsessie,
 krachtdagen uit de bronnen, vinkje uit het formulier, vangnet, regelmotor),
