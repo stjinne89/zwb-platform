@@ -4,8 +4,13 @@
 // blokjes zijn aanklikbaar. Onder de kalender staat dan de gekozen training,
 // die de trainer daar meteen kan bijstellen of in zijn geheel kan vervangen
 // door een workout uit de bibliotheek.
+//
+// Is de training geweest, dan staat bovenaan hoe het ging: dezelfde blokken en
+// cijfers als in de beoordeling en als het lid in zijn eigen kalender ziet. Het
+// bewerkformulier klapt dan in; na de rit kijk je, aanpassen is de uitzondering.
 
 import { useState } from "react";
+import type { WorkoutMetricsSnapshot } from "@/lib/training/completion";
 import { METHOD_LABEL_TEXT, type MethodLabel } from "@/lib/training/method-label";
 import { MethodLabelBadge } from "@/components/method-label-badge";
 import {
@@ -21,7 +26,10 @@ import {
   WorkoutCalendar,
   type CalendarWorkout,
 } from "../../_components/workout-calendar";
-import { RideDetail, type MemberCalendarItem } from "../../_components/member-calendar";
+import { OutcomePill, RideDetail, type MemberCalendarItem } from "../../_components/member-calendar";
+import type { WorkoutOutcome } from "../../_components/completed-workouts";
+import { WorkoutBlocks } from "../../_components/workout-blocks";
+import { WorkoutMetricsPanel } from "../../_components/workout-metrics-panel";
 
 /** Een gereden rit zonder training, zoals het lid hem in zijn kalender ziet. */
 export type CalendarRide = MemberCalendarItem & { ride: NonNullable<MemberCalendarItem["ride"]> };
@@ -38,6 +46,8 @@ export type CalendarEditWorkout = {
   targetType: string;
   blocks: WorkoutBlock[];
   skipped: boolean;
+  /** Zelfde betekenis als in de kalender van het lid; zie workoutOutcome(). */
+  outcome: WorkoutOutcome;
   publishStatus: string;
   /** Uit een schema dat nog concept is. */
   concept?: boolean;
@@ -61,6 +71,8 @@ export type CalendarReport = {
   feel: string | null;
   report: string | null;
   trainerFeedback: string | null;
+  /** De momentopname bij het afronden; null zonder rit of na loslaten. */
+  metrics: WorkoutMetricsSnapshot | null;
 };
 
 const FIELD = "mt-1 w-full rounded-md border bg-background px-2 py-1 text-sm";
@@ -69,8 +81,12 @@ function intensityName(intensity: string) {
   return INTENSITY_LABELS[intensity as keyof typeof INTENSITY_LABELS] ?? intensity;
 }
 
-/** Het bewerkformulier van één training; zelfde velden als in de schemalijst. */
-function WorkoutEditor({
+/**
+ * Eén training onder de kalender: het bewerkformulier (zelfde velden als in de
+ * schemalijst), wat het lid meldde, en bij een training die
+ * geweest is de cijfers.
+ */
+export function WorkoutEditor({
   workout,
   templates,
   report,
@@ -81,138 +97,172 @@ function WorkoutEditor({
   report?: CalendarReport;
   ftpWatts?: number | null;
 }) {
-  return (
-    <div className="mt-4 space-y-4 rounded-md border bg-background/60 p-4">
-      <form
-        // key op de workout: anders houdt React de ingevulde waarden vast als de
-        // trainer een andere training in de kalender aanklikt.
-        key={workout.id}
-        action={formAction(updateWorkout)}
-        className="space-y-3"
-      >
-        <input type="hidden" name="workout_id" value={workout.id} />
-        <input type="hidden" name="target_type" value={workout.targetType} />
+  const editForm = (
+    <form
+      // key op de workout: anders houdt React de ingevulde waarden vast als de
+      // trainer een andere training in de kalender aanklikt.
+      key={workout.id}
+      action={formAction(updateWorkout)}
+      className="space-y-3"
+    >
+      <input type="hidden" name="workout_id" value={workout.id} />
+      <input type="hidden" name="target_type" value={workout.targetType} />
 
-        <div className="grid gap-2 lg:grid-cols-[140px_100px_1fr_90px_140px]">
-          <label className="text-xs text-muted-foreground">
-            Datum
-            <input name="date" type="date" defaultValue={workout.dateKey} className={FIELD} />
-          </label>
-          <label className="text-xs text-muted-foreground">
-            Tijd
-            <input name="time" type="time" defaultValue={workout.time} className={FIELD} />
-          </label>
-          <label className="text-xs text-muted-foreground">
-            Titel
-            <input name="title" defaultValue={workout.title} className={FIELD} />
-          </label>
-          <label className="text-xs text-muted-foreground">
-            Minuten
-            <input
-              name="duration_minutes"
-              type="number"
-              min="1"
-              max="480"
-              defaultValue={workout.durationMinutes}
-              className={FIELD}
-            />
-          </label>
-          <label className="text-xs text-muted-foreground">
-            Intensiteit
-            <select name="intensity" defaultValue={workout.intensity} className={FIELD}>
-              {WORKOUT_INTENSITIES.map((value) => (
-                <option key={value} value={value}>
-                  {INTENSITY_LABELS[value]}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <label className="block text-xs text-muted-foreground">
-          Instructie
-          <textarea
-            name="description"
-            rows={2}
-            defaultValue={workout.description ?? ""}
+      <div className="grid gap-2 lg:grid-cols-[140px_100px_1fr_90px_140px]">
+        <label className="text-xs text-muted-foreground">
+          Datum
+          <input name="date" type="date" defaultValue={workout.dateKey} className={FIELD} />
+        </label>
+        <label className="text-xs text-muted-foreground">
+          Tijd
+          <input name="time" type="time" defaultValue={workout.time} className={FIELD} />
+        </label>
+        <label className="text-xs text-muted-foreground">
+          Titel
+          <input name="title" defaultValue={workout.title} className={FIELD} />
+        </label>
+        <label className="text-xs text-muted-foreground">
+          Minuten
+          <input
+            name="duration_minutes"
+            type="number"
+            min="1"
+            max="480"
+            defaultValue={workout.durationMinutes}
             className={FIELD}
           />
         </label>
-
-        <BlockEditor
-          blocks={workout.blocks}
-          fallbackIntensity={workout.intensity}
-          ftpWatts={ftpWatts}
-        />
-
-        <button className="rounded-md border px-3 py-2 text-sm font-medium hover:bg-accent">
-          Opslaan
-        </button>
-      </form>
-
-      <div className="space-y-2 border-t pt-3">
-        {report && (report.rpe != null || report.feel || report.report) ? (
-          <div className="space-y-1">
-            <p className="text-xs font-medium text-muted-foreground">Het lid meldde</p>
-            <p className="text-sm">
-              {[
-                report.rpe != null ? `RPE ${report.rpe}` : null,
-                report.feel ? (FEEL_LABELS[report.feel] ?? report.feel) : null,
-              ]
-                .filter(Boolean)
-                .join(" · ") || "-"}
-            </p>
-            {report.report ? (
-              <p className="rounded-md bg-muted/40 p-2 text-sm whitespace-pre-line">
-                {report.report}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-
-        <form key={`feedback-${workout.id}`} action={formAction(saveTrainerFeedback)} className="space-y-2">
-          <input type="hidden" name="workout_id" value={workout.id} />
-          <label className="block text-xs text-muted-foreground">
-            Feedback voor het lid
-            <textarea
-              name="trainer_feedback"
-              rows={2}
-              defaultValue={report?.trainerFeedback ?? ""}
-              className={FIELD}
-            />
-          </label>
-          <button className="rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-accent">
-            Feedback opslaan
-          </button>
-        </form>
+        <label className="text-xs text-muted-foreground">
+          Intensiteit
+          <select name="intensity" defaultValue={workout.intensity} className={FIELD}>
+            {WORKOUT_INTENSITIES.map((value) => (
+              <option key={value} value={value}>
+                {INTENSITY_LABELS[value]}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
-      {templates.length > 0 ? (
-        <form
-          key={`replace-${workout.id}`}
-          action={formAction(replaceWorkoutFromTemplate)}
-          className="flex flex-wrap items-end gap-2 border-t pt-3"
-        >
-          <input type="hidden" name="workout_id" value={workout.id} />
-          <label className="min-w-0 flex-1 text-xs text-muted-foreground">
-            Vervang door bibliotheek-workout
-            <select name="template_id" className={FIELD} defaultValue="">
-              <option value="" disabled>
-                Kies een workout
-              </option>
-              {templates.map((template) => (
-                <option key={template.id} value={template.id}>
-                  {template.title} - {template.durationMinutes} min - {intensityName(template.intensity)}
-                  {template.methodLabel ? ` - ${METHOD_LABEL_TEXT[template.methodLabel]}` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className="rounded-md border px-3 py-2 text-sm font-medium hover:bg-accent">
-            Vervangen
-          </button>
-        </form>
+      <label className="block text-xs text-muted-foreground">
+        Instructie
+        <textarea
+          name="description"
+          rows={2}
+          defaultValue={workout.description ?? ""}
+          className={FIELD}
+        />
+      </label>
+
+      <BlockEditor
+        blocks={workout.blocks}
+        fallbackIntensity={workout.intensity}
+        ftpWatts={ftpWatts}
+      />
+
+      <button className="rounded-md border px-3 py-2 text-sm font-medium hover:bg-accent">
+        Opslaan
+      </button>
+    </form>
+  );
+  const reportSection = (
+    <div className="space-y-2 border-t pt-3">
+      {report && (report.rpe != null || report.feel || report.report) ? (
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-muted-foreground">Het lid meldde</p>
+          <p className="text-sm">
+            {[
+              report.rpe != null ? `RPE ${report.rpe}` : null,
+              report.feel ? (FEEL_LABELS[report.feel] ?? report.feel) : null,
+            ]
+              .filter(Boolean)
+              .join(" · ") || "-"}
+          </p>
+          {report.report ? (
+            <p className="rounded-md bg-muted/40 p-2 text-sm whitespace-pre-line">
+              {report.report}
+            </p>
+          ) : null}
+        </div>
       ) : null}
+
+      <form key={`feedback-${workout.id}`} action={formAction(saveTrainerFeedback)} className="space-y-2">
+        <input type="hidden" name="workout_id" value={workout.id} />
+        <label className="block text-xs text-muted-foreground">
+          Feedback voor het lid
+          <textarea
+            name="trainer_feedback"
+            rows={2}
+            defaultValue={report?.trainerFeedback ?? ""}
+            className={FIELD}
+          />
+        </label>
+        <button className="rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-accent">
+          Feedback opslaan
+        </button>
+      </form>
+    </div>
+  );
+  const replaceForm =
+    templates.length > 0 ? (
+      <form
+        key={`replace-${workout.id}`}
+        action={formAction(replaceWorkoutFromTemplate)}
+        className="flex flex-wrap items-end gap-2 border-t pt-3"
+      >
+        <input type="hidden" name="workout_id" value={workout.id} />
+        <label className="min-w-0 flex-1 text-xs text-muted-foreground">
+          Vervang door bibliotheek-workout
+          <select name="template_id" className={FIELD} defaultValue="">
+            <option value="" disabled>
+              Kies een workout
+            </option>
+            {templates.map((template) => (
+              <option key={template.id} value={template.id}>
+                {template.title} - {template.durationMinutes} min - {intensityName(template.intensity)}
+                {template.methodLabel ? ` - ${METHOD_LABEL_TEXT[template.methodLabel]}` : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="rounded-md border px-3 py-2 text-sm font-medium hover:bg-accent">
+          Vervangen
+        </button>
+      </form>
+    ) : null;
+
+  // Nog te rijden: aanpassen staat voorop.
+  if (workout.outcome === "gepland") {
+    return (
+      <div className="mt-4 space-y-4 rounded-md border bg-background/60 p-4">
+        {editForm}
+        {reportSection}
+        {replaceForm}
+      </div>
+    );
+  }
+
+  // Geweest: eerst hoe het ging, zoals in de beoordeling.
+  return (
+    <div className="mt-4 space-y-4 rounded-md border bg-background/60 p-4">
+      <WorkoutBlocks blocks={workout.blocks} ftpWatts={ftpWatts} variant="compact" />
+      {report?.metrics ? (
+        <WorkoutMetricsPanel
+          metrics={report.metrics}
+          description={workout.description}
+          blocks={workout.blocks}
+          ftpWatts={ftpWatts}
+          rpe={report.rpe}
+        />
+      ) : null}
+      {reportSection}
+      <details key={`aanpassen-${workout.id}`} className="rounded-md border p-3">
+        <summary className="cursor-pointer text-sm font-medium">Training aanpassen</summary>
+        <div className="mt-3 space-y-4">
+          {editForm}
+          {replaceForm}
+        </div>
+      </details>
     </div>
   );
 }
@@ -254,6 +304,7 @@ export function TrainerWorkoutCalendar({
       intensityLabel: label,
       source: "zwb",
       skipped: workout.skipped,
+      missed: workout.outcome === "gemist",
       concept: workout.concept,
       methodLabel: workout.methodLabel,
     };
@@ -288,6 +339,12 @@ export function TrainerWorkoutCalendar({
               <p className="flex flex-wrap items-center gap-2 font-medium">
                 {selected.title}
                 <MethodLabelBadge label={selected.methodLabel} />
+                {selected.outcome === "gepland" ? null : (
+                  <OutcomePill
+                    outcome={selected.outcome}
+                    metrics={reports.find((row) => row.workoutId === selected.id)?.metrics ?? null}
+                  />
+                )}
               </p>
               <p className="text-xs text-muted-foreground">
                 {selected.dateKey} - {selected.durationMinutes} min -{" "}

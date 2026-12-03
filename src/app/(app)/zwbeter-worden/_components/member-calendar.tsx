@@ -99,7 +99,8 @@ const OUTCOME_LABELS: Record<WorkoutOutcome, string> = {
   gepland: "Staat gepland",
 };
 
-function OutcomePill({ outcome, metrics }: { outcome: WorkoutOutcome; metrics: WorkoutMetricsSnapshot | null }) {
+/** Het oordeel over een training; ook in de kalender van de trainer. */
+export function OutcomePill({ outcome, metrics }: { outcome: WorkoutOutcome; metrics: WorkoutMetricsSnapshot | null }) {
   const base = "rounded-md px-2 py-0.5 text-xs font-medium";
   if (outcome === "gereden" && metrics) {
     return (

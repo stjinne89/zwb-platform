@@ -15,6 +15,14 @@ gaat stabiliteit voor nieuwe features.
    op het migratienummer nakijken en 0385 toepassen. Zie de ronde met dezelfde
    naam.
 
+0. **Gebouwd — Trainerkalender: cijfers van een gereden training
+   (2026-12-03), geen migratie.** De commit die dit blok toevoegt, lokaal, niet
+   gepusht. Vraag van de eigenaar: "Ik zie als trainer in het schema weinig
+   details van de training die ik wel in de beoordeling zie"; voorstel
+   goedgekeurd met "Ja, bouwen". **Open:** in productie met een echt lid nakijken
+   (alleen met voorbeelddata in een lokale previewpagina bekeken). Zie de ronde
+   met dezelfde naam.
+
 0. **Hersteld — Femkes schema: race-rit, racedag en nachtvolgorde
    (2026-12-03), geen migratie.** De commit die dit blok toevoegt, op
    2026-12-03 gepusht naar `main` (eigenaar: "push en d3f4fb29, 3771a05d en
@@ -13472,6 +13480,57 @@ krachtdagen uit de bronnen, vinkje uit het formulier, vangnet, regelmotor),
 onder volle last een time-out geeft en los slaagt. Lint schoon; `tsc` geeft
 alleen de bekende fout over `uqr`. Niet in de browser gezien en niet met een
 echte AI-run of uurcron getest.
+
+### Gebouwd — Trainerkalender: cijfers van een gereden training
+
+**2026-12-03, geen migratie; de commit die deze ronde toevoegt, lokaal en niet
+gepusht.** Vraag van de eigenaar (trainer): "Ik zie als trainer in het schema
+weinig details van de training die ik wel in de beoordeling zie, kan je dit ook
+zichtbaar maken in het schema?" Eerst vergeleken en een voorstel gedaan; de
+eigenaar: "Ja, bouwen".
+
+**Wat er ontbrak.** De beoordeling (`trainer/_components/review-queue.tsx`)
+toont bij een bevestigde training de blokken en `WorkoutMetricsPanel` uit
+`metrics_json`: de oordeel-pil met het % van gepland, de gereden zone, de balken
+gepland tegenover gereden (duur, TSS, IF, RPE), de minuten per zone, gem. HR,
+gem. vermogen en NP, en onder "Meer details" target, cadans, max. HR, CTL en de
+gereedscore. Het lid ziet hetzelfde in zijn eigen maandkalender. De
+trainerkalender (`trainer/_components/calendar-editor.tsx`, tab Schema) toonde
+bij elke training alleen het bewerkformulier, wat het lid meldde (RPE, gevoel,
+verslag) en het feedbackveld: geen enkel gereden cijfer, ook niet bij een rit
+van weken terug. "Afgewerkt en gemist" heeft de cijfers wel ("Alle cijfers"),
+maar alleen over 7 dagen en los van de kalender. Het ging dus om de gereden
+cijfers; de geplande inhoud stond er al, maar alleen als bewerkformulier.
+
+**Wat er veranderde.**
+
+- Een training die geweest is (`workoutOutcome` ≠ `gepland`, dezelfde functie
+  als bij het lid) toont onder de kalender eerst de blokkenbalk (`compact`) en
+  `WorkoutMetricsPanel` met de beschrijving als "Doel", dan "Het lid meldde" en
+  het feedbackveld. Het bewerkformulier en "Vervang door bibliotheek-workout"
+  staan in een ingeklapt blok "Training aanpassen". De kop krijgt de
+  `OutcomePill` van het lid (nu geëxporteerd uit `member-calendar.tsx`).
+- Een training die nog moet komen ziet er precies zo uit als eerst.
+- Een gemiste training vervaagt in de maandcel, zoals bij het lid (`missed`).
+- `trainer/schema/page.tsx` geeft `outcome` per training en `metrics` per
+  rapportage mee; een losgelaten rapportage (`metrics_json` `{}`) telt niet als
+  momentopname, net als op de schemapagina van het lid.
+- Test: `tests/unit/trainer-calendar-detail.test.ts` (gereden, gepland, gemist).
+
+**Bewust niet.**
+
+- Geen weekregel gereden tegenover gepland onder de trainerkalender: die vraagt
+  ritbelasting en 120 dagen wellness voor de CTL, extra laadwerk voor een vraag
+  die daar niet over ging. De zin in de ronde van de weekregel dat de
+  trainerkalender die regel niet krijgt, klopt nog.
+- Geen cijfers in de maandcellen zelf: een cel is op een telefoon ~40px breed.
+- De koppeling van ritten aan trainingen (`race-ride.ts`,
+  `pairWorkoutsWithRides`) is niet aangeraakt.
+
+**Niet geverifieerd.** Alleen bekeken met voorbeelddata op een tijdelijke
+previewpagina (desktop en 375px breed, niet gecommit); niet ingelogd als trainer
+op echte data. Unit-tests, lint en typecheck groen; typecheck meldt lokaal alleen
+de ontbrekende `uqr` in de gedeelde `node_modules`, los van deze ronde.
 
 ### Hersteld — Femkes schema: race-rit, racedag en nachtvolgorde
 

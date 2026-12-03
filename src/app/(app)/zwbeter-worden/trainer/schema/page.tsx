@@ -17,6 +17,7 @@ import {
   COMPLETED_WINDOW_DAYS,
   CompletedWorkouts,
   recentCompleted,
+  workoutOutcome,
 } from "../../_components/completed-workouts";
 import { CollapsibleCard, PlanBadge } from "../../_components/ui";
 import {
@@ -200,6 +201,7 @@ export default async function TrainerPlansPage({ searchParams }: SearchParamsPro
         workout.intensity as WorkoutIntensity,
       ),
       skipped: workout.status === "skipped",
+      outcome: workoutOutcome(workout, reportsByWorkout.get(workout.id), todayKey),
       publishStatus: workout.publish_status,
       concept: conceptIds.has(workout.plan_id),
       testType: workout.test_type ?? null,
@@ -220,6 +222,8 @@ export default async function TrainerPlansPage({ searchParams }: SearchParamsPro
       feel: row.athlete_feel,
       report: row.athlete_report,
       trainerFeedback: row.trainer_feedback,
+      // Een losgelaten rapportage heeft metrics_json {}; dat is geen momentopname.
+      metrics: row.metrics_json?.plannedTitle ? row.metrics_json : null,
     }),
   );
 
