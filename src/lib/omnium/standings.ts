@@ -120,8 +120,11 @@ export async function recomputeEditionStandings(
     results.some((row) => row.discipline === discipline) &&
     parts?.some((p) => p.discipline === discipline && p.results_state === "final"),
   );
+  // De stand is definitief als alle onderdelen van déze editie binnen zijn:
+  // vier bij het Omnium, twee bij het clubkampioenschap (0388).
+  const expected = DISCIPLINES.filter((discipline) => parts?.some((p) => p.discipline === discipline));
 
-  const score = scoreStoredEdition(results, present, scoring);
+  const score = scoreStoredEdition(results, present, scoring, expected.length ? expected : DISCIPLINES);
 
   // De crit-nulregel kan punten hebben gewijzigd; die terugschrijven zodat de
   // publieke uitslagpagina en de stand hetzelfde verhaal vertellen.

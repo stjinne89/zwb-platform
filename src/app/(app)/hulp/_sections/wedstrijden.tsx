@@ -7,7 +7,7 @@ export function WedstrijdenHelp() {
     <>
       <GuideCards ids={["events", "teams"]} />
       <RacefitHelp id="racefit" />
-      <GuideCards ids={["zwb-ds", "livestreamen", "zwbgame", "voorzpwelbokaal"]} />
+      <GuideCards ids={["zwb-ds", "livestreamen", "zwbgame", "clubkampioenschap", "voorzpwelbokaal"]} />
       <SauceModHelp id="sauce-mod" />
       <DirectorSportifHelp id="director-sportif" />
     </>

@@ -2,7 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { requireOmniumAccess } from "@/lib/omnium/access";
 import { fetchZwiftEvent } from "@/lib/events/zwift-club";
-import { leagueMapSchema, mapSubgroups, type LeagueMap } from "@/lib/omnium/zwift-mapping";
+import { leagueMapSchemaFor, mapSubgroups, type LeagueMap } from "@/lib/omnium/zwift-mapping";
+import { seasonOfPart, subgroupOptions } from "@/lib/omnium/season-of";
 import { syncOmniumEntrants } from "@/lib/omnium/zwift-entrants";
 import { sprintSegmentOptions } from "@/lib/omnium/segment-results";
 
@@ -27,10 +28,14 @@ export async function loadZwiftGroups(partId: string) {
     if (!data.zwift_event_id) throw new Error("Vul eerst het Zwift-event-ID in.");
     const event = await fetchZwiftEvent(data.zwift_event_id);
     const sprint = data.discipline === "sprint";
+    const options = subgroupOptions(await seasonOfPart(admin, partId));
+    // Een opgeslagen indeling die niet bij de klassen past (soort gewisseld) telt niet.
+    const stored = leagueMapSchemaFor(options.leagues).safeParse(data.subgroup_leagues);
     return {
       ok: true as const,
       eventId: String(data.zwift_event_id),
-      groups: mapSubgroups(event, leagueMapSchema.parse(data.subgroup_leagues)),
+      leagues: options.leagues,
+      groups: mapSubgroups(event, stored.success ? stored.data : {}, options),
       segments: sprint ? sprintSegmentOptions(event) : null,
       segmentId: sprint ? await sprintSegmentId(admin, partId) : null,
     };
@@ -41,9 +46,10 @@ export async function loadZwiftGroups(partId: string) {
 export async function saveZwiftGroups(partId: string, eventId: string, mapping: LeagueMap, segmentId?: string | null) {
   try {
     const { admin } = await requireOmniumAccess();
-    const parsed = leagueMapSchema.parse(mapping);
+    const options = subgroupOptions(await seasonOfPart(admin, partId));
+    const parsed = leagueMapSchemaFor(options.leagues).parse(mapping);
     const event = await fetchZwiftEvent(eventId);
-    const groups = mapSubgroups(event, parsed);
+    const groups = mapSubgroups(event, parsed, options);
     if (groups.some((g) => !g.league)) throw new Error("Kies voor elke subgroep een league.");
     if (segmentId && !sprintSegmentOptions(event).some((s) => s.segmentId === segmentId)) {
       throw new Error("Dit segment ligt niet op de route van het Zwift-event.");

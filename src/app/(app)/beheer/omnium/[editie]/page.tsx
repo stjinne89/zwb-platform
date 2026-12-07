@@ -5,6 +5,7 @@ import { BackLink, PageHeader } from "@/components/app-ui";
 import { EditionForm, type EditionPartRow } from "./_components/edition-form";
 import { ZwiftStartlist } from "../_components/zwift-startlist";
 import { getRequestAccess } from "@/lib/auth/request";
+import { seasonKind } from "@/lib/omnium/kinds";
 
 export const dynamic = "force-dynamic";
 
@@ -23,11 +24,13 @@ export default async function OmniumEditiePage({
   const { data: edition } = await supabase
     .from("omnium_editions")
     .select(
-      "id, number, slug, title, subtitle, intro_md, youtube_url, starts_at, preshow_at, published_at, status, recon_event_id",
+      "id, number, slug, title, subtitle, intro_md, youtube_url, starts_at, preshow_at, published_at, status, recon_event_id, omnium_seasons(kind)",
     )
     .eq("id", editie)
     .maybeSingle();
   if (!edition) notFound();
+  const seasonJoin = edition.omnium_seasons as unknown as { kind: unknown } | Array<{ kind: unknown }> | null;
+  const kind = seasonKind(Array.isArray(seasonJoin) ? seasonJoin[0]?.kind : seasonJoin?.kind);
 
   const { data: partRows } = await supabase
     .from("omnium_edition_events")
@@ -66,6 +69,7 @@ export default async function OmniumEditiePage({
 
       <ZwiftStartlist editionId={editie} parts={(partRows ?? []).map((p) => ({ id: p.id as string, title: p.title as string }))} />
       <EditionForm
+        kind={kind}
         editionId={edition.id as string}
         startAtIso={edition.starts_at as string}
         published={Boolean(edition.published_at)}

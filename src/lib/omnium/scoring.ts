@@ -626,6 +626,8 @@ export function scoreStoredEdition(
   results: ScoredResult[],
   disciplines: Discipline[],
   scoring: OmniumScoring = DEFAULT_SCORING,
+  /** De onderdelen van deze editie; het clubkampioenschap heeft er twee (0388). */
+  expected: readonly Discipline[] = DISCIPLINES,
 ): EditionScore {
   for (const row of results) {
     if (row.discipline !== "crit") continue;
@@ -634,7 +636,7 @@ export function scoreStoredEdition(
   }
   applyCritZeroRule(results, disciplines);
 
-  const isProvisional = disciplines.length < DISCIPLINES.length;
+  const isProvisional = expected.some((discipline) => !disciplines.includes(discipline));
   const standings = buildEditionStandings(results, {
     tiebreaks: scoring.editionTiebreaks,
     isProvisional,

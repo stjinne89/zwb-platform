@@ -4,12 +4,11 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { defaultModeFor, zwiftModeFor } from "@/lib/omnium/import";
 import type { ParseMode, ParsedResultRow } from "@/lib/omnium/parse-results";
-import { OMNIUM_LEAGUES } from "@/lib/omnium/scales";
 import type { Discipline } from "@/lib/omnium/scoring";
 import { previewOmniumResults, saveOmniumResults, fetchZwiftResultsAction, type PreviewOutcome } from "../_actions";
 const FIELD = "w-full rounded border bg-background p-2 text-sm";
 const LABELS: Record<ParseMode, string> = { finish: "Finishvolgorde", segment: "Segmenttijd", crit_points: "Punten per renner", crit_detailed: "Sprint- en finishblokken", sheet_csv: "Sheet-CSV" };
-export function ResultsImport({ editionEventId, discipline, title, resultsState }: { editionEventId: string; discipline: Discipline; title: string; resultsState: string }) {
+export function ResultsImport({ editionEventId, discipline, title, resultsState, leagues }: { editionEventId: string; discipline: Discipline; title: string; resultsState: string; leagues: readonly string[] }) {
   const [raw, setRaw] = useState("");
   const [mode, setMode] = useState<ParseMode>(defaultModeFor(discipline));
   const [league, setLeague] = useState("");
@@ -46,7 +45,7 @@ export function ResultsImport({ editionEventId, discipline, title, resultsState 
       {apiRows && <Button variant="outline" disabled={pending} onClick={() => { setApiRows(undefined); setApiWarnings([]); setPreview(null); setMode(defaultModeFor(discipline)); }}>Plak-import gebruiken</Button>}
     </div>
     {!apiRows && <label className="block text-sm">Invoervorm<select className={FIELD} value={mode} onChange={e => { setMode(e.target.value as ParseMode); setPreview(null); }}>{modes.map(m => <option key={m} value={m}>{LABELS[m]}</option>)}</select></label>}
-    <label className="block text-sm">Standaardleague<select className={FIELD} value={league} onChange={e => { setLeague(e.target.value); setPreview(null); }}><option value="">Geen</option>{OMNIUM_LEAGUES.map(l => <option key={l}>{l}</option>)}</select></label>
+    <label className="block text-sm">Standaardleague<select className={FIELD} value={league} onChange={e => { setLeague(e.target.value); setPreview(null); }}><option value="">Geen</option>{leagues.map(l => <option key={l}>{l}</option>)}</select></label>
     {(!apiRows || discipline === "crit") && <label className="block text-sm">{apiRows ? "Tussensprints plakken" : "Uitslag plakken"}<textarea rows={6} value={raw} className={FIELD + " font-mono"} onChange={e => { setRaw(e.target.value); setPreview(null); }} /></label>}
     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={final} onChange={e => setFinal(e.target.checked)} />Uitslag compleet en definitief</label>
     {message && <p role="status" className="text-sm">{message}</p>}

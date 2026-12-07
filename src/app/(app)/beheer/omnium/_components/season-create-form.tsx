@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { createOmniumSeason } from "../_actions";
 import { useModuleName } from "@/components/club-texts-provider";
+import type { SeasonKind } from "@/lib/omnium/kinds";
 
 const FIELD =
   "w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-ring";
@@ -27,6 +28,8 @@ async function withTimeout<T>(promise: Promise<T>): Promise<T> {
 export function SeasonCreateForm() {
   const [slug, setSlug] = useState("2026-27");
   const omnium = useModuleName("omnium");
+  const championship = useModuleName("clubkampioenschap");
+  const [kind, setKind] = useState<SeasonKind>("omnium");
   const [name, setName] = useState(`${omnium} 2026/27`);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -38,7 +41,7 @@ export function SeasonCreateForm() {
     setPending(true);
 
     try {
-      const res = await withTimeout(createOmniumSeason({ slug, name }));
+      const res = await withTimeout(createOmniumSeason({ slug, name, kind }));
       if (!res.ok) {
         setError(res.error);
         return;
@@ -53,7 +56,31 @@ export function SeasonCreateForm() {
 
   return (
     <div className="space-y-3 border-t pt-3">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div>
+          <label className={LABEL} htmlFor="omnium-season-kind">
+            Soort
+          </label>
+          <select
+            id="omnium-season-kind"
+            value={kind}
+            onChange={(event) => {
+              const next = event.target.value as SeasonKind;
+              setKind(next);
+              if (next === "clubkampioenschap") {
+                setSlug("clubkampioenschap-2027");
+                setName(`${championship} 2027`);
+              } else {
+                setSlug("2026-27");
+                setName(`${omnium} 2026/27`);
+              }
+            }}
+            className={FIELD}
+          >
+            <option value="omnium">{omnium}</option>
+            <option value="clubkampioenschap">{championship}</option>
+          </select>
+        </div>
         <div>
           <label className={LABEL} htmlFor="omnium-season-slug">
             Slug

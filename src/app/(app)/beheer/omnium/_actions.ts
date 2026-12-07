@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUserAccess } from "@/lib/auth/permissions";
 import {
-  DEFAULT_OMNIUM_PARTS,
+  editionPartsFor,
   generateEdition,
   validateEditionSpec,
   type OmniumEditionSpec,
@@ -20,6 +20,8 @@ import type { Discipline } from "@/lib/omnium/scoring";
 import { followEventDate } from "@/lib/training/event-date";
 import { routeFromZwiftInsiderUrl } from "@/lib/zwift/zwiftinsider-route";
 import { moduleName } from "@/lib/club";
+import { defaultLeaguesFor, seasonKind, SEASON_KINDS, type SeasonKind } from "@/lib/omnium/kinds";
+import { seasonOfEdition, seasonOfSeason } from "@/lib/omnium/season-of";
 
 type Fail = { ok: false; error: string };
 type Access = Awaited<ReturnType<typeof getCurrentUserAccess>>;
@@ -47,12 +49,19 @@ function revalidateOmnium(editionSlug?: string | null) {
   revalidatePath("/omnium");
   revalidatePath("/omnium/standings");
   revalidatePath("/omnium", "layout");
+  revalidatePath("/clubkampioenschap");
   if (editionSlug) revalidatePath(`/omnium/${editionSlug}`);
+}
+
+/** De reeksnaam in kalendertitels: de clubnaam van de module. */
+async function seriesName(kind: SeasonKind): Promise<string> {
+  return moduleName(kind === "clubkampioenschap" ? "clubkampioenschap" : "omnium");
 }
 
 export type SeasonInput = {
   slug: string;
   name: string;
+  kind?: SeasonKind;
   startsOn?: string | null;
   endsOn?: string | null;
 };
@@ -77,6 +86,10 @@ export async function createOmniumSeason(input: SeasonInput) {
   }
   if (!input.name.trim()) {
     return { ok: false as const, error: "Vul een naam in." };
+  }
+  const kind = input.kind ?? "omnium";
+  if (!SEASON_KINDS.includes(kind)) {
+    return { ok: false as const, error: "Onbekende soort seizoen." };
   }
 
   const findExisting = () =>
@@ -103,6 +116,8 @@ export async function createOmniumSeason(input: SeasonInput) {
     .insert({
       slug,
       name: input.name.trim(),
+      kind,
+      leagues: [...defaultLeaguesFor(kind)],
       starts_on: input.startsOn || null,
       ends_on: input.endsOn || null,
     })
@@ -154,12 +169,15 @@ export async function setSeasonCurrent(seasonId: string) {
   const guard = await requireOmniumAccess();
   if (!guard.ok) return guard;
 
-  // Er is een partiële unieke index op is_current, dus eerst het oude seizoen
-  // vrijgeven en daarna pas het nieuwe zetten.
+  // Er is een partiële unieke index op is_current per soort (0388), dus eerst
+  // het oude seizoen van dezelfde soort vrijgeven en daarna pas het nieuwe zetten.
+  const season = await seasonOfSeason(guard.admin, seasonId).catch(() => null);
+  if (!season) return { ok: false as const, error: "Seizoen niet gevonden." };
   const clear = await guard.admin
     .from("omnium_seasons")
     .update({ is_current: false })
-    .eq("is_current", true);
+    .eq("is_current", true)
+    .eq("kind", season.kind);
   if (clear.error) return { ok: false as const, error: clear.error.message };
 
   const { error } = await guard.admin
@@ -193,6 +211,8 @@ export async function planSeasonEditions(input: PlanSeasonInput) {
   if (planned.length === 0) {
     return { ok: false as const, error: "Deze opgave levert geen edities op." };
   }
+  const season = await seasonOfSeason(guard.admin, input.seasonId).catch(() => null);
+  if (!season) return { ok: false as const, error: "Seizoen niet gevonden." };
 
   const { data: existingRows, error: readError } = await guard.admin
     .from("omnium_editions")
@@ -225,7 +245,8 @@ export async function planSeasonEditions(input: PlanSeasonInput) {
         guard.admin,
         known.id as string,
         edition.startAtIso,
-        null,
+        season.kind,
+        false,
       );
       if (!shifted.ok) return shifted;
       continue;
@@ -251,7 +272,8 @@ export async function planSeasonEditions(input: PlanSeasonInput) {
       guard.admin,
       inserted.id as string,
       edition.startAtIso,
-      DEFAULT_OMNIUM_PARTS,
+      season.kind,
+      true,
     );
     if (!parts.ok) return parts;
     created += 1;
@@ -262,15 +284,16 @@ export async function planSeasonEditions(input: PlanSeasonInput) {
 }
 
 /**
- * Herberekent de starttijden van de vier onderdelen vanaf de start van de
- * editie. `defaults` vult ontbrekende onderdelen aan; bestaande onderdelen
- * houden hun route en duur en schuiven alleen mee.
+ * Herberekent de starttijden van de onderdelen vanaf de start van de editie.
+ * Met `fill` worden ontbrekende onderdelen van deze soort aangevuld; bestaande
+ * onderdelen houden hun route en duur en schuiven alleen mee.
  */
 async function syncEditionParts(
   admin: ReturnType<typeof createAdminClient>,
   editionId: string,
   startAtIso: string,
-  defaults: OmniumPartSpec[] | null,
+  kind: SeasonKind,
+  fill: boolean,
 ): Promise<{ ok: true } | Fail> {
   const { data: rows, error } = await admin
     .from("omnium_edition_events")
@@ -284,7 +307,7 @@ async function syncEditionParts(
     (rows ?? []).map((row) => [row.discipline as Discipline, row]),
   );
 
-  const specs: OmniumPartSpec[] = DEFAULT_OMNIUM_PARTS.map((fallback) => {
+  const specs: OmniumPartSpec[] = editionPartsFor(kind).map((fallback) => {
     const row = known.get(fallback.discipline);
     if (!row) return fallback;
     return {
@@ -295,7 +318,7 @@ async function syncEditionParts(
     };
   });
 
-  if (!defaults && known.size === 0) return { ok: true };
+  if (!fill && known.size === 0) return { ok: true };
 
   let cursor = new Date(startAtIso).getTime();
   for (const [index, spec] of specs.entries()) {
@@ -311,7 +334,7 @@ async function syncEditionParts(
       if (updateError) return { ok: false, error: updateError.message };
       continue;
     }
-    if (!defaults) continue;
+    if (!fill) continue;
 
     const { error: insertError } = await admin
       .from("omnium_edition_events")
@@ -382,9 +405,12 @@ export async function updateOmniumEdition(input: EditionDetailInput) {
   if (readError) return { ok: false as const, error: readError.message };
   if (!edition) return { ok: false as const, error: "Editie niet gevonden." };
 
+  const season = await seasonOfSeason(guard.admin, edition.season_id as string).catch(() => null);
+  if (!season) return { ok: false as const, error: "Seizoen niet gevonden." };
   const startAt = new Date(edition.starts_at as string);
   const dateKey = startAt.toISOString().slice(0, 10);
   const spec: OmniumEditionSpec = {
+    kind: season.kind,
     seasonSlug: String(edition.season_id),
     number: edition.number as number,
     slug: input.slug.trim(),
@@ -394,7 +420,7 @@ export async function updateOmniumEdition(input: EditionDetailInput) {
     firstStartLocal: amsterdamHhmm(startAt),
     reconDateKey: input.reconDateKey || undefined,
     reconTimeLocal: input.reconTimeLocal || undefined,
-    seriesName: await moduleName("omnium"),
+    seriesName: await seriesName(season.kind),
     parts: input.parts,
   };
 
@@ -493,9 +519,14 @@ export async function publishOmniumEdition(editionId: string) {
   const calendarStart =
     (edition.preshow_at as string | null) ?? (edition.starts_at as string);
 
+  const season = await seasonOfEdition(guard.admin, editionId).catch(() => null);
+  const kind = seasonKind(season?.kind);
   const eventRow = {
     type: "omnium" as const,
-    title: `${edition.title as string} — ${await moduleName("omnium")} ${edition.number as number}`,
+    title:
+      kind === "clubkampioenschap"
+        ? `${edition.title as string} — ${await seriesName(kind)}`
+        : `${edition.title as string} — ${await seriesName(kind)} ${edition.number as number}`,
     start_at: calendarStart,
     end_at: endAt,
     created_by: guard.access.user!.id,

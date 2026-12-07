@@ -100,17 +100,24 @@ const STATUS_TOKENS: Record<string, ResultStatus> = {
 };
 
 /**
+ * De league zoals het seizoen hem schrijft. `leagues` zijn de klassen van het
+ * seizoen: standaard de vELO-leagues van het Omnium, bij het clubkampioenschap
+ * A, B, C en Dames (0388). Hoofdletters tellen niet mee.
+ *
  * Zwift en ZwiftPower tonen vaak één kleur in plaats van de gepaarde league.
  * "RUBY" hoort dan bij DIAMOND-RUBY. Dat scheelt handmatig corrigeren.
  */
-export function normalizeLeague(raw: string | null | undefined): string | null {
+export function normalizeLeague(
+  raw: string | null | undefined,
+  leagues: readonly string[] = OMNIUM_LEAGUES,
+): string | null {
   const token = (raw ?? "").trim().toUpperCase().replace(/\s+/g, "-");
   if (!token) return null;
-  for (const league of OMNIUM_LEAGUES) {
-    if (league === token) return league;
+  for (const league of leagues) {
+    if (league.toUpperCase() === token) return league;
   }
-  for (const league of OMNIUM_LEAGUES) {
-    if (league.split("-").includes(token)) return league;
+  for (const league of leagues) {
+    if (league.toUpperCase().split("-").includes(token)) return league;
   }
   return null;
 }
@@ -229,7 +236,7 @@ type Classified = {
   texts: string[];
 };
 
-function classify(tokens: string[]): Classified {
+function classify(tokens: string[], leagues: readonly string[]): Classified {
   const out: Classified = {
     positions: [],
     times: [],
@@ -253,7 +260,7 @@ function classify(tokens: string[]): Classified {
       out.status = STATUS_TOKENS[upper];
       continue;
     }
-    const league = normalizeLeague(token);
+    const league = normalizeLeague(token, leagues);
     if (league) {
       out.league = league;
       continue;
@@ -306,13 +313,14 @@ function parseLine(
   lineNumber: number,
   mode: Exclude<ParseMode, "sheet_csv" | "crit_detailed">,
   defaultLeague: string | null,
+  leagues: readonly string[],
 ): ParsedResultRow | ParseIssue {
   const tokens = expandTimeDelta(splitLine(line));
   if (tokens.length === 0) {
     return { lineNumber, raw: line, reason: "Lege regel." };
   }
 
-  const info = classify(tokens);
+  const info = classify(tokens, leagues);
   const nameToken = info.texts.join(" ").trim();
   if (!nameToken) {
     return { lineNumber, raw: line, reason: "Geen naam gevonden." };
@@ -370,11 +378,12 @@ const BLOCK_HEADER = /^(sprint\s*\d*|finish|finale)\b/i;
  */
 export function parseOmniumResults(
   input: string,
-  options: { mode: ParseMode; defaultLeague?: string | null },
+  options: { mode: ParseMode; defaultLeague?: string | null; leagues?: readonly string[] },
 ): ParseOutcome {
   const rows: ParsedResultRow[] = [];
   const issues: ParseIssue[] = [];
-  const defaultLeague = normalizeLeague(options.defaultLeague ?? null);
+  const leagues = options.leagues ?? OMNIUM_LEAGUES;
+  const defaultLeague = normalizeLeague(options.defaultLeague ?? null, leagues);
 
   if (options.mode === "sheet_csv") {
     return { rows: [], issues: [] };
@@ -405,7 +414,7 @@ export function parseOmniumResults(
     }
 
     const lineMode = mode === "crit_detailed" ? "finish" : mode;
-    const parsed = parseLine(trimmed, lineNumber, lineMode, defaultLeague);
+    const parsed = parseLine(trimmed, lineNumber, lineMode, defaultLeague, leagues);
     if (isIssue(parsed)) {
       issues.push(parsed);
       return;
@@ -473,7 +482,7 @@ const SHEET_DISCIPLINE_COLUMNS: Array<[RegExp, Discipline]> = [
  * genoeg om het seizoensklassement te herbouwen en tegen de oude GC-sheet te
  * leggen.
  */
-export function parseSheetCsv(input: string): {
+export function parseSheetCsv(input: string, leagues: readonly string[] = OMNIUM_LEAGUES): {
   rows: SheetRow[];
   issues: ParseIssue[];
 } {
@@ -525,7 +534,7 @@ export function parseSheetCsv(input: string): {
       lineNumber,
       name,
       teamName: teamName ?? (teamIndex >= 0 ? cells[teamIndex]?.trim() || null : null),
-      league: leagueIndex >= 0 ? normalizeLeague(cells[leagueIndex]) : null,
+      league: leagueIndex >= 0 ? normalizeLeague(cells[leagueIndex], leagues) : null,
       points,
       total: Number.isFinite(totalRaw) ? totalRaw : null,
     });

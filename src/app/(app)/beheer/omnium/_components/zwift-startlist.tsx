@@ -1,7 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { OMNIUM_LEAGUES } from "@/lib/omnium/scales";
 import { loadZwiftGroups, saveZwiftGroups, syncEntrantsAction } from "../zwift-actions";
 
 function PartMapping({ part }: { part: { id: string; title: string } }) {
@@ -9,17 +8,18 @@ function PartMapping({ part }: { part: { id: string; title: string } }) {
   const [eventId, setEventId] = useState("");
   const [segments, setSegments] = useState<Array<{ segmentId: string; name: string }> | null>(null);
   const [segmentId, setSegmentId] = useState("");
+  const [leagues, setLeagues] = useState<readonly string[]>([]);
   const [message, setMessage] = useState("");
   const [pending, start] = useTransition();
   return <div className="space-y-2">
     <Button variant="outline" disabled={pending} onClick={() => start(async () => {
       const r = await loadZwiftGroups(part.id);
       if (!r.ok) { setMessage(r.error); return; }
-      setGroups(r.groups); setEventId(r.eventId); setSegments(r.segments); setSegmentId(r.segmentId ?? ""); setMessage("");
+      setGroups(r.groups); setLeagues(r.leagues); setEventId(r.eventId); setSegments(r.segments); setSegmentId(r.segmentId ?? ""); setMessage("");
     })}>{part.title}: leagues instellen</Button>
     {groups && <><div className="grid gap-2 sm:grid-cols-2">{groups.map((g) => <label key={g.id} className="text-sm">{g.label} · {g.name}
       <select className="ml-2 rounded border bg-background p-2" value={g.league ?? ""} onChange={(e) => setGroups(groups.map((x) => x.id === g.id ? { ...x, league: e.target.value || null } : x))}>
-        <option value="">Kies league</option>{OMNIUM_LEAGUES.map((l) => <option key={l}>{l}</option>)}
+        <option value="">Kies league</option>{leagues.map((l) => <option key={l}>{l}</option>)}
       </select></label>)}</div>
       {segments && (segments.length ? <label className="block text-sm">Sprintsegment
         <select className="ml-2 rounded border bg-background p-2" value={segmentId} onChange={(e) => setSegmentId(e.target.value)}>

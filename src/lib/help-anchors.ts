@@ -39,6 +39,7 @@ export const HELP_ANCHORS: ReadonlyArray<readonly [pattern: string, anchor: stri
   ["/zwbekers", "zwbekers"],
   ["/clubverhaal", "clubverhaal"],
   ["/zwbgame", "zwbgame"],
+  ["/clubkampioenschap", "clubkampioenschap"],
   ["/voorzpwelbokaal", "voorzpwelbokaal"],
   ["/verjaardagen", "verjaardagsrondje"],
   ["/community", "community"],

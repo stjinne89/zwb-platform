@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { publishOmniumEdition, unpublishOmniumEdition } from "../_actions";
+import { editionPartsFor } from "@/lib/omnium/edition";
+import type { SeasonKind } from "@/lib/omnium/kinds";
 
 export type EditionRow = {
   id: string;
@@ -25,21 +27,22 @@ export type EditionRow = {
 };
 
 /** Wat er nog ontbreekt voordat een editie de deur uit kan. */
-function missingBits(edition: EditionRow): string[] {
+function missingBits(edition: EditionRow, kind: SeasonKind): string[] {
   const parts = edition.omnium_edition_events.filter(
     (part) => part.discipline !== "recon",
   );
   const missing: string[] = [];
-  if (parts.length < 4) missing.push("onderdelen");
+  if (parts.length < editionPartsFor(kind).length) missing.push("onderdelen");
   const withoutRoute = parts.filter((part) => !part.route_name).length;
   if (withoutRoute > 0) missing.push(`${withoutRoute}× route`);
   const withoutZwift = parts.filter((part) => !part.zwift_event_id).length;
   if (withoutZwift > 0) missing.push(`${withoutZwift}× Zwift-ID`);
-  if (!edition.youtube_url) missing.push("stream");
+  // Het clubkampioenschap hoeft niet uitgezonden te worden.
+  if (kind === "omnium" && !edition.youtube_url) missing.push("stream");
   return missing;
 }
 
-export function EditionList({ editions }: { editions: EditionRow[] }) {
+export function EditionList({ editions, kind = "omnium" }: { editions: EditionRow[]; kind?: SeasonKind }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
@@ -63,7 +66,7 @@ export function EditionList({ editions }: { editions: EditionRow[] }) {
       {error && <p className="text-sm text-destructive">{error}</p>}
       <ul className="divide-y rounded-lg border bg-card">
         {editions.map((edition) => {
-          const missing = missingBits(edition);
+          const missing = missingBits(edition, kind);
           return (
             <li
               key={edition.id}

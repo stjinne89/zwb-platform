@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BackLink, EmptyState, PageHeader } from "@/components/app-ui";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { OMNIUM_LEAGUES } from "@/lib/omnium/scales";
+import { seasonLeagues } from "@/lib/omnium/kinds";
 import { PrizeForm } from "./prize-form";
 import { getRequestAccess } from "@/lib/auth/request";
 import { ModuleName } from "@/components/club-texts-provider";
@@ -36,7 +36,7 @@ export default async function OmniumPrizesPage({
   const { seizoen } = await searchParams;
   const { data: seasonRows } = await admin
     .from("omnium_seasons")
-    .select("id, slug, name, is_current")
+    .select("id, slug, name, is_current, kind, leagues")
     .order("slug", { ascending: false });
   const seasons = seasonRows ?? [];
   const season =
@@ -155,7 +155,7 @@ export default async function OmniumPrizesPage({
             </select>
             <select name="league" className={field} defaultValue="">
               <option value="">Alle leagues</option>
-              {OMNIUM_LEAGUES.map((league) => <option key={league}>{league}</option>)}
+              {seasonLeagues(season).map((league) => <option key={league}>{league}</option>)}
             </select>
             <select name="kind" className={field} defaultValue="zwift_kit">
               <option value="zwift_kit">Zwift-kit</option>

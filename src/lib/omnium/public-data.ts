@@ -126,6 +126,9 @@ export async function loadCurrentSeason(): Promise<PublicSeason | null> {
   const { data, error } = await supabase
     .from("omnium_seasons")
     .select("id, slug, name, rules_md, zwift_tag, is_current")
+    // Het clubkampioenschap (0388) draait op dezelfde tabellen, maar hoort
+    // niet op de publieke Omnium-site.
+    .eq("kind", "omnium")
     .order("is_current", { ascending: false })
     .order("slug", { ascending: false })
     .limit(1)
@@ -183,9 +186,10 @@ export async function loadEditionBySlug(
   const { data, error } = await supabase
     .from("omnium_editions")
     .select(
-      "id, season_id, number, slug, title, subtitle, starts_at, preshow_at, intro_md, youtube_url, status",
+      "id, season_id, number, slug, title, subtitle, starts_at, preshow_at, intro_md, youtube_url, status, omnium_seasons!inner(kind)",
     )
     .eq("slug", slug)
+    .eq("omnium_seasons.kind", "omnium")
     .order("starts_at", { ascending: false })
     .limit(1)
     .maybeSingle();

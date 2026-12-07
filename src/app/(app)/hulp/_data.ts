@@ -312,6 +312,18 @@ export const GUIDES = [
     ],
   },
   {
+    id: "clubkampioenschap",
+    icon: Medal,
+    title: "{m:clubkampioenschap}",
+    bullets: [
+      "Eén avond met twee races: een korte scratch en een langere puntenrace. Je rijdt in een van vier pennen: A, B of C volgens je pacing category in Zwift, of de damespen. Je schrijft je in bij het Zwift-event zelf.",
+      "Alleen leden tellen mee. Zet je Zwift-ID in je profiel, anders kom je niet op de startlijst. Gasten mogen meerijden; ze vallen uit de uitslag voordat de punten verdeeld worden, dus ze schuiven niemand op.",
+      "Scratch: de winnaar van je pen krijgt 40 punten, daarna telkens 2 minder; elke finisher krijgt minstens 1 punt. Puntenrace: per tussensprint 10 tot 1 punt voor de eerste tien, op de finish 20 tot 1 voor de eerste twintig. Rijd je alleen de puntenrace, dan tellen die punten niet.",
+      "Je eindstand is de som van beide races. Bij een gelijke stand beslist de puntenrace, daarna wie vaker won en dan de beste klasseringen.",
+      "Beheer zet het kampioenschap op onder Beheer → {m:omnium}: een seizoen van de soort {m:clubkampioenschap}, een editie met de Zwift-event-ID's, per Zwift-subgroep de pen, en dan de startlijst en de uitslag ophalen. Een pen kiest beheer altijd zelf, omdat de damespen in Zwift ook A kan heten.",
+    ],
+  },
+  {
     id: "voorzpwelbokaal",
     icon: Trophy,
     title: "{m:voorspelspel}: wedden op het veldrijden",
@@ -337,6 +349,7 @@ export const OVERVIEW: { href: string; name: string; text: string }[] = [
   { href: "/samen-fietsen", name: "Samen fietsen", text: "Live kaart van wie er nu rijdt, met livechat. Tracking stel je in via je Garmin of Wahoo." },
   { href: "/teams", name: "Teams", text: "Teams, rosters en ZRL-/Ladder-standen, inclusief de TTT-planner." },
   { href: "/src", name: "Sunday Race Club", text: "Je SRC-team per maand en per zondag wie er kan, per categorie." },
+  { href: "/clubkampioenschap", name: "{m:clubkampioenschap}", text: "Scratch en puntenrace voor leden in vier pennen: het programma, de startlijst en de stand per pen." },
   { href: "/leden", name: "Leden", text: "Ledenlijst met categorie en badges; filter op regio of categorie." },
   { href: "/stats/rankings", name: "{kort} Rankings", text: "De ranglijsten van deze en vorige week, de Hall of fame en het herberekenen van badges." },
   { href: "/zwbeter-worden", name: "{m:training}", text: "Schema's, AI-coach, je {advies}, belasting en de koppelingen." },

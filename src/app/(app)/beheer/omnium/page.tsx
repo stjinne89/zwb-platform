@@ -8,6 +8,7 @@ import { SeasonRules } from "./_components/season-rules";
 import { EditionList, type EditionRow } from "./_components/edition-list";
 import { getRequestAccess } from "@/lib/auth/request";
 import { moduleName } from "@/lib/club";
+import { seasonKind, type SeasonKind } from "@/lib/omnium/kinds";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ type SeasonRow = {
   is_current: boolean;
   published_at: string | null;
   rules_md: string | null;
+  kind: SeasonKind;
 };
 
 export default async function OmniumBeheerPage({
@@ -34,10 +36,11 @@ export default async function OmniumBeheerPage({
 
   const { data: seasonRows, error: seasonError } = await supabase
     .from("omnium_seasons")
-    .select("id, slug, name, is_current, published_at, rules_md")
+    .select("id, slug, name, is_current, published_at, rules_md, kind")
     .order("slug", { ascending: false });
   if (seasonError) console.error("[omnium] seizoenen laden mislukt", { error: seasonError.message });
-  const seasons = (seasonRows ?? []) as SeasonRow[];
+  const seasons = ((seasonRows ?? []) as SeasonRow[]).map((row) => ({ ...row, kind: seasonKind(row.kind) }));
+  const championshipName = await moduleName("clubkampioenschap");
 
   const active =
     seasons.find((season) => season.slug === seizoen) ??
@@ -82,6 +85,7 @@ export default async function OmniumBeheerPage({
                 }
               >
                 {season.name}
+                {season.kind === "clubkampioenschap" && season.name !== championshipName && ` · ${championshipName}`}
                 {season.is_current && " ·"}
                 {!season.published_at && " (concept)"}
               </Link>
@@ -116,7 +120,7 @@ export default async function OmniumBeheerPage({
             {editions.length === 0 ? (
               <EmptyState>Nog geen edities. Plan het seizoen hierboven.</EmptyState>
             ) : (
-              <EditionList editions={editions} />
+              <EditionList editions={editions} kind={active.kind} />
             )}
           </section>
         </>

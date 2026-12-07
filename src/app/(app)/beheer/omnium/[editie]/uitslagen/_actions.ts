@@ -11,7 +11,8 @@ import {
   resultKeyResolver,
 } from "@/lib/omnium/result-input";
 import { fetchOmniumResults } from "@/lib/omnium/zwift-results";
-import { leagueMapSchema } from "@/lib/omnium/zwift-mapping";
+import { leagueMapSchemaFor } from "@/lib/omnium/zwift-mapping";
+import { seasonOfEdition, subgroupOptions, type SeasonShape } from "@/lib/omnium/season-of";
 import { nameKeyOf, scoreParsedRows, zwiftModeFor } from "@/lib/omnium/import";
 import { fetchSegmentResults, fetchZwiftEvent } from "@/lib/events/zwift-club";
 import {
@@ -175,14 +176,16 @@ export async function previewOmniumResults(
 
   const editionEvent = await loadEditionEvent(guard.admin, input.editionEventId);
   if (!editionEvent) return { ok: false, error: "Onderdeel niet gevonden." };
+  const shape = await seasonOfEdition(guard.admin, editionEvent.edition_id);
+  const { leagues } = subgroupOptions(shape);
 
   let prepared;
-  try { prepared = prepareResultInput(input, editionEvent.discipline); checkResultRows(prepared.rows); }
+  try { prepared = prepareResultInput(input, editionEvent.discipline, leagues); checkResultRows(prepared.rows, leagues); }
   catch (e) { return { ok: false, error: e instanceof Error ? e.message : "Ongeldige uitslag." }; }
   const { rows, issues } = prepared;
   const lookup = await lookupRiders(guard.admin, rows);
   const batchKeyOf = resultKeyResolver(rows);
-  const registration = await registeredRiders(guard.admin, editionEvent);
+  const registration = await registeredRiders(guard.admin, editionEvent, shape);
   if (!registration.ok) return registration;
   const identityOf = (row: ParsedResultRow) =>
     matchOf(row, lookup)?.rider.id ?? batchKeyOf(row);
@@ -251,13 +254,15 @@ export async function saveOmniumResults(input: ImportInput) {
   if (!editionEvent) return { ok: false as const, error: "Onderdeel niet gevonden." };
 
   if (input.expectedSync !== undefined && input.expectedSync !== editionEvent.entrants_synced_at) return { ok: false as const, error: "Startlijst gewijzigd; maak opnieuw een voorbeeld." };
+  const shape = await seasonOfEdition(guard.admin, editionEvent.edition_id);
+  const { leagues } = subgroupOptions(shape);
   let prepared;
-  try { prepared = prepareResultInput(input, editionEvent.discipline); checkResultRows(prepared.rows); }
+  try { prepared = prepareResultInput(input, editionEvent.discipline, leagues); checkResultRows(prepared.rows, leagues); }
   catch (e) { return { ok: false as const, error: e instanceof Error ? e.message : "Ongeldige uitslag." }; }
   if (prepared.issues.length) return { ok: false as const, error: "Corrigeer eerst de overgeslagen regels." };
   const lookup = await lookupRiders(guard.admin, prepared.rows);
   const batchKeyOf = resultKeyResolver(prepared.rows);
-  const registration = await registeredRiders(guard.admin, editionEvent);
+  const registration = await registeredRiders(guard.admin, editionEvent, shape);
   if (!registration.ok) return registration;
   const { eligible: rows } = eligibleResultRows(prepared.rows, registration.ids, (r) => matchOf(r, lookup)?.rider.id ?? "");
   if (!rows.length) return { ok: false as const, error: "Geen meetellende uitslagen." };
@@ -424,8 +429,13 @@ function revalidateAfterResults(editionId: string) {
   revalidatePath('/omnium', 'layout');
 }
 
-async function registeredRiders(admin: Admin, part: EditionEvent): Promise<{ ok: true; ids: Set<string> | null } | Fail> {
-  if (!part.entrants_synced_at) return { ok: true, ids: null };
+async function registeredRiders(admin: Admin, part: EditionEvent, season: SeasonShape | null): Promise<{ ok: true; ids: Set<string> | null } | Fail> {
+  if (!part.entrants_synced_at) {
+    // Bij het clubkampioenschap is de startlijst de ledenlijst: zonder die lijst
+    // zouden gasten meetellen en punten van leden verschuiven.
+    if (season?.kind === "clubkampioenschap") return { ok: false, error: "Haal eerst de startlijst op." };
+    return { ok: true, ids: null };
+  }
   const { data, error } = await admin.from("omnium_entrants").select("rider_id").eq("edition_event_id", part.id);
   if (error) return { ok: false, error: error.message };
   return { ok: true, ids: new Set((data ?? []).map((r) => r.rider_id as string)) };
@@ -438,9 +448,11 @@ export async function fetchZwiftResultsAction(partId: string) {
   if (!part?.zwift_event_id) return { ok: false as const, error: "Geen Zwift-event-ID ingesteld." };
   try {
     if (part.discipline === "sprint") return { ok: true as const, ...(await fetchSprintQuali(guard.admin, part)) };
+    const options = subgroupOptions(await seasonOfEdition(guard.admin, part.edition_id));
     const result = await fetchOmniumResults(
       part.zwift_event_id,
-      leagueMapSchema.parse(part.subgroup_leagues),
+      leagueMapSchemaFor(options.leagues).parse(part.subgroup_leagues),
+      options,
     );
     return { ok: true as const, ...result };
   } catch (e) { return { ok: false as const, error: e instanceof Error ? e.message : "Zwift ophalen mislukt." }; }

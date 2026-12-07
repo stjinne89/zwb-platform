@@ -39,6 +39,7 @@ export type ModuleKey =
   | "livestream"
   | "src"
   | "omnium"
+  | "clubkampioenschap"
   | "managerspel"
   | "meetcheck_tegenstanders";
 
@@ -175,6 +176,15 @@ export const MODULES: readonly ModuleDef[] = [
     crons: ["/api/src/sync"],
   },
   { key: "omnium", label: "Omnium", group: "zwift", paths: ["/omnium", "/beheer/omnium"] },
+  // Scratch en puntenrace voor leden, op de Omnium-motor (0388). Het beheer
+  // zit in /beheer/omnium, daarom hangt het aan het Omnium.
+  {
+    key: "clubkampioenschap",
+    label: "Clubkampioenschap",
+    group: "zwift",
+    paths: ["/clubkampioenschap"],
+    requires: ["omnium"],
+  },
   {
     key: "managerspel",
     label: "Managerspel",

@@ -5,6 +5,14 @@ import type { Discipline } from "@/lib/omnium/scoring";
 import { ResultsImport } from "./_components/results-import";
 import { StandingsPanel, type StandingRow } from "./_components/standings-panel";
 import { getRequestAccess } from "@/lib/auth/request";
+import { seasonKind, seasonLeagues } from "@/lib/omnium/kinds";
+
+const SHORT_LABEL: Record<Discipline, string> = {
+  prologue: "Prol",
+  scratch: "Scratch",
+  sprint: "Sprint",
+  crit: "Crit",
+};
 
 export const dynamic = "force-dynamic";
 
@@ -30,10 +38,14 @@ export default async function OmniumUitslagenPage({
 
   const { data: edition } = await supabase
     .from("omnium_editions")
-    .select("id, number, title, starts_at")
+    .select("id, number, title, starts_at, omnium_seasons(kind, leagues)")
     .eq("id", editie)
     .maybeSingle();
   if (!edition) notFound();
+  const seasonJoin = edition.omnium_seasons as unknown as { kind: unknown; leagues: unknown } | Array<{ kind: unknown; leagues: unknown }> | null;
+  const season = Array.isArray(seasonJoin) ? seasonJoin[0] : seasonJoin;
+  const kind = seasonKind(season?.kind);
+  const leagues = seasonLeagues(season);
 
   const [{ data: partRows }, { data: standingRows }] = await Promise.all([
     supabase
@@ -54,6 +66,10 @@ export default async function OmniumUitslagenPage({
 
   const parts = (partRows ?? []) as unknown as PartRow[];
   const standings = (standingRows ?? []) as unknown as StandingRow[];
+  const columns = parts.map((part) => ({
+    discipline: part.discipline,
+    label: kind === "clubkampioenschap" ? part.title : SHORT_LABEL[part.discipline],
+  }));
 
   return (
     <div className="space-y-6">
@@ -77,11 +93,12 @@ export default async function OmniumUitslagenPage({
             discipline={part.discipline}
             title={`${part.order_index}. ${part.title}`}
             resultsState={part.results_state}
+            leagues={leagues}
           />
         ))
       )}
 
-      <StandingsPanel editionId={editie} standings={standings} />
+      <StandingsPanel editionId={editie} standings={standings} columns={columns} leagueOrder={leagues} />
     </div>
   );
 }

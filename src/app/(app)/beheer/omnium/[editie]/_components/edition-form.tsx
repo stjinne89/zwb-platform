@@ -3,7 +3,8 @@
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { DEFAULT_OMNIUM_PARTS, generateEdition } from "@/lib/omnium/edition";
+import { editionPartsFor, generateEdition } from "@/lib/omnium/edition";
+import type { SeasonKind } from "@/lib/omnium/kinds";
 import type { Discipline } from "@/lib/omnium/scoring";
 import { lookupZwiftInsiderRoute, updateOmniumEdition } from "../../_actions";
 import { useModuleName } from "@/components/club-texts-provider";
@@ -44,8 +45,8 @@ type PartState = {
   sprintCount: number;
 };
 
-function toState(rows: EditionPartRow[]): PartState[] {
-  return DEFAULT_OMNIUM_PARTS.map((fallback) => {
+function toState(rows: EditionPartRow[], kind: SeasonKind): PartState[] {
+  return editionPartsFor(kind).map((fallback) => {
     const row = rows.find((part) => part.discipline === fallback.discipline);
     return {
       discipline: fallback.discipline,
@@ -85,7 +86,9 @@ export function EditionForm({
   published,
   initial,
   parts: partRows,
+  kind,
 }: {
+  kind: SeasonKind;
   editionId: string;
   startAtIso: string;
   published: boolean;
@@ -98,7 +101,7 @@ export function EditionForm({
   };
   parts: EditionPartRow[];
 }) {
-  const seriesName = useModuleName("omnium");
+  const seriesName = useModuleName(kind === "clubkampioenschap" ? "clubkampioenschap" : "omnium");
   const [title, setTitle] = useState(initial.title);
   const [subtitle, setSubtitle] = useState(initial.subtitle);
   const [slug, setSlug] = useState(initial.slug);
@@ -106,7 +109,7 @@ export function EditionForm({
   const [youtubeUrl, setYoutubeUrl] = useState(initial.youtubeUrl);
   const [reconDateKey, setReconDateKey] = useState("");
   const [reconTimeLocal, setReconTimeLocal] = useState("19:45");
-  const [parts, setParts] = useState<PartState[]>(() => toState(partRows));
+  const [parts, setParts] = useState<PartState[]>(() => toState(partRows, kind));
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -117,6 +120,7 @@ export function EditionForm({
   const preview = useMemo(
     () =>
       generateEdition({
+        kind,
         seasonSlug: "preview",
         number: 1,
         slug: slug || "preview",
@@ -131,7 +135,7 @@ export function EditionForm({
           breakMinutes: part.breakMinutes,
         })),
       }),
-    [parts, slug, title, startAtIso, seriesName],
+    [parts, slug, title, startAtIso, seriesName, kind],
   );
 
   function patch(discipline: Discipline, changes: Partial<PartState>) {

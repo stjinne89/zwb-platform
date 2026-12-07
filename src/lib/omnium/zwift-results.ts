@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { fetchZwiftEvent, fetchZwiftRaceResults } from "@/lib/events/zwift-club";
 import type { ParsedResultRow } from "./parse-results";
-import { mapSubgroups, type LeagueMap } from "./zwift-mapping";
+import { mapSubgroups, type LeagueMap, type SubgroupOptions } from "./zwift-mapping";
 
 const id = z.union([z.number().int().positive(), z.string().regex(/^\d+$/)]);
 const entriesSchema = z.array(z.object({
@@ -28,8 +28,8 @@ function formatRaceTime(seconds: number): string {
   return `${minutes}:${String(secondsPart).padStart(2, "0")}${fraction}`;
 }
 
-export function mapZwiftResults(payload: unknown, event: unknown, leagueMap: LeagueMap) {
-  const groups = new Map(mapSubgroups(event, leagueMap).map((g) => [g.id, g]));
+export function mapZwiftResults(payload: unknown, event: unknown, leagueMap: LeagueMap, options: SubgroupOptions = {}) {
+  const groups = new Map(mapSubgroups(event, leagueMap, options).map((g) => [g.id, g]));
   const warnings: string[] = [];
   const rows: ParsedResultRow[] = entriesSchema.parse(payload).map((e, i) => {
     const league = groups.get(String(e.eventSubgroupId))?.league;
@@ -46,7 +46,7 @@ export function mapZwiftResults(payload: unknown, event: unknown, leagueMap: Lea
 }
 
 const cache = new Map<string, { expires: number; value: Promise<{ event: unknown; entries: unknown }> }>();
-export async function fetchOmniumResults(eventId: string, leagueMap: LeagueMap) {
+export async function fetchOmniumResults(eventId: string, leagueMap: LeagueMap, options: SubgroupOptions = {}) {
   let cached = cache.get(eventId);
   if (!cached || cached.expires <= Date.now()) {
     if (cache.size > 30) cache.clear();
@@ -56,5 +56,5 @@ export async function fetchOmniumResults(eventId: string, leagueMap: LeagueMap) 
     value.catch(() => { if (cache.get(eventId)?.value === value) cache.delete(eventId); });
   }
   const { event, entries } = await cached.value;
-  return mapZwiftResults(entries, event, leagueMap);
+  return mapZwiftResults(entries, event, leagueMap, options);
 }

@@ -2,14 +2,17 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireOmniumAccess } from "@/lib/omnium/access";
-import { OMNIUM_LEAGUES } from "@/lib/omnium/scales";
+import { seasonOfSeason } from "@/lib/omnium/season-of";
 
 export async function managePrize(form: FormData) {
   try {
     const { admin, userId } = await requireOmniumAccess();
     const command = form.get("command");
     if (command === "create") {
-      const input = z.object({ season_id: z.uuid(), title: z.string().trim().min(1).max(200), scope: z.enum(["edition", "season"]), kind: z.enum(["zwift_kit", "other"]), league: z.union([z.enum(OMNIUM_LEAGUES), z.literal("")]) }).parse(Object.fromEntries(form));
+      const input = z.object({ season_id: z.uuid(), title: z.string().trim().min(1).max(200), scope: z.enum(["edition", "season"]), kind: z.enum(["zwift_kit", "other"]), league: z.string().max(100) }).parse(Object.fromEntries(form));
+      const season = await seasonOfSeason(admin, input.season_id);
+      if (!season) throw new Error("Seizoen niet gevonden.");
+      if (input.league && !season.leagues.includes(input.league)) throw new Error("Kies een league van dit seizoen.");
       const { error } = await admin.from("omnium_prizes").insert({ ...input, league: input.league || null });
       if (error) throw new Error(error.message);
     } else if (command === "codes") {

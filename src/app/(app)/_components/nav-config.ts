@@ -144,6 +144,8 @@ export const NAV_GROUPS: NavNode[] = [
       { type: "link", href: "/zwblokken", label: "ZWBlokken", module: "blokkenjacht" },
       { type: "link", href: "/zwbgame", label: "ZWBgame", module: "managerspel" },
       { type: "link", href: "/omnium", label: "ZWB Omnium", module: "omnium" },
+      // Scratch en puntenrace voor leden (0388).
+      { type: "link", href: "/clubkampioenschap", label: "Clubkampioenschap", module: "clubkampioenschap" },
       { type: "link", href: "/src", label: "Sunday Race Club", module: "src" },
       { type: "link", href: "/voorzpwelbokaal", label: "voorZpWelBokaal", module: "voorspelspel" },
       // Een goededoelenrit met de club (0337).

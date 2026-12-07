@@ -75,7 +75,7 @@ export const HELP_CATEGORIES = [
     label: "Events en wedstrijden",
     text: "Kalender, teams, ZRL, FRR, SRC, {m:live_race}, {m:livestream}, {m:managerspel} en {m:voorspelspel}.",
     tone: "kalender",
-    anchors: ["events", "teams", "racefit", "zwb-ds", "livestreamen", "zwbgame", "voorzpwelbokaal", "sauce-mod", "director-sportif"],
+    anchors: ["events", "teams", "racefit", "zwb-ds", "livestreamen", "zwbgame", "clubkampioenschap", "voorzpwelbokaal", "sauce-mod", "director-sportif"],
   },
   {
     id: "live-volgen",
@@ -252,6 +252,7 @@ export const HELP_ANCHOR_MODULES: Readonly<Record<string, ModuleKey>> = {
   "zwb-ds": "live_race",
   livestreamen: "livestream",
   zwbgame: "managerspel",
+  clubkampioenschap: "clubkampioenschap",
   voorzpwelbokaal: "voorspelspel",
   rankings: "stats",
   badges: "bekers",

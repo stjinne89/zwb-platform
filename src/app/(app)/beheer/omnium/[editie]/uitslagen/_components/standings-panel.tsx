@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/app-ui";
 import { recomputeStandingsAction } from "../_actions";
+import type { Discipline } from "@/lib/omnium/scoring";
+
+export type StandingColumn = { discipline: Discipline; label: string };
 
 export type StandingRow = {
   rider_id: string;
@@ -27,16 +30,26 @@ function num(value: number | string): number {
 export function StandingsPanel({
   editionId,
   standings,
+  columns,
+  leagueOrder,
 }: {
   editionId: string;
   standings: StandingRow[];
+  /** De onderdelen van deze editie, in volgorde. */
+  columns: StandingColumn[];
+  /** De klassen van het seizoen; daarbuiten achteraan. */
+  leagueOrder: readonly string[];
 }) {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
 
-  const leagues = [...new Set(standings.map((row) => row.league))];
+  const present = new Set(standings.map((row) => row.league));
+  const leagues = [
+    ...leagueOrder.filter((league) => present.has(league)),
+    ...[...present].filter((league) => !leagueOrder.includes(league)),
+  ];
   const provisional = standings.some((row) => row.is_provisional);
 
   function recompute() {
@@ -87,10 +100,11 @@ export function StandingsPanel({
                   <tr>
                     <th className="px-2 py-1.5">#</th>
                     <th className="px-2 py-1.5">Renner</th>
-                    <th className="px-2 py-1.5 text-right">Prol</th>
-                    <th className="px-2 py-1.5 text-right">Scratch</th>
-                    <th className="px-2 py-1.5 text-right">Sprint</th>
-                    <th className="px-2 py-1.5 text-right">Crit</th>
+                    {columns.map((column) => (
+                      <th key={column.discipline} className="px-2 py-1.5 text-right">
+                        {column.label}
+                      </th>
+                    ))}
                     <th className="px-2 py-1.5 text-right">Totaal</th>
                   </tr>
                 </thead>
@@ -106,18 +120,11 @@ export function StandingsPanel({
                         <td className="px-2 py-1.5">
                           {row.omnium_riders?.display_name ?? "Onbekend"}
                         </td>
-                        <td className="px-2 py-1.5 text-right tabular-nums">
-                          {num(row.prologue_points)}
-                        </td>
-                        <td className="px-2 py-1.5 text-right tabular-nums">
-                          {num(row.scratch_points)}
-                        </td>
-                        <td className="px-2 py-1.5 text-right tabular-nums">
-                          {num(row.sprint_points)}
-                        </td>
-                        <td className="px-2 py-1.5 text-right tabular-nums">
-                          {num(row.crit_points)}
-                        </td>
+                        {columns.map((column) => (
+                          <td key={column.discipline} className="px-2 py-1.5 text-right tabular-nums">
+                            {num(row[`${column.discipline}_points`])}
+                          </td>
+                        ))}
                         <td className="px-2 py-1.5 text-right font-medium tabular-nums">
                           {num(row.total_points)}
                         </td>

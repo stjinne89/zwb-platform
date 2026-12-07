@@ -36,7 +36,8 @@ describe("afsluiten per ledengroep", () => {
 
   it("laat open winnen bij meerdere groepen", () => {
     const blocked = roleBlockedModules(rows, ["community_member", "paying_member"], false);
-    expect([...blocked].sort()).toEqual(["omnium"]);
+    // Het clubkampioenschap vereist het Omnium en gaat dus mee dicht (0388).
+    expect([...blocked].sort()).toEqual(["clubkampioenschap", "omnium"]);
   });
 
   it("sluit ook af wat een dichte module vereist", () => {

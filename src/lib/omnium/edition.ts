@@ -11,6 +11,7 @@
 
 import { amsterdamWallTimeToIso } from "@/lib/birthdays";
 import type { Discipline } from "@/lib/omnium/scoring";
+import type { SeasonKind } from "@/lib/omnium/kinds";
 
 export type OmniumPartSpec = {
   discipline: Discipline;
@@ -31,6 +32,8 @@ export type OmniumPartSpec = {
 };
 
 export type OmniumEditionSpec = {
+  /** Omnium (vier onderdelen) of clubkampioenschap (scratch en puntenrace). */
+  kind?: SeasonKind;
   seasonSlug: string;
   number: number;
   slug: string;
@@ -71,13 +74,6 @@ export type GeneratedOmniumEdition = {
   reconEvent: GeneratedCalendarEvent | null;
 };
 
-const REQUIRED_DISCIPLINES: Discipline[] = [
-  "prologue",
-  "scratch",
-  "sprint",
-  "crit",
-];
-
 /**
  * De standaardopzet: vier onderdelen met pauzes ertussen, samen negentig
  * minuten. De duur per onderdeel is een startpunt, geen wet — een editie mag
@@ -115,6 +111,37 @@ export const DEFAULT_OMNIUM_PARTS: OmniumPartSpec[] = [
   },
 ];
 
+/**
+ * Het clubkampioenschap: een korte scratch en een langere puntenrace. De
+ * puntenrace telt als de Crit Royale: tussensprints plus de finish.
+ */
+export const CLUB_CHAMPIONSHIP_PARTS: OmniumPartSpec[] = [
+  {
+    discipline: "scratch",
+    title: "Scratch",
+    durationMinutes: 20,
+    breakMinutes: 10,
+    drafting: true,
+  },
+  {
+    discipline: "crit",
+    title: "Puntenrace",
+    durationMinutes: 40,
+    breakMinutes: 0,
+    drafting: true,
+    sprintCount: 4,
+  },
+];
+
+/** De onderdelen van een editie van deze soort, in volgorde. */
+export function editionPartsFor(kind: SeasonKind | undefined): OmniumPartSpec[] {
+  return kind === "clubkampioenschap" ? CLUB_CHAMPIONSHIP_PARTS : DEFAULT_OMNIUM_PARTS;
+}
+
+function requiredDisciplines(kind: SeasonKind | undefined): Discipline[] {
+  return editionPartsFor(kind).map((part) => part.discipline);
+}
+
 export function validateEditionSpec(spec: OmniumEditionSpec): string[] {
   const errors: string[] = [];
   if (!spec.seasonSlug.trim()) errors.push("Kies een seizoen.");
@@ -131,9 +158,15 @@ export function validateEditionSpec(spec: OmniumEditionSpec): string[] {
   }
 
   const disciplines = spec.parts.map((part) => part.discipline);
-  for (const discipline of REQUIRED_DISCIPLINES) {
+  const required = requiredDisciplines(spec.kind);
+  for (const discipline of required) {
     if (!disciplines.includes(discipline)) {
       errors.push(`Onderdeel ontbreekt: ${discipline}.`);
+    }
+  }
+  for (const discipline of disciplines) {
+    if (!required.includes(discipline)) {
+      errors.push(`Onderdeel hoort niet bij deze editie: ${discipline}.`);
     }
   }
   if (new Set(disciplines).size !== disciplines.length) {
@@ -166,7 +199,7 @@ function addMinutes(iso: string, minutes: number): string {
 }
 
 /**
- * Berekent de vier starttijden cumulatief. amsterdamWallTimeToIso houdt de
+ * Berekent de starttijden van de onderdelen cumulatief. amsterdamWallTimeToIso houdt de
  * zomer-/wintertijd bij, wat hier echt uitmaakt: de oktober-editie valt nog in
  * zomertijd en de rest niet, terwijl 11:00 lokaal 11:00 lokaal moet blijven.
  */
@@ -178,7 +211,7 @@ export function generateEdition(
   const startAtIso = amsterdamWallTimeToIso(spec.dateKey, spec.firstStartLocal);
   if (!startAtIso) return null;
 
-  const ordered = REQUIRED_DISCIPLINES.map(
+  const ordered = requiredDisciplines(spec.kind).map(
     (discipline) => spec.parts.find((part) => part.discipline === discipline)!,
   );
 

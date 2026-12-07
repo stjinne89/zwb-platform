@@ -1,11 +1,34 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchEntrants, fetchZwiftEvent } from "@/lib/events/zwift-club";
-import { leagueMapSchema, mapSubgroups } from "./zwift-mapping";
+import { leagueMapSchemaFor, mapSubgroups } from "./zwift-mapping";
 import { nameKeyOf } from "./import";
+import { seasonOfEdition, subgroupOptions } from "./season-of";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
+/** Zwift-ID's van goedgekeurde leden: bij het clubkampioenschap tellen alleen zij. */
+export async function memberZwiftIds(admin: Admin): Promise<Set<string>> {
+  const { data, error } = await admin
+    .from("profiles")
+    .select("zwift_id")
+    .eq("is_approved", true)
+    .eq("is_test", false)
+    .not("zwift_id", "is", null);
+  if (error) throw new Error(error.message);
+  return new Set(
+    ((data ?? []) as Array<{ zwift_id: string | null }>)
+      .map((row) => row.zwift_id?.trim() ?? "")
+      .filter((id) => /^\d+$/.test(id)),
+  );
+}
+
 export async function syncOmniumEntrants(admin: Admin, editionId: string) {
+  const season = await seasonOfEdition(admin, editionId);
+  const options = subgroupOptions(season);
+  const leagueMapSchema = leagueMapSchemaFor(options.leagues);
+  // Clubkampioenschap: gasten mogen meerijden, maar staan niet op de startlijst.
+  // Daardoor vallen ze bij de uitslag als gast weg vóór het rangschikken.
+  const members = season?.kind === "clubkampioenschap" ? await memberZwiftIds(admin) : null;
   const { data: parts, error } = await admin.from("omnium_edition_events")
     .select("id, title, zwift_event_id, subgroup_leagues, starts_at")
     .eq("edition_id", editionId).neq("discipline", "recon").order("order_index");
@@ -18,11 +41,13 @@ export async function syncOmniumEntrants(admin: Admin, editionId: string) {
       const groups = mapSubgroups(
         await fetchZwiftEvent(String(part.zwift_event_id)),
         leagueMapSchema.parse(part.subgroup_leagues ?? {}),
+        options,
       );
       if (groups.some((g) => !g.league)) throw new Error("Bevestig eerst de league per Zwift-subgroep.");
       const rows = [];
       for (const group of groups) {
         for (const entrant of await fetchEntrants([group.id], { strict: true })) {
+          if (members && !members.has(entrant.zwiftId)) continue;
           rows.push({ zwift_id: entrant.zwiftId, name_key: nameKeyOf(entrant.name), display_name: entrant.name, league: group.league, subgroup_label: group.label });
         }
       }

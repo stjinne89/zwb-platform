@@ -7,6 +7,14 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd, niet gepusht — Clubkampioenschap ronde 1: klassen en
+   ledenpagina (2026-12-08), migratie `0388`.** Eigenaar: "Ja start met ronde
+   1". 0388 is nog **niet** op productie toegepast; dat moet vóór de push,
+   anders breken `/beheer/omnium` en `/omnium` (kolom `kind`). **Open:** 0388
+   toepassen (na akkoord), daarna in de browser nakijken, pushen, de module
+   aanzetten. Ronde 2 (development) en ronde 3 (live stand en automatische
+   tussensprints) volgen. Zie de ronde met dezelfde naam.
+
 0. **Gebouwd — Teamloting voor een onderlinge ladderwedstrijd (2026-12-07),
    migratie `0387`.** Op 2026-12-07 gepusht naar `main` (eigenaar: "Ja,
    toepassen en push"); 0387 dezelfde dag vóór de push via de connector
@@ -13494,6 +13502,89 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Gebouwd — Clubkampioenschap ronde 1: klassen en ledenpagina
+
+**2026-12-08, migratie `0388_club_championship.sql`.** Commit: zie
+`git log -- src/lib/omnium/kinds.ts`. Niet gepusht. **0388 is nog niet op
+productie toegepast** en niet tegen Supabase getest (geen Docker of
+`config.toml`); de baseline-test en
+`tests/unit/omnium-club-championship-migration.test.ts` spelen hem af op PGlite.
+Niet in de browser bekeken: de app draait tegen productie, en daar ontbreekt de
+kolom tot 0388 er staat.
+
+**Vraag.** De club wil een clubkampioenschap: een korte scratch en een langere
+puntenrace, in vier pennen (A, B, C en Dames), ingedeeld op de pacing category
+van Zwift. Per pen ook een prijs "Belofte" voor de beste development-renner.
+Eigenaar, na het voorstel: development = het WTRL Dev-plafond op zFTP en zMAP;
+de tussensprints automatisch; de live stand van ZRL en Ladder hergebruiken; bij
+de dames is de belofte **de beste C-renster** (niet het Dev-plafond). Daarna
+"Ja start met ronde 1".
+
+**Opzet in drie rondes.** (1) klassen en ledenpagina, deze ronde; (2) wie
+development is: zFTP en zMAP uit WTRL, de Ladder of eigen opgave, vastgezet op
+een peildatum, en de Belofte per pen; (3) één telfunctie voor de live stand
+(op `loadLiveRaceData`, zoals ZRL en Ladder, met de Sauce-mod als derde
+terugval) en voor de definitieve uitslag, met de tussensprints uit de
+segmentpassages (`routePasses`). Die rondes zijn afgesproken, niet gebouwd.
+
+**Wat.**
+- **Op de Omnium-motor, niet als eigen module met eigen tabellen.** Een
+  clubkampioenschap is een seizoen met `omnium_seasons.kind =
+  'clubkampioenschap'`. Zo komen startlijst, Zwift-uitslag, voorbeeldscherm,
+  gastenregel, stand, prijzen en kalenderitem mee. `leagues` per seizoen
+  (`seasonLeagues`, `src/lib/omnium/kinds.ts`): het Omnium houdt de vijf
+  vELO-leagues, het kampioenschap krijgt A, B, C en Dames. De vaste lijst
+  `OMNIUM_LEAGUES` is uit parser, import, startlijst en prijzen gehaald
+  (`normalizeLeague(raw, leagues)`, `leagueMapSchemaFor`, `season-of.ts`).
+- **Onderdelen per soort** (`editionPartsFor`): het kampioenschap heeft een
+  scratch (20 min, 10 min pauze) en een puntenrace (40 min, 4 tussensprints),
+  allebei aan te passen. De puntenrace telt als de Crit Royale: punten per
+  tussensprint plus de finish, en de crit-nulregel (alleen de puntenrace
+  gereden = geen punten) geldt ook hier.
+- **Pennen kiest beheer zelf.** Bij het Omnium raadt de koppeling de league uit
+  het label van de Zwift-subgroep; bij het kampioenschap niet, want de
+  damespen kan in Zwift ook "A" heten (`mapSubgroups(..., { guess: false })`).
+- **Alleen leden.** De startlijst neemt alleen goedgekeurde leden met dat
+  Zwift-ID in hun profiel (`memberZwiftIds`); wie niet op de startlijst staat,
+  valt als gast weg vóór het rangschikken. Zonder startlijst weigert de import
+  bij het kampioenschap (bij het Omnium telt dan iedereen, zoals afgesproken).
+- **Leesrechten (0388).** Seizoenen, edities, onderdelen, inschrijvingen,
+  uitslagen, standen en prijzen van een kampioenschap zijn alleen voor
+  goedgekeurde leden (`omnium_kind_readable`, `omnium_season_readable`,
+  `omnium_edition_readable`, security definer). Het Omnium blijft publiek,
+  ook een gepubliceerde editie in een conceptseizoen. `omnium_riders`: een
+  renner die alleen in een kampioenschap voorkomt, is niet meer anoniem
+  leesbaar. `/omnium` filtert daarnaast zelf op `kind = 'omnium'`.
+- **Huidig seizoen per soort** (unieke index op `kind` waar `is_current`).
+- **Definitieve stand per editie.** De stand was "voorlopig" zolang er minder
+  dan vier onderdelen binnen waren; bij twee onderdelen zou hij dat altijd
+  blijven en kon de kampioensprijs niet worden toegekend. Nu telt het aantal
+  onderdelen van de editie zelf (`scoreStoredEdition(..., expected)`); bij het
+  Omnium verandert niets. Hetzelfde in `omnium_award_prize` ("seizoen
+  compleet" was vast vier) en in de controlelijst van de editielijst (geen
+  stream nodig bij het kampioenschap).
+- **Ledenpagina `/clubkampioenschap`** (module `clubkampioenschap`, vereist
+  `omnium`; in 0388 standaard uit): programma, startlijst per pen, en zodra er
+  uitslagen zijn de stand per pen (tussenstand of eindstand) en de uitslag per
+  onderdeel. Elke naam via `MemberLink`, op Zwift-ID. Beheer zit in
+  `/beheer/omnium` (soort kiezen bij een nieuw seizoen).
+- `/hulp#clubkampioenschap` en een regel in het overzicht.
+
+**Bewust niet.**
+- Geen eigen tabellen of eigen beheerscherm: dan moest de hele import opnieuw.
+- Geen publieke kampioenschapspagina en geen overlay; komt eventueel met ronde 3.
+- De Belofte-prijs kan nog niet worden toegekend: `omnium_award_prize` geeft
+  alleen een prijs aan nummer 1 van de stand. Dat hoort bij ronde 2.
+
+**Getest.** `tsc` schoon (op de bekende `uqr` in `src/app/tv` na), ESLint
+schoon, volledige unit-suite groen (twee bekende time-outs onder belasting,
+`club-theme` en `intervals-ride-sync`, slagen los). Nieuw:
+`omnium-club-championship.test.ts` en
+`omnium-club-championship-migration.test.ts` (leesrechten voor anon, lid en
+niet-goedgekeurd lid; verborgen renners; één huidig seizoen per soort; prijs
+bij twee definitieve onderdelen; module uit). `module-access.test.ts`: het
+kampioenschap gaat mee dicht met het Omnium.
 
 ### Gebouwd — Teamloting voor een onderlinge ladderwedstrijd
 
@@ -50778,9 +50869,12 @@ gelijk aan `DEFAULT_ROLE_PERMISSIONS`.
 **Bewust behouden, bevestigd op 14 september:** `omnium_riders` is voor `anon`
 volledig leesbaar (`using (true)`), inclusief Zwift-ID en renners die alleen in
 een concept-editie staan. Dit is volgens het aangeleverde plan de keuze van Stijn.
+*Bijgewerkt 2026-12-08 (0388):* nog steeds zo voor het Omnium, maar een renner
+die alleen in een clubkampioenschap voorkomt, is niet meer anoniem leesbaar.
 **Keuzes bevestigd in het plan van 14 september:** gasten zonder inschrijving
 voor het onderdeel tellen niet mee; zonder beschikbare startlijst telt iedereen
-mee met een melding. Publieke URL's worden Engels, Nederlandse paden verwijzen
+mee met een melding. *Bijgewerkt 2026-12-08 (0388):* bij een clubkampioenschap
+weigert de import zonder startlijst, en de startlijst bevat alleen leden. Publieke URL's worden Engels, Nederlandse paden verwijzen
 permanent door. `omnium_riders` blijft publiek leesbaar. De basis stond volgens
 de aangeleverde productiestatus al live met het Club-menu op `/omnium`.
 Tiebreakbevestiging en productie-inrichting blijven open; zie de status van
