@@ -19,9 +19,10 @@ gaat stabiliteit voor nieuwe features.
    (eigenaar: "Ja, bouw de knop"), op 2026-12-07 gepusht naar `main`
    (`284b9b59`, eigenaar: "Ja, push"). Daarna ook de stand in de
    stream-overlay en de Sauce-mod (eigenaar: "bouw ook de stand in de overlay
-   en de livestats voor deze wedstrijd"), lokaal gecommit, niet gepusht.
-   **Open:** pushen, vlak voor de race nog eens ophalen, de loting trekken en
-   woensdag de live stand, de overlay en de mod nakijken. Zie de ronde met
+   en de livestats voor deze wedstrijd"), op 2026-12-07 gepusht naar `main`
+   (`4554484c`, eigenaar: "Ja, push"). **Open:** vlak voor de race nog eens
+   ophalen, de loting trekken en woensdag de live stand, de overlay en de mod
+   nakijken. Zie de ronde met
    dezelfde naam.
 
 0. **Gebouwd — "Pas vandaag aan" kort in zoals Duur aanpassen
