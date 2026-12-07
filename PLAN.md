@@ -8,11 +8,14 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 gaat stabiliteit voor nieuwe features.
 
 0. **Gebouwd — OBS vanzelf starten en Engelse thumbnails en overlays
-   (2026-12-07), migratie `0386`.** Lokaal gecommit, niet gepusht; 0386 niet
-   toegepast. Eigenaar: "Ja dat mag je zo bouwen" (OBS vanzelf starten, naar
+   (2026-12-07), migratie `0386`.** Op 2026-12-07 gepusht naar `main`
+   (`0bba6509` plus de PLAN-commit; eigenaar: "Ja, toepassen en push"). 0386
+   dezelfde dag vóór de push via de connector toegepast (versie
+   `20261207183739`) en nagekeken: kolom aanwezig, 30 bestaande streams uit.
+   Eigenaar: "Ja dat mag je zo bouwen" (OBS vanzelf starten, naar
    een OBS-script van een lid) en "kun je de taal van onze thumbnails en
-   overlays switchen naar engels?" (vraag uit de community). **Open:** 0386
-   toepassen vóór of met de push; leden met de hulp-app moeten hem opnieuw
+   overlays switchen naar engels?" (vraag uit de community). **Open:** de
+   privacyzin voorleggen; leden met de hulp-app moeten hem opnieuw
    installeren; de eerste automatische start op een raceavond nakijken. Zie de
    ronde met dezelfde naam.
 
@@ -13451,9 +13454,11 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Gebouwd — OBS vanzelf starten en Engelse thumbnails en overlays
 
-**2026-12-07, migratie `0386_event_streams_auto_start.sql`.** Lokaal gecommit
-in de worktree `stream-script-implementation`, niet gepusht. 0386 is niet
-toegepast en niet tegen Supabase gedraaid; alleen in PGlite getest.
+**2026-12-07, migratie `0386_event_streams_auto_start.sql`, commit
+`0bba6509`.** Op 2026-12-07 gepusht naar `main` (eigenaar: "Ja, toepassen en
+push"). 0386 vóór de push via de connector op productie toegepast (versie
+`20261207183739`) en nagekeken: `auto_start` boolean, not null, standaard
+false; alle 30 bestaande streams staan uit.
 
 **Aanleiding.** Een lid (Kevin) maakte een OBS-script (Lua) dat de stream op
 de geplande YouTube-tijd start. Het leest de starttijd via een PHP-script op
