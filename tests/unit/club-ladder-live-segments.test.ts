@@ -165,3 +165,31 @@ describe("ladderSauceJson", () => {
     expect(json.lastPass).toBeNull();
   });
 });
+
+describe("ladderSauceJson voor een onderlinge wedstrijd", () => {
+  it("heeft geen eigen ploeg en heet Friendly", () => {
+    const live = ladderLive({
+      riders: [
+        { zwiftId: 1, name: "Anna", own: true },
+        { zwiftId: 2, name: "Bram", own: false },
+      ],
+      route: [],
+      passages: [],
+      startAt: START,
+      results: [
+        { zwiftId: 2, durationMs: 1_000_000 },
+        { zwiftId: 1, durationMs: 1_001_000 },
+      ],
+      final: true,
+      challenger: null,
+      points: [2, 1],
+    });
+    const json = ladderSauceJson({ eventId: "e", title: "A vs B", ours: "A", theirs: "B", startAt: START, fetchedAt: START, live, friendly: true });
+    expect(json.subgroup).toBe("Friendly");
+    expect(json.ownTeam).toBeNull();
+    expect(json.teams.map((t) => [t.team, t.total, t.own])).toEqual([
+      ["B", 2, false],
+      ["A", 1, false],
+    ]);
+  });
+});

@@ -10,6 +10,7 @@ import { overlayMode } from "@/lib/youtube-live/overlay-theme";
 import { loadZrlLive } from "@/lib/zrl-live/snapshot";
 import { loadLadderLive } from "@/lib/club-ladder/live-load";
 import { ladderOverlayRows, ladderOverlayStatus } from "@/lib/club-ladder/live";
+import { loadTeamDraw } from "@/lib/team-draw/load";
 
 // De OBS-overlay van één stream (0341). Openbaar, want OBS logt niet in; de
 // link bevat alleen de id van de stream. event_streams is niet voor iedereen
@@ -109,12 +110,17 @@ export default async function StreamOverlayPage({ params, searchParams }: PagePr
   const status = overlayStatus({ type: event.type, startAt: event.start_at, endAt: event.end_at, distanceKm, now: new Date() });
   const plain = <StreamOverlay title={title} status={status} info={info} theme={theme} look={look} route={route} stand={null} kopman={kopman} scale={scale} layout={layout} hole={hole} cam={cam} refreshSeconds={refreshSeconds} />;
 
-  const hasStand = (event.type === "zrl" || event.type === "ladder") && Boolean(event.team_id && event.zwift_event_id);
+  // Een onderlinge wedstrijd met geloot teams (0387) telt als ladderrace.
+  const friendly =
+    event.type !== "zrl" && event.type !== "ladder" && event.zwift_event_id
+      ? Boolean((await loadTeamDraw(admin, event.id).catch(() => null))?.drawnAt)
+      : false;
+  const hasStand = ((event.type === "zrl" || event.type === "ladder") && Boolean(event.team_id && event.zwift_event_id)) || friendly;
   if (!hasStand) return plain;
 
   // Ladderrace: de score en de tien renners bij de laatste boog. Buiten het
   // venster van de live stand (een kwartier voor tot drie uur na de start) het kader zonder stand.
-  if (event.type === "ladder") {
+  if (event.type === "ladder" || friendly) {
     if (stream.overlay_stand === false) return plain;
     const ladder = await loadLadderLive(event.id).catch(() => null);
     if (ladder?.status !== "ok") return plain;
@@ -122,7 +128,7 @@ export default async function StreamOverlayPage({ params, searchParams }: PagePr
     return (
       <StreamOverlay
         title={title}
-        status={ladderOverlayStatus(view.live, view.event.startAt, view.fetchedAt)}
+        status={ladderOverlayStatus(view.live, view.event.startAt, view.fetchedAt, view.friendly ? "Friendly" : undefined)}
         info={info}
         theme={theme}
         look={look}

@@ -17,8 +17,11 @@ gaat stabiliteit voor nieuwe features.
    "kun je de loting vullen met de aangemelde renners op zwift?"), nog niet
    geloot. Daarna een knop "Aanmeldingen van Zwift" op het keuzescherm
    (eigenaar: "Ja, bouw de knop"), op 2026-12-07 gepusht naar `main`
-   (`284b9b59`, eigenaar: "Ja, push"). **Open:** vlak voor de race nog eens
-   ophalen, de loting trekken en woensdag de live stand nakijken. Zie de ronde met
+   (`284b9b59`, eigenaar: "Ja, push"). Daarna ook de stand in de
+   stream-overlay en de Sauce-mod (eigenaar: "bouw ook de stand in de overlay
+   en de livestats voor deze wedstrijd"), lokaal gecommit, niet gepusht.
+   **Open:** pushen, vlak voor de race nog eens ophalen, de loting trekken en
+   woensdag de live stand, de overlay en de mod nakijken. Zie de ronde met
    dezelfde naam.
 
 0. **Gebouwd — "Pas vandaag aan" kort in zoals Duur aanpassen
@@ -13538,9 +13541,18 @@ in"), potten op zMAP, en "Iedereen scoort".
 - `/ontwerp-voorbeeld?scherm=loting` en `?scherm=loting-kiezen` tonen de show
   en de keuze met verzonnen namen.
 
-**Bewust niet gebouwd.** De stream-overlay en de Sauce-mod tonen de stand nog
-alleen bij `type = ladder`; voor één onderlinge avond niet uitgebreid. Geen
-live meekijken met de show op andere apparaten: de presentator deelt zijn
+- Stream-overlay en Sauce-mod (later dezelfde dag, op vraag van de eigenaar;
+  eerst bewust niet gebouwd): een event met een getrokken loting krijgt in de
+  overlay de ladderstand, met "Friendly" in plaats van "Club Ladder" in de
+  statusregel. Het Sauce-endpoint (`/api/live/zrl/...`) zoekt na een
+  ladderrace ook een loting bij het Zwift-event; de mod toont dan "ZRL ·
+  Friendly" en geen eigen ploeg (`own` uit), zodat hij de ploeg van de renner
+  in beeld oplicht. De mod zelf is niet veranderd en hoeft niet opnieuw
+  geïnstalleerd. De query op `event_team_draws` met `events!inner` is tegen
+  productie gedraaid (alleen lezen); overlay en mod zelf zijn niet met een
+  echte race bekeken.
+
+**Bewust niet gebouwd.** Geen live meekijken met de show op andere apparaten: de presentator deelt zijn
 scherm. Geen segmentpunten: de ladder telt alleen de finish.
 
 **Niet lokaal nagekeken.** 0387 is niet lokaal te testen (geen Docker of

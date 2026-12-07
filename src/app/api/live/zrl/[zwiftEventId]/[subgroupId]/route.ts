@@ -104,10 +104,14 @@ export async function GET(
   );
 }
 
-/** De live ladderstand voor de mod; null als dit Zwift-event geen ladderrace van ons is. */
+/**
+ * De live ladderstand voor de mod; null als dit Zwift-event geen ladderrace van
+ * ons is. Een onderlinge wedstrijd met geloot teams (0387) telt ook.
+ */
 async function ladderForZwift(zwiftEventId: string) {
   if (!/^\d+$/.test(zwiftEventId)) return null;
-  const { data: event } = await createAdminClient()
+  const admin = createAdminClient();
+  const { data: ladderEvent } = await admin
     .from("events")
     .select("id")
     .eq("type", "ladder")
@@ -115,6 +119,16 @@ async function ladderForZwift(zwiftEventId: string) {
     .not("team_id", "is", null)
     .limit(1)
     .maybeSingle();
+  const { data: drawEvent } = ladderEvent
+    ? { data: null }
+    : await admin
+        .from("event_team_draws")
+        .select("event_id, events!inner(zwift_event_id)")
+        .eq("events.zwift_event_id", zwiftEventId)
+        .not("drawn_at", "is", null)
+        .limit(1)
+        .maybeSingle();
+  const event = ladderEvent ?? (drawEvent ? { id: drawEvent.event_id as string } : null);
   if (!event) return null;
   const outcome = await loadLadderLive(event.id as string);
   if (outcome.status === "ok") {
@@ -127,6 +141,7 @@ async function ladderForZwift(zwiftEventId: string) {
       startAt: view.event.startAt,
       fetchedAt: view.fetchedAt,
       live: view.live,
+      friendly: view.friendly,
     });
   }
   // Vóór het livevenster: de mod toont "Start 19:00" en "Nog geen punten".
@@ -139,6 +154,7 @@ async function ladderForZwift(zwiftEventId: string) {
       startAt: outcome.event.startAt,
       fetchedAt: Date.now(),
       live: { starters: 0, finished: 0, final: false, checkpoints: [], current: null },
+      friendly: !ladderEvent,
     });
   }
   return null;

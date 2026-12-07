@@ -246,4 +246,9 @@ describe("ladderOverlayStatus", () => {
     expect(ladderOverlayStatus(ladderLive(base()), START, s(-60))).toBe("Starting soon · Club Ladder");
     expect(ladderOverlayStatus({ ...live, final: true }, START, s(4000))).toBe("Result · Club Ladder");
   });
+
+  it("heet bij een onderlinge wedstrijd Friendly", () => {
+    const live = ladderLive(base({ passages: [pass(1, "10", 300)] }));
+    expect(ladderOverlayStatus(live, START, s(400), "Friendly")).toBe("Live · Friendly · after Sprint 1");
+  });
 });

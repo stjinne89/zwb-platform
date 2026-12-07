@@ -14,6 +14,11 @@ export type LadderSauceInput = {
   startAt: number;
   fetchedAt: number;
   live: LadderLive;
+  /**
+   * Onderlinge wedstrijd met geloot teams (0387): beide ploegen zijn van ons,
+   * dus geen "eigen" ploeg; de mod licht dan de ploeg van de renner in beeld op.
+   */
+  friendly?: boolean;
 };
 
 /** Hetzelfde JSON als de ZRL-stand; de mod rekent niets zelf. */
@@ -64,14 +69,14 @@ export function ladderSauceJson(input: LadderSauceInput) {
     title: input.title,
     liveUrl: `/events/${input.eventId}/live`,
     // De mod zet hier "ZRL · " voor.
-    subgroup: "Ladder",
+    subgroup: input.friendly ? "Friendly" : "Ladder",
     startAt: input.startAt,
     fetchedAt: input.fetchedAt,
     format: "points" as const,
     final: live.final,
     standing: current ? (current.kind === "finish" ? "na de finish" : `na ${current.name}`) : null,
     starters: live.starters,
-    ownTeam: input.ours,
+    ownTeam: input.friendly ? null : input.ours,
     teams: teams.map((team, i) => ({
       rank: i + 1,
       team: team.team,
@@ -80,7 +85,7 @@ export function ladderSauceJson(input: LadderSauceInput) {
       finishers: null,
       time: null,
       league: null,
-      own: team.own,
+      own: !input.friendly && team.own,
     })),
     riders,
     splits: [],
