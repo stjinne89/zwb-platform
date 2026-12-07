@@ -10,8 +10,8 @@ gaat stabiliteit voor nieuwe features.
 0. **Gebouwd, niet gepusht — Clubkampioenschap ronde 1: klassen en
    ledenpagina (2026-12-08), migratie `0388`.** Eigenaar: "Ja start met ronde
    1". 0388 staat sinds 2026-12-08 op productie (versie `20261207233128`,
-   eigenaar: "Ja, toepassen"). **Open:** ingelogd nakijken (`/beheer/omnium`,
-   `/clubkampioenschap`), pushen, de module aanzetten. Ronde 2 (development) en ronde 3 (live stand en automatische
+   eigenaar: "Ja, toepassen"). `/beheer/omnium` ingelogd nagekeken.
+   **Open:** pushen, de module aanzetten en dan `/clubkampioenschap` bekijken. Ronde 2 (development) en ronde 3 (live stand en automatische
    tussensprints) volgen. Zie de ronde met dezelfde naam.
 
 0. **Gebouwd — Teamloting voor een onderlinge ladderwedstrijd (2026-12-07),
@@ -13514,8 +13514,12 @@ en de vier leesfuncties bestaan, en `club_modules` heeft
 `config.toml`); de baseline-test en
 `tests/unit/omnium-club-championship-migration.test.ts` spelen hem af op PGlite.
 In de browser alleen de openbare `/omnium` bekeken (laadt zonder fouten; toont
-"not announced", want het enige seizoen is niet gepubliceerd). De ingelogde
-pagina's (`/beheer/omnium`, `/clubkampioenschap`) zijn nog niet bekeken.
+"not announced", want het enige seizoen is niet gepubliceerd). Ingelogd als
+beheerder: `/beheer/omnium` toont de keuze "Soort" bij een nieuw seizoen, en het
+bestaande Omnium-seizoen vraagt nog steeds vier onderdelen per editie.
+`/clubkampioenschap` geeft een 404, en dat hoort zo: de module staat uit en de
+modulepoort maakt een uitgezette pagina onvindbaar, ook voor beheer. De
+ledenpagina zelf is dus pas te zien als de module aanstaat.
 
 **Vraag.** De club wil een clubkampioenschap: een korte scratch en een langere
 puntenrace, in vier pennen (A, B, C en Dames), ingedeeld op de pacing category
