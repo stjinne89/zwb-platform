@@ -20,9 +20,11 @@ gaat stabiliteit voor nieuwe features.
    (`284b9b59`, eigenaar: "Ja, push"). Daarna ook de stand in de
    stream-overlay en de Sauce-mod (eigenaar: "bouw ook de stand in de overlay
    en de livestats voor deze wedstrijd"), op 2026-12-07 gepusht naar `main`
-   (`4554484c`, eigenaar: "Ja, push"). **Open:** vlak voor de race nog eens
-   ophalen, de loting trekken en woensdag de live stand, de overlay en de mod
-   nakijken. Zie de ronde met
+   (`4554484c`, eigenaar: "Ja, push"). Daarna loot de loting op het
+   gemiddelde zMAP per team, met een invulveld voor wie geen zMAP heeft
+   (eigenaar: "ja bouwen"), lokaal gecommit, niet gepusht. **Open:** pushen,
+   Nicks zMAP invullen, vlak voor de race nog eens ophalen, de loting trekken
+   en woensdag de live stand, de overlay en de mod nakijken. Zie de ronde met
    dezelfde naam.
 
 0. **Gebouwd — "Pas vandaag aan" kort in zoals Duur aanpassen
@@ -13511,8 +13513,30 @@ in"), potten op zMAP, en "Iedereen scoort".
   zMAP van hoog naar laag per twee in een pot. "Loting starten" laat de
   server per pot het lot trekken (`node:crypto`) en slaat de uitslag op; de
   show speelt hem daarna alleen af, dus verversen verandert niets. Bij een
-  oneven aantal gaat de laatste naar het team met de laagste zMAP-som tot dan.
-  "Opnieuw loten" zet de teams terug, met de selectie bewaard.
+  oneven aantal staat de laatste alleen in een pot. "Opnieuw loten" zet de
+  teams terug, met de selectie bewaard.
+- **Loten op het gemiddelde (later dezelfde dag).** Eerst was elke pot een
+  losse muntworp; met de zes aanmeldingen kon het gemiddelde zMAP dan tot
+  ±0,32 W/kg verschillen. Eigenaar: "ik wil eigenlijk dat de loting kijkt naar
+  de gemiddelde zmap van het team ... Maar de presentatie vind ik wel heel
+  mooi". Nu rekent `drawTeams` alle uitkomsten van de potten door (tot 20
+  potten; daarboven 50.000 willekeurige) en loot alleen tussen de uitkomsten
+  binnen 0,05 W/kg (`DRAW_TOLERANCE`) van de eerlijkste. Elke uitkomst zit er
+  gespiegeld in, dus het lot bepaalt altijd welk team welke helft krijgt. De
+  potten en de show zijn ongewijzigd: per pot nog steeds één naar elk team.
+  Vooraf nagerekend: voor deze zes geeft de beste pot-indeling hetzelfde
+  verschil als een volledig vrije indeling (0,02 met 3,5 voor Nick).
+  **Bewust niet:** een vrije indeling zonder potten; die breekt de show en
+  levert hier niets eerlijkers op.
+- **zMAP met de hand.** Wie geen zMAP heeft (ladder, ZwiftRacing,
+  intervals.icu en WTRL leveren niets), krijgt in de pottenlijst een
+  invulveld; zolang er een leeg is, start de loting niet. De waarde gaat met
+  `manual: true` in `riders` en blijft bij het opnieuw ophalen staan; een
+  waarde uit een bron gaat voor. **Zwift zelf geeft het zMAP van anderen
+  niet** (op vraag van de eigenaar nagekeken op 2026-12-07):
+  `power-curve/power-profile?profileId=…` negeert het ID en geeft altijd het
+  profiel van het clubaccount (bij drie renners dezelfde 272/358 W), en
+  `profiles/{id}` geeft alleen racing score en categorie.
 - De show: donker podium, per pot twee kaarten die steeds trager van kant
   wisselen en dan in teamkleur landen (petrol links, goud rechts). Het
   gemiddelde zMAP per team loopt mee, aan het eind confetti. Spatie, Enter of

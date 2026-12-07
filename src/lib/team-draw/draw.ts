@@ -1,9 +1,15 @@
 // Teamloting voor een onderlinge ladderwedstrijd (0387). Puur: geen I/O.
 //
 // Eerlijk loten (keuze eigenaar 2026-12-07, "Potten op zMAP"): de renners op
-// zMAP van hoog naar laag, per twee in een pot, en per pot beslist het lot wie
-// naar welk team gaat. Bij een oneven aantal staat de laatste alleen in een pot
-// en gaat naar het team met de laagste zMAP-som tot dan toe.
+// zMAP van hoog naar laag, per twee in een pot; per pot gaat er één naar elk
+// team. Bij een oneven aantal staat de laatste alleen in een pot.
+//
+// Welke kant elke pot op valt, was eerst per pot een muntworp. Dat kon toch
+// scheve teams geven (eigenaar, later op 2026-12-07: "ik wil eigenlijk dat de
+// loting kijkt naar de gemiddelde zmap van het team"). Nu rekent de loting
+// alle uitkomsten van de potten door en loot alleen tussen de uitkomsten
+// waarbij het gemiddelde zMAP van beide teams het dichtst bij elkaar ligt
+// (binnen DRAW_TOLERANCE van de beste). De show blijft pot voor pot.
 
 export type DrawTeam = "a" | "b";
 
@@ -16,6 +22,8 @@ export type DrawRider = {
   /** Pot vanaf 1 (de sterkste twee). */
   pot: number;
   team: DrawTeam | null;
+  /** De zMAP is met de hand ingevuld: geen bron had hem. */
+  manual?: boolean;
 };
 
 export type TeamDraw = {
@@ -29,6 +37,20 @@ export type TeamDraw = {
 
 export type DrawCandidate = Omit<DrawRider, "pot" | "team">;
 
+/** Geldige zMAP in W/kg voor het invulveld. */
+export function parseManualZmap(value: unknown): number | null {
+  const n = typeof value === "number" ? value : Number(String(value ?? "").replace(",", "."));
+  return Number.isFinite(n) && n >= 1 && n <= 10 ? Math.round(n * 100) / 100 : null;
+}
+
+/** Vul ontbrekende zMAP aan met de hand ingevulde waarden; een bekende waarde gaat voor. */
+export function withManualZmap(candidates: DrawCandidate[], manual: Record<string, number>): DrawCandidate[] {
+  return candidates.map((candidate) => {
+    if (candidate.zmap != null || manual[candidate.profileId] == null) return candidate;
+    return { ...candidate, zmap: manual[candidate.profileId], manual: true };
+  });
+}
+
 /** Op zMAP van hoog naar laag; zonder zMAP achteraan, dan op naam. */
 export function sortForDraw<T extends { zmap: number | null; name: string }>(riders: T[]): T[] {
   return [...riders].sort(
@@ -41,29 +63,70 @@ export function potsFor(candidates: DrawCandidate[]): DrawRider[] {
   return sortForDraw(candidates).map((rider, index) => ({ ...rider, pot: Math.floor(index / 2) + 1, team: null }));
 }
 
-const zmapSum = (riders: DrawRider[], team: DrawTeam) =>
-  riders.reduce((sum, rider) => sum + (rider.team === team ? (rider.zmap ?? 0) : 0), 0);
+/** Uitkomsten die zoveel W/kg van de eerlijkste afliggen, doen ook mee in het lot. */
+export const DRAW_TOLERANCE = 0.05;
+/** Tot zoveel potten alle uitkomsten doorrekenen (2^20); daarboven een steekproef. */
+const EXHAUSTIVE_POTS = 20;
+const SAMPLES = 50_000;
+
+/** Verschil in gemiddeld zMAP als elke pot `bits` volgt (bit aan: de eerste naar team a). */
+function meanGap(riders: DrawRider[], bits: number[]): number {
+  const total = { a: 0, b: 0 };
+  const count = { a: 0, b: 0 };
+  for (let i = 0; i < riders.length; i += 2) {
+    const firstTo: DrawTeam = bits[i / 2] ? "a" : "b";
+    const pair: Array<[DrawRider | undefined, DrawTeam]> = [
+      [riders[i], firstTo],
+      [riders[i + 1], firstTo === "a" ? "b" : "a"],
+    ];
+    for (const [rider, team] of pair) {
+      if (rider?.zmap == null) continue;
+      total[team] += rider.zmap;
+      count[team] += 1;
+    }
+  }
+  if (!count.a || !count.b) return count.a || count.b ? Infinity : 0;
+  return Math.abs(total.a / count.a - total.b / count.b);
+}
 
 /**
  * De loting zelf. `random` geeft een getal in [0, 1); de server gebruikt
- * crypto, de tests een vaste reeks.
+ * crypto, de tests een vaste reeks. Elke pot geeft één renner aan elk team;
+ * het lot kiest tussen de uitkomsten met het kleinste verschil in gemiddeld
+ * zMAP (tot DRAW_TOLERANCE erboven). Elke uitkomst zit er ook gespiegeld in,
+ * dus het lot bepaalt altijd welk team welke helft krijgt.
  */
-export function drawTeams(candidates: DrawCandidate[], random: () => number): DrawRider[] {
+export function drawTeams(candidates: DrawCandidate[], random: () => number, tolerance = DRAW_TOLERANCE): DrawRider[] {
   const riders = potsFor(candidates);
-  for (let i = 0; i < riders.length; i += 2) {
-    const first = riders[i];
-    const second = riders[i + 1];
-    if (second) {
-      const firstTo: DrawTeam = random() < 0.5 ? "a" : "b";
-      first.team = firstTo;
-      second.team = firstTo === "a" ? "b" : "a";
-    } else {
-      const a = zmapSum(riders, "a");
-      const b = zmapSum(riders, "b");
-      first.team = a === b ? (random() < 0.5 ? "a" : "b") : a < b ? "a" : "b";
+  const pots = Math.ceil(riders.length / 2);
+  const outcomes: Array<{ bits: number[]; gap: number }> = [];
+  if (pots <= EXHAUSTIVE_POTS) {
+    for (let mask = 0; mask < 2 ** pots; mask++) {
+      const bits = Array.from({ length: pots }, (_, p) => (mask >> p) & 1);
+      outcomes.push({ bits, gap: meanGap(riders, bits) });
+    }
+  } else {
+    for (let n = 0; n < SAMPLES; n++) {
+      const bits = Array.from({ length: pots }, () => (random() < 0.5 ? 1 : 0));
+      outcomes.push({ bits, gap: meanGap(riders, bits) });
     }
   }
+  const best = Math.min(...outcomes.map((o) => o.gap));
+  const fair = outcomes.filter((o) => o.gap <= best + tolerance + 1e-9);
+  const chosen = fair[Math.min(fair.length - 1, Math.floor(random() * fair.length))] ?? { bits: [] };
+  for (let i = 0; i < riders.length; i += 2) {
+    const firstTo: DrawTeam = chosen.bits[i / 2] ? "a" : "b";
+    riders[i].team = firstTo;
+    if (riders[i + 1]) riders[i + 1].team = firstTo === "a" ? "b" : "a";
+  }
   return riders;
+}
+
+/** Het verschil in gemiddeld zMAP tussen de teams; null zolang een team niets bekends heeft. */
+export function drawMeanGap(riders: DrawRider[]): number | null {
+  const a = teamSummary(riders, "a").zmapMean;
+  const b = teamSummary(riders, "b").zmapMean;
+  return a == null || b == null ? null : Math.abs(a - b);
 }
 
 export type DrawPot = { pot: number; riders: DrawRider[] };
@@ -111,6 +174,8 @@ export function parseDrawRiders(value: unknown): DrawRider[] {
     if (!profileId || !zwiftId || !Number.isInteger(pot) || pot < 1) return [];
     const zmap = typeof r.zmap === "number" && Number.isFinite(r.zmap) ? r.zmap : null;
     const team = r.team === "a" || r.team === "b" ? r.team : null;
-    return [{ profileId, zwiftId, name: typeof r.name === "string" ? r.name : "Onbekend", zmap, pot, team }];
+    const rider: DrawRider = { profileId, zwiftId, name: typeof r.name === "string" ? r.name : "Onbekend", zmap, pot, team };
+    if (r.manual === true && zmap != null) rider.manual = true;
+    return [rider];
   });
 }

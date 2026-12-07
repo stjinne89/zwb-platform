@@ -4,7 +4,7 @@ import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { drawTeams, potsFor, type DrawCandidate } from "@/lib/team-draw/draw";
+import { drawTeams, parseManualZmap, potsFor, withManualZmap } from "@/lib/team-draw/draw";
 import { canRunDraw, loadDrawCandidates, loadTeamDraw, loadZwiftSignups, type ZwiftSignups } from "@/lib/team-draw/load";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -33,7 +33,7 @@ function refresh(eventId: string) {
 
 export async function saveDrawSelection(
   eventId: string,
-  input: { teamA: string; teamB: string; profileIds: string[] },
+  input: { teamA: string; teamB: string; profileIds: string[]; manualZmap?: Record<string, number | string> },
 ): Promise<Result> {
   const allowed = await guard(eventId);
   if (!allowed.ok) return allowed;
@@ -45,8 +45,13 @@ export async function saveDrawSelection(
   const admin = createAdminClient();
   const existing = await loadTeamDraw(admin, eventId);
   if (existing?.drawnAt) return { ok: false, error: "De loting is al getrokken." };
-  // zMAP en naam van de server, niet van het scherm.
-  const candidates: DrawCandidate[] = await loadDrawCandidates(admin, ids);
+  // zMAP en naam van de server, niet van het scherm; met de hand alleen waar geen bron er een had.
+  const manual: Record<string, number> = {};
+  for (const [profileId, value] of Object.entries(input.manualZmap ?? {})) {
+    const zmap = parseManualZmap(value);
+    if (zmap != null && ids.includes(profileId)) manual[profileId] = zmap;
+  }
+  const candidates = withManualZmap(await loadDrawCandidates(admin, ids), manual);
   const { error } = await admin.from("event_team_draws").upsert({
     event_id: eventId,
     team_a: teamA,
@@ -86,7 +91,12 @@ export async function startDraw(eventId: string): Promise<Result> {
   if (existing.riders.length < 2) return { ok: false, error: "Kies minstens twee renners." };
 
   // zMAP opnieuw ophalen: tussen kiezen en loten kan de ladder een nieuwe meting hebben.
-  const fresh = await loadDrawCandidates(admin, existing.riders.map((rider) => rider.profileId));
+  const manual = Object.fromEntries(
+    existing.riders.filter((rider) => rider.manual && rider.zmap != null).map((rider) => [rider.profileId, rider.zmap as number]),
+  );
+  const fresh = withManualZmap(await loadDrawCandidates(admin, existing.riders.map((rider) => rider.profileId)), manual);
+  const missing = fresh.filter((rider) => rider.zmap == null).map((rider) => rider.name);
+  if (missing.length) return { ok: false, error: `Geen zMAP: ${missing.join(", ")}.` };
   const riders = drawTeams(fresh, () => randomInt(0, 1_000_000) / 1_000_000);
   const { error } = await admin
     .from("event_team_draws")

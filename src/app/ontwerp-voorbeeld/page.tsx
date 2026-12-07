@@ -165,7 +165,7 @@ export default async function OntwerpVoorbeeldPage({
           </div>
         ) : scherm === "loting-kiezen" ? (
           <div className="mx-auto max-w-5xl space-y-4">
-            <DrawSetup eventId="voorbeeld" teamA={LOTING_VOORBEELD.teamA} teamB={LOTING_VOORBEELD.teamB} candidates={LOTING_VOORBEELD.candidates} selected={LOTING_VOORBEELD.candidates.slice(0, 7).map((c) => c.profileId)} />
+            <DrawSetup eventId="voorbeeld" teamA={LOTING_VOORBEELD.teamA} teamB={LOTING_VOORBEELD.teamB} candidates={LOTING_VOORBEELD.candidates} selected={LOTING_VOORBEELD.candidates.map((c) => c.profileId)} manualZmap={{}} />
           </div>
         ) : scherm === "ladder-live" ? (
           <div className="mx-auto max-w-2xl space-y-4">

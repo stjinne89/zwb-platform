@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Download, Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { potsFor, type DrawCandidate } from "@/lib/team-draw/draw";
+import { parseManualZmap, potsFor, withManualZmap, type DrawCandidate } from "@/lib/team-draw/draw";
 import { cn } from "@/lib/utils";
 import { fetchZwiftSignups, saveDrawSelection, startDraw } from "../_actions";
 
@@ -16,12 +16,14 @@ export function DrawSetup({
   teamB,
   candidates,
   selected,
+  manualZmap,
 }: {
   eventId: string;
   teamA: string;
   teamB: string;
   candidates: DrawCandidate[];
   selected: string[];
+  manualZmap: Record<string, number>;
 }) {
   const router = useRouter();
   const [nameA, setNameA] = useState(teamA);
@@ -31,13 +33,29 @@ export function DrawSetup({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [manualInput, setManualInput] = useState<Record<string, string>>(() =>
+    Object.fromEntries(Object.entries(manualZmap).map(([id, zmap]) => [id, String(zmap)])),
+  );
   const [pending, startTransition] = useTransition();
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? candidates.filter((c) => c.name.toLowerCase().includes(q)) : candidates;
   }, [candidates, query]);
-  const pots = useMemo(() => potsFor(candidates.filter((c) => picked.has(c.profileId))), [candidates, picked]);
+  const manual = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const [id, value] of Object.entries(manualInput)) {
+      const zmap = parseManualZmap(value);
+      if (zmap != null) out[id] = zmap;
+    }
+    return out;
+  }, [manualInput]);
+  const pots = useMemo(
+    () => potsFor(withManualZmap(candidates.filter((c) => picked.has(c.profileId)), manual)),
+    [candidates, picked, manual],
+  );
+  const missing = pots.filter((rider) => rider.zmap == null).map((rider) => rider.name);
+  const needsInput = useMemo(() => new Set(candidates.filter((c) => c.zmap == null).map((c) => c.profileId)), [candidates]);
 
   const toggle = (id: string) => {
     setSaved(false);
@@ -49,7 +67,8 @@ export function DrawSetup({
     });
   };
 
-  const save = () => saveDrawSelection(eventId, { teamA: nameA, teamB: nameB, profileIds: [...picked] });
+  const save = () =>
+    saveDrawSelection(eventId, { teamA: nameA, teamB: nameB, profileIds: [...picked], manualZmap: manual });
 
   const onSave = () =>
     startTransition(async () => {
@@ -162,9 +181,26 @@ export function DrawSetup({
                 <span className="w-12 shrink-0 text-xs font-semibold uppercase text-muted-foreground">Pot {pair[0].pot}</span>
                 <span className="grid min-w-0 flex-1 grid-cols-2 gap-2">
                   {pair.map((rider) => (
-                    <span key={rider.profileId} className="flex min-w-0 justify-between gap-2">
+                    <span key={rider.profileId} className="flex min-w-0 items-center justify-between gap-2">
                       <span className="truncate">{rider.name}</span>
-                      <span className="tabular-nums text-muted-foreground">{fmt(rider.zmap)}</span>
+                      {needsInput.has(rider.profileId) ? (
+                        <input
+                          inputMode="decimal"
+                          value={manualInput[rider.profileId] ?? ""}
+                          onChange={(e) => {
+                            setSaved(false);
+                            setManualInput((current) => ({ ...current, [rider.profileId]: e.target.value }));
+                          }}
+                          placeholder="zMAP"
+                          aria-label={`zMAP van ${rider.name}`}
+                          className={cn(
+                            "h-7 w-16 rounded-md border bg-background px-2 text-right tabular-nums",
+                            rider.zmap == null && "border-destructive",
+                          )}
+                        />
+                      ) : (
+                        <span className="tabular-nums text-muted-foreground">{fmt(rider.zmap)}</span>
+                      )}
                     </span>
                   ))}
                 </span>
@@ -172,12 +208,13 @@ export function DrawSetup({
             ))}
           </ol>
         )}
+        {missing.length > 0 && <p className="text-sm text-destructive">Geen zMAP: {missing.join(", ")}</p>}
         {error && <p className="text-sm text-destructive">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={onSave} disabled={pending}>
             {saved ? "Opgeslagen" : "Opslaan"}
           </Button>
-          <Button type="button" onClick={onDraw} disabled={pending || picked.size < 2}>
+          <Button type="button" onClick={onDraw} disabled={pending || picked.size < 2 || missing.length > 0}>
             <Shuffle />
             Loting starten
           </Button>

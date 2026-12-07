@@ -57,6 +57,9 @@ export default async function DrawPage({ params, searchParams }: PageProps) {
           teamB={names.b}
           candidates={await loadDrawCandidates(admin)}
           selected={(draw?.riders ?? []).map((rider) => rider.profileId)}
+          manualZmap={Object.fromEntries(
+            (draw?.riders ?? []).filter((rider) => rider.manual && rider.zmap != null).map((rider) => [rider.profileId, rider.zmap as number]),
+          )}
         />
       ) : (
         <EmptyState>Nog niet geloot.</EmptyState>
