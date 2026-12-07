@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { Fragment } from "react";
 import { cn } from "@/lib/utils";
 
 /** Vanaf hoeveel dagen oud een bron als verouderd geldt. */
@@ -11,8 +11,8 @@ export type FreshnessSource = {
   at: string | Date | null;
   /** De bron levert alleen een kalenderdag, geen werkelijk tijdstip. */
   dateOnly?: boolean;
-  /** Waar het lid het ophalen zelf kan starten. */
-  action?: { href: string; label: string };
+  /** Waar het lid het ophalen zelf kan starten; gelinkt zodra de bron verouderd is. */
+  href?: string;
 };
 
 function toDate(value: string | Date | null, dateOnly = false): Date | null {
@@ -54,58 +54,44 @@ export function formatFreshnessMoment(
 }
 
 /**
- * Toont per bron wanneer er voor het laatst data binnenkwam, met een directe
- * ingang om het ophalen zelf te starten. Zonder dit leest een leeg paneel als
- * "kapot", terwijl de bron simpelweg al dagen niets meer levert.
+ * Eén klein regeltje met per bron wanneer er voor het laatst data binnenkwam.
+ * Zonder dit leest een leeg paneel als "kapot", terwijl de bron simpelweg al
+ * dagen niets meer levert. Een verouderde bron kleurt rood en linkt naar de
+ * plek waar je het ophalen zelf start.
  */
-export function DataFreshness({ sources }: { sources: FreshnessSource[] }) {
+export function FreshnessLine({
+  sources,
+  className,
+}: {
+  sources: FreshnessSource[];
+  className?: string;
+}) {
+  if (sources.length === 0) return null;
   return (
-    <section className="rounded-lg border bg-card p-4">
-      <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-        <RefreshCw className="size-4" />
-        Laatst opgehaald
-      </h2>
-      <ul className="mt-3 divide-y">
-        {sources.map((source) => {
-          const date = toDate(source.at, source.dateOnly);
-          const stale = date ? freshnessDaysAgo(date) >= STALE_DAYS : true;
-          return (
-            <li
-              key={source.label}
-              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 first:pt-0 last:pb-0"
-            >
-              <span className="text-sm">{source.label}</span>
-              <span className="flex items-center gap-2">
-                <span
-                  className={cn(
-                    "text-sm tabular-nums",
-                    stale ? "font-medium text-destructive" : "text-muted-foreground",
-                  )}
-                >
-                  {date
-                    ? formatFreshnessMoment(date, source.dateOnly)
-                    : "nog niets opgehaald"}
-                </span>
-                {stale && <AlertTriangle className="size-4 shrink-0 text-destructive" />}
+    <p className={cn("text-xs text-muted-foreground", className)}>
+      Laatst bijgewerkt:{" "}
+      {sources.map((source, index) => {
+        const date = toDate(source.at, source.dateOnly);
+        const stale = date ? freshnessDaysAgo(date) >= STALE_DAYS : true;
+        const text = `${source.label} ${date ? formatFreshnessMoment(date, source.dateOnly) : "nog niets"}`;
+        return (
+          <Fragment key={source.label}>
+            {index > 0 && " · "}
+            {stale && source.href ? (
+              <Link
+                href={source.href}
+                className="font-medium text-destructive underline underline-offset-2"
+              >
+                {text}
+              </Link>
+            ) : (
+              <span className={cn("tabular-nums", stale && "font-medium text-destructive")}>
+                {text}
               </span>
-              {source.action && (
-                <Link
-                  href={source.action.href}
-                  className="inline-flex min-h-9 basis-full items-center text-sm text-primary underline-offset-2 hover:underline sm:basis-auto"
-                >
-                  {source.action.label}
-                </Link>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mt-3 text-xs text-muted-foreground">
-        Duurt het ophalen lang?{" "}
-        <Link href="/hulp" className="text-primary underline-offset-2 hover:underline">
-          Hulp bij synchroniseren
-        </Link>
-      </p>
-    </section>
+            )}
+          </Fragment>
+        );
+      })}
+    </p>
   );
 }

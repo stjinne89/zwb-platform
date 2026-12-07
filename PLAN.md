@@ -7,6 +7,13 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — "Laatst bijgewerkt" van Belasting naar Vandaag (2026-12-07),
+   geen migratie.** Lokaal gecommit in de worktree
+   `move-update-timestamp-line-57e5b1`, niet gepusht. Eigenaar: "kunnen we dat
+   verhuizen naar vandaag van zwbeter". **Open:** pushen; op een telefoon
+   nakijken of het regeltje op één of twee regels netjes leest. Zie de ronde
+   met dezelfde naam.
+
 0. **Gebouwd — OBS vanzelf starten en Engelse thumbnails en overlays
    (2026-12-07), migratie `0386`.** Op 2026-12-07 gepusht naar `main`
    (`0bba6509` plus de PLAN-commit; eigenaar: "Ja, toepassen en push"). 0386
@@ -13447,10 +13454,41 @@ link naar `/live/[eventId]`, zie de update hierboven).
   `/dashboard` en kwam dus bovenaan het dashboard uit, terwijl de knop verderop
   staat. Hij heet nu "Naar Strava-sync" — gelijk aan "Naar herstel-instelling"
   ernaast — en springt via `#strava-sync` naar het kaartje met de sync-knop.
+  (Sinds 2026-12-07 achterhaald: het blok is één regel op Vandaag geworden en
+  linkt alleen nog bij een verouderde bron; zie "Laatst bijgewerkt van
+  Belasting naar Vandaag".)
 
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Gebouwd — "Laatst bijgewerkt" van Belasting naar Vandaag
+
+**2026-12-07, geen migratie.** Lokaal gecommit, niet gepusht.
+
+**Wat.** Het blok "Laatst opgehaald" (Strava-ritten en hersteldata, elk met een
+eigen link) stond bovenaan `/zwbeter-worden/belasting`. Het is nu één klein
+regeltje onder de kop "Hoe je ervoor staat" op Vandaag:
+"Laatst bijgewerkt: Strava vandaag 14:32 · herstel gisteren". Op Belasting is
+het weg, met de query op `strava_activities.synced_at` die er alleen voor was;
+Vandaag doet die query nu (één rij, in de bestaande `Promise.all`).
+
+**Waarom.** Vandaag is waar je kijkt of je cijfers kloppen; op Belasting kwam
+bijna niemand die het moest weten. Een heel blok paste daar niet tussen de
+tegels, vandaar één regel in `text-xs`.
+
+**Bewust anders dan het oude blok.** De vaste links "Naar Strava-sync" en "Naar
+herstel-instelling" en de regel "Duurt het ophalen lang? Hulp bij
+synchroniseren" zijn vervallen. Een bron die drie dagen of langer niets
+leverde, kleurt nog steeds rood en wordt dán zelf de link: Strava naar
+`/dashboard#strava-sync`, herstel naar `#herstel`, dat op Vandaag het
+herstelvlak openklapt. Zolang alles vers is, is het regeltje alleen tekst.
+Hersteldata staat er, net als voorheen, alleen bij wie intervals.icu heeft
+gekoppeld. `DataFreshness` is vervangen door `FreshnessLine` in
+`data-freshness.tsx`; de rekenfuncties en hun test zijn ongewijzigd.
+
+**Niet lokaal nagekeken.** Typecheck, lint en de unittest zijn groen; de pagina
+zelf is niet in een browser bekeken.
 
 ### Gebouwd — OBS vanzelf starten en Engelse thumbnails en overlays
 

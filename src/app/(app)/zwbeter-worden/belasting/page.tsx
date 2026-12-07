@@ -13,10 +13,8 @@ import { loadHrBasis } from "@/lib/training/hr-load";
 import { PROJECTION_DAYS, scheduleProjection } from "@/lib/training/load-projection";
 import { shiftDays } from "@/lib/training/season";
 import { ActivityLoadPanel } from "../_components/activity-load-panel";
-import { DataFreshness } from "../_components/data-freshness";
 import { TrainingLoadMetrics } from "../_components/training-load-chart";
 import {
-  lastWellnessDayOf,
   loadConnection,
   loadIntervalsSnapshot,
   loadPlannedLoads,
@@ -41,7 +39,7 @@ export default async function ZwbeterWordenLoadPage() {
   const currentFtp = profile?.ftp_watts == null ? null : Number(profile.ftp_watts);
   const today = todayKeyAmsterdam();
   const projectionEnd = shiftDays(today, PROJECTION_DAYS);
-  const [snapshot, { data: rideRows }, { data: lastStravaSync }, ftpAt, hrBasis, plannedLoads] = await Promise.all([
+  const [snapshot, { data: rideRows }, ftpAt, hrBasis, plannedLoads] = await Promise.all([
     loadIntervalsSnapshot(viewer, conn, { wellnessDays: 730 }),
     viewer.supabase
       .from("strava_activities")
@@ -50,13 +48,6 @@ export default async function ZwbeterWordenLoadPage() {
       .gte("start_date", since.toISOString())
       .order("start_date", { ascending: false })
       .limit(400),
-    viewer.supabase
-      .from("strava_activities")
-      .select("synced_at")
-      .eq("profile_id", viewer.user.id)
-      .order("synced_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
     loadFtpAt(viewer.supabase, viewer.user.id, currentFtp),
     loadHrBasis(viewer.supabase, viewer.user.id),
     loadPlannedLoads(viewer, today, projectionEnd, currentFtp).catch(() => []),
@@ -70,7 +61,6 @@ export default async function ZwbeterWordenLoadPage() {
   const activityLoad = rideLoadRows((rideRows ?? []) as StravaRideRow[], ftpAt, hrBasis);
   const loadPoints = toTrainingLoadPoints(snapshot.wellness);
   const zwbStatus = zwbStatusFor(snapshot.wellness, conn, profile, subjective);
-  const lastWellnessDay = lastWellnessDayOf(snapshot.wellness);
   const projection = scheduleProjection({ today, points: loadPoints, planned: plannedLoads });
 
   return (
@@ -80,26 +70,6 @@ export default async function ZwbeterWordenLoadPage() {
           {snapshot.fetchError}
         </p>
       )}
-
-      <DataFreshness
-        sources={[
-          {
-            label: "Strava-ritten",
-            at: lastStravaSync?.synced_at ?? null,
-            action: { href: "/dashboard#strava-sync", label: "Naar Strava-sync" },
-          },
-          ...(conn
-            ? [
-                {
-                  label: "Hersteldata (intervals.icu)",
-                  at: lastWellnessDay,
-                  dateOnly: true,
-                  action: { href: "/zwbeter-worden#herstel", label: "Naar herstel-instelling" },
-                },
-              ]
-            : []),
-        ]}
-      />
 
       <TrainingLoadMetrics
         points={loadPoints}

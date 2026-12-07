@@ -31,6 +31,7 @@ import { NutritionTodayCard } from "./voeding/_components/nutrition-today-card";
 import { BandendrukTodayCard } from "./materiaal/_components/bandendruk-today-card";
 import { plannedSessions, ridesOnDay } from "@/lib/nutrition/recipes";
 import { ConnectIntervalsForm } from "./_components/connect-form";
+import { FreshnessLine } from "./_components/data-freshness";
 import { RecoveryCard } from "./_components/recovery-card";
 import { TodayCard, type TodayHub } from "./_components/today-card";
 import { TodayStand } from "./_components/today-stand";
@@ -93,7 +94,13 @@ export default async function ZwbeterWordenTodayPage({ searchParams }: SearchPar
   since7.setDate(since7.getDate() - 7);
   const todayKey = todayKeyAmsterdam();
 
-  const [snapshot, { data: stravaRows }, { data: segmentRows }, plannedLoads] = await Promise.all([
+  const [
+    snapshot,
+    { data: stravaRows },
+    { data: segmentRows },
+    plannedLoads,
+    { data: lastStravaSync },
+  ] = await Promise.all([
     loadIntervalsSnapshot(viewer, conn, {
       wellnessDays: 730,
       eventDays: 14,
@@ -123,6 +130,13 @@ export default async function ZwbeterWordenTodayPage({ searchParams }: SearchPar
       shiftDays(todayKey, PROJECTION_DAYS),
       profile?.ftp_watts == null ? null : Number(profile.ftp_watts),
     ).catch(() => []),
+    viewer.supabase
+      .from("strava_activities")
+      .select("synced_at")
+      .eq("profile_id", viewer.user.id)
+      .order("synced_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   // Na de intervals-sync hierboven, zodat een net gereden rit meteen als
@@ -146,6 +160,7 @@ export default async function ZwbeterWordenTodayPage({ searchParams }: SearchPar
   const totals7 = loadSummary(activities);
 
   const zwbStatus = zwbStatusFor(snapshot.wellness, conn, profile, subjective);
+  const lastWellnessDay = lastWellnessDayOf(snapshot.wellness);
   const loadPoints = toTrainingLoadPoints(snapshot.wellness);
   const advice = zwbStatus.advice;
   const { latest: eftpLatest, delta: eftpDelta } = eftpTrend(snapshot.wellness, 90);
@@ -314,7 +329,24 @@ export default async function ZwbeterWordenTodayPage({ searchParams }: SearchPar
       </TodayGroup>
     ),
     stand: (
-      <TodayGroup key="stand" title="Hoe je ervoor staat">
+      <TodayGroup
+        key="stand"
+        title="Hoe je ervoor staat"
+        subtitle={
+          <FreshnessLine
+            sources={[
+              {
+                label: "Strava",
+                at: lastStravaSync?.synced_at ?? null,
+                href: "/dashboard#strava-sync",
+              },
+              ...(conn
+                ? [{ label: "herstel", at: lastWellnessDay, dateOnly: true, href: "#herstel" }]
+                : []),
+            ]}
+          />
+        }
+      >
         {!conn ? <ConnectIntervalsForm /> : null}
         <TodayStand
           points={loadPoints}
@@ -333,7 +365,7 @@ export default async function ZwbeterWordenTodayPage({ searchParams }: SearchPar
                 optIn={Boolean(conn.wellness_opt_in)}
                 summary={zwbStatus.recoverySummary}
                 advice={cardAdvice ? null : advice}
-                lastWellnessDay={lastWellnessDayOf(snapshot.wellness)}
+                lastWellnessDay={lastWellnessDay}
               />
             ) : null
           }
@@ -418,10 +450,19 @@ export default async function ZwbeterWordenTodayPage({ searchParams }: SearchPar
 
 // De kaarten bepalen zelf of ze iets te tonen hebben; blijft de groep leeg, dan
 // verdwijnt ook de kop.
-function TodayGroup({ title, children }: { title: string; children: ReactNode }) {
+function TodayGroup({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section className="has-[>div:empty]:hidden">
-      <SectionHeader title={title} />
+      <SectionHeader title={title} className={subtitle ? "mb-1.5" : undefined} />
+      {subtitle && <div className="mb-3">{subtitle}</div>}
       <div className="space-y-3">{children}</div>
     </section>
   );
