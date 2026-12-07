@@ -8,7 +8,9 @@ import {
   newHelperSecrets,
   reportIsValid,
   signedCommand,
+  type CommandAction,
   type ObsState,
+  type PlannedStart,
 } from "@/lib/youtube-live/helper-protocol";
 
 // De stream-hulp op de pc of Mac van een lid (livestreams, fase 3, 0340).
@@ -56,11 +58,14 @@ export async function removeHelper(admin: SupabaseClient, profileId: string): Pr
   if (error) throw new Error(error.message);
 }
 
-/** Stuurt start of stop over Supabase Realtime naar het kanaal van de hulp. */
+/**
+ * Stuurt start, stop of plan over Supabase Realtime naar het kanaal van de hulp.
+ * Plan (0386): de hulp meldt zich meteen en krijgt zo de nieuwe planning.
+ */
 export async function sendHelperCommand(
   admin: SupabaseClient,
   profileId: string,
-  action: "start" | "stop",
+  action: CommandAction,
   now = Date.now(),
 ): Promise<void> {
   const { data, error } = await admin
@@ -97,23 +102,26 @@ export async function sendHelperCommand(
   if (!res.ok) throw new Error(`Realtime-broadcast ${res.status}`);
 }
 
-/** Een terugmelding van de hulp. Onbekend kanaal of foute handtekening: false. */
+/**
+ * Een terugmelding van de hulp: het lid, of null bij een onbekend kanaal of een
+ * foute handtekening.
+ */
 export async function recordHelperReport(
   admin: SupabaseClient,
   body: { channel?: unknown; state?: unknown; ts?: unknown; sig?: unknown },
   now = new Date(),
-): Promise<boolean> {
-  if (typeof body.channel !== "string" || body.channel.length < 20 || body.channel.length > 200) return false;
+): Promise<string | null> {
+  if (typeof body.channel !== "string" || body.channel.length < 20 || body.channel.length > 200) return null;
   const { data } = await admin
     .from("stream_helpers")
     .select("profile_id, secret_enc, reported_at")
     .eq("channel_hash", channelHash(body.channel))
     .maybeSingle();
   const row = data as { profile_id: string; secret_enc: string; reported_at: string | null } | null;
-  if (!row) return false;
+  if (!row) return null;
   const previous = row.reported_at ? Date.parse(row.reported_at) : null;
   const report = { state: body.state, ts: body.ts, sig: body.sig };
-  if (!reportIsValid(decryptSecret(row.secret_enc), report, now.getTime(), previous)) return false;
+  if (!reportIsValid(decryptSecret(row.secret_enc), report, now.getTime(), previous)) return null;
   const { error } = await admin
     .from("stream_helpers")
     .update({
@@ -122,5 +130,41 @@ export async function recordHelperReport(
       last_seen_at: now.toISOString(),
     })
     .eq("profile_id", row.profile_id);
-  return !error;
+  return error ? null : row.profile_id;
+}
+
+/** Zo ver vooruit krijgt de hulp de planning; hij meldt zich elke tien minuten. */
+const PLAN_AHEAD_MS = 24 * 60 * 60 * 1000;
+/** Een minuut na de geplande tijd start de hulp niet meer (stream-hulp/src/schedule.ts). */
+const PLAN_LATE_MS = 60_000;
+
+/**
+ * De streams van dit lid met OBS vanzelf starten aan (0386), die nog moeten
+ * beginnen. Zonder 0386 (geen kolom) een lege planning.
+ */
+export async function helperPlan(admin: SupabaseClient, profileId: string, now = new Date()): Promise<PlannedStart[]> {
+  const { data, error } = await admin
+    .from("event_streams")
+    .select("id, scheduled_start_at, events(title)")
+    .eq("profile_id", profileId)
+    .eq("auto_start", true)
+    .eq("status", "gepland")
+    .neq("source", "extra")
+    .gte("scheduled_start_at", new Date(now.getTime() - PLAN_LATE_MS).toISOString())
+    .lte("scheduled_start_at", new Date(now.getTime() + PLAN_AHEAD_MS).toISOString())
+    .order("scheduled_start_at")
+    .limit(10);
+  if (error) return [];
+  type Row = { id: string; scheduled_start_at: string; events: { title: string | null } | { title: string | null }[] | null };
+  return ((data ?? []) as Row[]).map((row) => {
+    const event = Array.isArray(row.events) ? row.events[0] : row.events;
+    return { id: row.id, startAt: Date.parse(row.scheduled_start_at), title: event?.title?.trim() || "Stream" };
+  });
+}
+
+/** Vraagt de hulp de planning te verversen; zonder hulp of bij een fout gewoon niets. */
+export async function refreshHelperPlan(admin: SupabaseClient, profileId: string): Promise<void> {
+  const { data } = await admin.from("stream_helpers").select("profile_id").eq("profile_id", profileId).maybeSingle();
+  if (!data) return;
+  await sendHelperCommand(admin, profileId, "plan").catch((err) => console.error("[livestream/helper-plan]", err));
 }

@@ -14,6 +14,12 @@ open tijdens de race. Achtergrond en besluiten: `../docs/livestream-youtube.md`.
    of nieuwer, poort 4455, met wachtwoord): `StartStream`, `StopStream`.
 4. De hulp meldt de stand van OBS aan de app (`POST /api/youtube/hulp`, ook
    ondertekend): bij het starten, bij elke verandering en elke tien minuten.
+5. **OBS vanzelf starten** (0386): het antwoord op die melding bevat de streams
+   met de schakelaar aan. Een minuut voor de geplande tijd meldt de hulp zich
+   nog eens, en op de tijd start hij OBS. Meer dan een minuut te laat: niet
+   meer. Zet het lid de schakelaar om of haalt het de stream weg, dan stuurt de
+   app de opdracht `plan` en meldt de hulp zich meteen. Idee van een lid, dat
+   hetzelfde als OBS-script met een lokale PHP-lezer had gemaakt.
 
 Een nieuwe koppelcode maakt de oude ongeldig.
 

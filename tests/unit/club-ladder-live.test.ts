@@ -242,8 +242,8 @@ describe("ladderOverlayRows", () => {
 describe("ladderOverlayStatus", () => {
   it("noemt het laatste punt, de finish of de uitslag", () => {
     const live = ladderLive(base({ passages: [pass(1, "10", 300)] }));
-    expect(ladderOverlayStatus(live, START, s(400))).toBe("Live · Club Ladder · na Sprint 1");
-    expect(ladderOverlayStatus(ladderLive(base()), START, s(-60))).toBe("Begint zo · Club Ladder");
-    expect(ladderOverlayStatus({ ...live, final: true }, START, s(4000))).toBe("Uitslag · Club Ladder");
+    expect(ladderOverlayStatus(live, START, s(400))).toBe("Live · Club Ladder · after Sprint 1");
+    expect(ladderOverlayStatus(ladderLive(base()), START, s(-60))).toBe("Starting soon · Club Ladder");
+    expect(ladderOverlayStatus({ ...live, final: true }, START, s(4000))).toBe("Result · Club Ladder");
   });
 });

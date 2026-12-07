@@ -58,6 +58,13 @@ als het beeld stopt.
    de hulp meldt de stand terug op `POST /api/youtube/hulp`. Zie
    `stream-hulp/README.md`. Op een iPad kan het niet: iOS laat alleen de
    gebruiker zelf een schermuitzending starten.
+   Sinds 2026-12-07 (0386) kan de hulp OBS ook vanzelf starten op de geplande
+   tijd, met een schakelaar per stream (standaard uit). Idee van een lid, dat
+   het als OBS-script had gemaakt; zie `PLAN.md`, "Gebouwd — OBS vanzelf
+   starten en Engelse thumbnails en overlays".
+
+Wat de kijker ziet (thumbnail, overlay, beschrijving op YouTube) is sinds
+2026-12-07 Engels, op vraag uit de community; de app zelf blijft Nederlands.
 
 ## Google Cloud inrichten
 

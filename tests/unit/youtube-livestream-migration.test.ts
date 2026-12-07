@@ -223,3 +223,20 @@ describe("0370 extra", () => {
     await db.exec("delete from public.event_streams where source = 'extra'");
   });
 });
+
+describe("0386 auto_start", () => {
+  it("zet OBS vanzelf starten standaard uit, ook voor bestaande streams, en mag opnieuw", async () => {
+    const sql = (await readFile("supabase/migrations/0386_event_streams_auto_start.sql", "utf8")).replace(
+      /notify pgrst[^;]*;/g,
+      "",
+    );
+    await db.exec(sql);
+    await db.exec(sql);
+    const { rows } = await db.query<{ auto_start: boolean }>("select auto_start from public.event_streams");
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((row) => row.auto_start === false)).toBe(true);
+    await expect(db.exec("update public.event_streams set auto_start = null")).rejects.toThrow();
+    const eigen = await als<{ auto_start: boolean }>(STREAMER, "select auto_start from public.event_streams");
+    expect(eigen.length).toBeGreaterThan(0);
+  });
+});

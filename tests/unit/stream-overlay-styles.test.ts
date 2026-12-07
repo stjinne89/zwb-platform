@@ -61,11 +61,11 @@ describe("inkten", () => {
 describe("routeFigures", () => {
   it("geeft de cijfers los, in het Nederlands", () => {
     const f = routeFigures({ routeName: " BRAEk-fast ", laps: 3, distanceKm: 22.06, elevationM: 261.4, profile: null });
-    expect(f).toEqual({ routeName: "BRAEk-fast", km: "22,1", hm: "261", laps: "3 rondes" });
+    expect(f).toEqual({ routeName: "BRAEk-fast", km: "22.1", hm: "+261", hmPost: "261", laps: "3 laps" });
   });
 
   it("laat weg wat er niet is", () => {
-    expect(routeFigures(null)).toEqual({ routeName: null, km: null, hm: null, laps: null });
+    expect(routeFigures(null)).toEqual({ routeName: null, km: null, hm: null, hmPost: null, laps: null });
   });
 });
 

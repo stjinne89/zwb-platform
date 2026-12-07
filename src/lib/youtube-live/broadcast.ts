@@ -77,13 +77,28 @@ export function broadcastTitle(input: {
   return clip(parts.filter(Boolean).join(" · "), 100);
 }
 
-const START_FORMAT = new Intl.DateTimeFormat("nl-NL", {
+// Wat de kijker ziet (beschrijving, thumbnail, overlay) is Engels sinds
+// 2026-12-07: een vraag uit de community, de kijkers zijn niet alleen
+// Nederlands. Met de tijdzone erbij (CET of CEST).
+const START_FORMAT = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
   day: "numeric",
   month: "long",
   hour: "2-digit",
   minute: "2-digit",
   timeZone: "Europe/Amsterdam",
+  timeZoneName: "short",
+});
+
+/** Kort op de thumbnail ("Wed 9 Dec, 20:20 CET"): de regel staat er op één regel. */
+const THUMB_START_FORMAT = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Amsterdam",
+  timeZoneName: "short",
 });
 
 export function broadcastDescription(input: {
@@ -96,10 +111,10 @@ export function broadcastDescription(input: {
 }): string {
   const lines = [clean(input.eventTitle), `Start: ${START_FORMAT.format(new Date(input.startAt))}`];
   if (input.routeName) {
-    const laps = input.laps && input.laps > 1 ? ` (${input.laps} rondes)` : "";
+    const laps = input.laps && input.laps > 1 ? ` (${input.laps} laps)` : "";
     lines.push(`Route: ${clean(input.routeName)}${laps}`);
   }
-  if (input.liveStandUrl) lines.push(`Live stand: ${input.liveStandUrl}`);
+  if (input.liveStandUrl) lines.push(`Live standings: ${input.liveStandUrl}`);
   lines.push("", clean(input.clubName));
   return clip(lines.join("\n"), 4500);
 }
@@ -108,7 +123,7 @@ export function broadcastDescription(input: {
 const STREAM_TYPE_LABELS: Record<string, string> = {
   zrl: "ZRL",
   ladder: "Club Ladder",
-  zwift: "Zwift-race",
+  zwift: "Zwift race",
   flamme_rouge: "Flamme Rouge",
   mywhoosh: "MyWhoosh",
   src: "Sunday Race Club",
@@ -130,7 +145,8 @@ export function overlayTitle(title: string): string {
   return matchup ? `${matchup.home} vs ${matchup.away}` : clean(title);
 }
 
-const KM = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 1 });
+const KM = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
+const METERS = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
 
 /** Route, rondes, afstand en hoogtemeters, voor de kolom links in de overlay. */
 export function overlayInfo(input: {
@@ -142,9 +158,9 @@ export function overlayInfo(input: {
   const lines: string[] = [];
   if (input.routeName) lines.push(clean(input.routeName));
   const parts: string[] = [];
-  if (input.laps && input.laps > 1) parts.push(`${input.laps} rondes`);
+  if (input.laps && input.laps > 1) parts.push(`${input.laps} laps`);
   if (input.distanceKm && input.distanceKm > 0) parts.push(`${KM.format(input.distanceKm)} km`);
-  if (input.elevationM && input.elevationM > 0) parts.push(`${Math.round(input.elevationM)} hm`);
+  if (input.elevationM && input.elevationM > 0) parts.push(`+${METERS.format(input.elevationM)} m`);
   if (parts.length > 0) lines.push(parts.join(" · "));
   return lines;
 }
@@ -176,8 +192,8 @@ export function overlayStatus(input: {
   now: Date;
 }): string {
   const label = streamTypeLabel(input.type);
-  if (input.now.getTime() < Date.parse(input.startAt)) return label ? `Begint zo · ${label}` : "Begint zo";
-  if (input.now >= expectedRaceEnd(input)) return "Afgelopen";
+  if (input.now.getTime() < Date.parse(input.startAt)) return label ? `Starting soon · ${label}` : "Starting soon";
+  if (input.now >= expectedRaceEnd(input)) return "Finished";
   return label ? `Live · ${label}` : "Live";
 }
 
@@ -195,7 +211,7 @@ export function thumbnailLines(input: {
   const label = streamTypeLabel(input.eventType);
   const matchup = ladderMatchup(input.eventTitle);
   return {
-    status: [matchup ? "Club Ladder" : label, START_FORMAT.format(new Date(input.startAt))].filter(Boolean).join(" · "),
+    status: [matchup ? "Club Ladder" : label, THUMB_START_FORMAT.format(new Date(input.startAt))].filter(Boolean).join(" · "),
     title: clip(clean(input.eventTitle), 90),
     matchup: matchup ? { home: clip(matchup.home, 40), away: clip(matchup.away, 40) } : null,
   };

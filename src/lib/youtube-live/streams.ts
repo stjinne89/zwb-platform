@@ -30,6 +30,10 @@ export type EventStream = {
   overlaySize: OverlaySize;
   /** Ruimte voor de webcam in de overlay (0373); zonder die kolom uit. */
   overlayWebcam: boolean;
+  /** De geplande start op YouTube. */
+  scheduledStartAt: string;
+  /** OBS vanzelf starten via de stream-hulp (0386); zonder die kolom uit. */
+  autoStart: boolean;
   /**
    * Gekoppeld met een link (0360): geen thumbnail van ZWB. Extra (0370): door
    * een lid toegevoegd, maar niet van hem; de naam is dan de kanaalnaam.
@@ -51,6 +55,8 @@ type StreamRow = {
   overlay_style?: string | null;
   overlay_size?: string | null;
   overlay_webcam?: boolean | null;
+  scheduled_start_at: string;
+  auto_start?: boolean | null;
   source?: string | null;
   profiles: { display_name: string | null } | { display_name: string | null }[] | null;
 };
@@ -89,6 +95,8 @@ export async function loadEventStreams(
         overlayStyle: overlayStyle(row.overlay_style),
         overlaySize: overlaySize(row.overlay_size),
         overlayWebcam: row.overlay_webcam === true,
+        scheduledStartAt: row.scheduled_start_at,
+        autoStart: row.auto_start === true,
         source: row.source === "eigen" || row.source === "extra" ? row.source : "zwb",
       };
     });

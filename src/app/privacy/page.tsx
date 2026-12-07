@@ -328,7 +328,9 @@ export default function PrivacyPage() {
             te starten), dan bewaren we versleuteld een kanaal en een geheim om
             die app opdrachten te sturen, en de stand van OBS (streamt, klaar of
             niet bereikbaar) met wanneer de app zich laatst meldde. De app stuurt
-            alleen die stand; geen beeld en geen bestanden. De opdrachten lopen
+            alleen die stand; geen beeld en geen bestanden. Zet je OBS vanzelf
+            starten aan, dan bewaren we die keuze bij je stream en krijgt de
+            hulp-app de geplande starttijd en de naam van die race. De opdrachten lopen
             via Supabase, de databasedienst van de app. Koppel je een tv, dan
             bewaren we bij jou een sleutel voor die tv (alleen als hash), wanneer
             je hem koppelde en wanneer hij laatst keek; de tv toont alleen de

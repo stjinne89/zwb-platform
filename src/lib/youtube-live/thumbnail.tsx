@@ -30,7 +30,8 @@ import { kopmanSvg } from "@/components/livestream/kopman-figure";
 // elkaar); rechts het parcours: naam, afstand, hoogtemeters en waar bekend het
 // hoogteprofiel (2026-11-20). Linksonder blijft vrij: daar legt YouTube vóór
 // de start zijn kaartje "Live over …". Geen sponsors: op dit formaat
-// onleesbaar. Satori leest geen woff2, dus de letters staan als ttf in
+// onleesbaar. Sinds 2026-12-07 in het Engels (vraag uit de community): de
+// datum met tijdzone, km en hoogtemeters als "+261 m". Satori leest geen woff2, dus de letters staan als ttf in
 // src/fonts/og (next.config: outputFileTracingIncludes).
 
 export { streamRoute, type ThumbnailEvent } from "./event-route";
@@ -42,7 +43,6 @@ const ROUTE_WIDTH = 372;
 const GAP = 56;
 const PROFILE_HEIGHT = 120;
 
-const METERS = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 0 });
 
 type Font = { name: string; data: ArrayBuffer; weight: 400 | 500 | 700 | 800 | 900; style: "normal" };
 
@@ -240,7 +240,7 @@ function tegels(data: ThumbData): ReactElement {
           {f.routeName && <span style={{ fontSize: 34, fontWeight: 500, lineHeight: 1.12 }}>{f.routeName}</span>}
           <div style={{ display: "flex", gap: 36, alignItems: "baseline" }}>
             {f.km && <Figure value={f.km} unit="km" muted={colors.muted} />}
-            {route.elevationM && <Figure value={METERS.format(route.elevationM)} unit="hm" muted={colors.muted} />}
+            {f.hm && <Figure value={f.hm} unit="m" muted={colors.muted} />}
           </div>
           {f.laps && <span style={{ fontSize: 30, color: colors.muted, marginTop: -8 }}>{f.laps}</span>}
           <ProfileSvg route={route} width={ROUTE_WIDTH} height={PROFILE_HEIGHT} fill={colors.gold} opacity={0.55} />
@@ -359,7 +359,7 @@ function rugnummer(data: ThumbData): ReactElement {
           {f.routeName && <span style={{ fontSize: 34, fontWeight: 500, lineHeight: 1.12 }}>{f.routeName}</span>}
           <div style={{ display: "flex", gap: 24, alignItems: "flex-end" }}>
             {f.km && <ThumbPost t={t} unit="KM" value={f.km} />}
-            {f.hm && <ThumbPost t={t} unit="HM" value={f.hm} />}
+            {f.hmPost && <ThumbPost t={t} unit="M" value={f.hmPost} />}
           </div>
           {f.laps && <span style={{ fontSize: 30, opacity: 0.75 }}>{f.laps}</span>}
           <ProfileSvg route={route} width={ROUTE_WIDTH} height={100} fill={t.gold} opacity={0.9} />
@@ -476,7 +476,7 @@ function zeefdruk(data: ThumbData): ReactElement {
           </svg>
           {f.routeName && <span style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.15 }}>{f.routeName}</span>}
           {f.km && <StencilFigure value={f.km} unit="KM" size={120} />}
-          {f.hm && <StencilFigure value={f.hm} unit="HM" size={72} />}
+          {f.hm && <StencilFigure value={f.hm} unit="M" size={72} />}
           {f.laps && <span style={{ fontSize: 26, fontWeight: 500, color: p.soft }}>{f.laps}</span>}
           <div style={{ display: "flex", borderBottom: `2px solid ${p.ink}`, marginTop: 8 }}>
             <ProfileSvg route={route} width={ROUTE_WIDTH} height={92} fill={p.gold} />
@@ -639,7 +639,7 @@ function strip(data: ThumbData): ReactElement {
           >
             {f.routeName && <span style={{ fontSize: 32, fontWeight: 700, lineHeight: 1.12, marginBottom: 10 }}>{f.routeName}</span>}
             {f.km && <HandFigure value={f.km} unit="km" size={92} ink={t.ink} />}
-            {f.hm && <HandFigure value={f.hm} unit="hm" size={60} ink={t.ink} />}
+            {f.hm && <HandFigure value={f.hm} unit="m" size={60} ink={t.ink} />}
             {f.laps && <span style={{ fontSize: 28, fontWeight: 500 }}>{f.laps}</span>}
           </div>
           {route.profile && route.profile.length > 1 && (

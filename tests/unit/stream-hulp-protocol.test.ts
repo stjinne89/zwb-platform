@@ -49,6 +49,12 @@ describe("platform en stream-hulp", () => {
     expect(verifyCommand(secret, command, NOW + 2000, seen)).toMatchObject({ ok: false });
   });
 
+  it("de hulp kent de opdracht plan van het platform (0386)", () => {
+    const { secret } = newHelperSecrets();
+    const command = signedCommand(secret, "plan", NOW);
+    expect(verifyCommand(secret, command, NOW, new Map())).toMatchObject({ ok: true, command: { action: "plan" } });
+  });
+
   it("het platform neemt alleen een geldige, nieuwe terugmelding aan", () => {
     const { secret } = newHelperSecrets();
     const sig = hulpReportSignature(secret, "streaming", NOW);

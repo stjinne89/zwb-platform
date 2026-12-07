@@ -224,7 +224,7 @@ function StandRows({ stand }: { stand: OverlayStand }) {
   const { score } = view;
   const rows = overlayRows(score.teams, view.ownTeam, teams);
   if (rows.length === 0) {
-    return <p className="stream-overlay-wait">{score.format === "ttt" ? "Wacht op tijden" : "Wacht op punten"}</p>;
+    return <p className="stream-overlay-wait">{score.format === "ttt" ? "Waiting for times" : "Waiting for points"}</p>;
   }
   return (
     <ol className="stream-overlay-stand">
@@ -241,7 +241,7 @@ function StandRows({ stand }: { stand: OverlayStand }) {
 
 /** De ladder: de twee ploegen met de score, dan de renners met hun punten. */
 function LadderRows({ rows }: { rows: LadderOverlayRow[] }) {
-  if (rows.length === 0) return <p className="stream-overlay-wait">Wacht op de eerste boog</p>;
+  if (rows.length === 0) return <p className="stream-overlay-wait">Waiting for the first segment</p>;
   return (
     <ol className="stream-overlay-stand">
       {rows.map((row) => (
@@ -257,8 +257,8 @@ function LadderRows({ rows }: { rows: LadderOverlayRow[] }) {
 
 /** De kleine regel van een ZRL-race. */
 export function zrlStatus(view: ZrlLiveView): string {
-  if (view.score.final) return "Uitslag · ZRL";
-  if (view.fetchedAt < view.startAt) return "Begint zo · ZRL";
+  if (view.score.final) return "Result · ZRL";
+  if (view.fetchedAt < view.startAt) return "Starting soon · ZRL";
   return view.subgroupLabel ? `Live · ZRL ${view.subgroupLabel}` : "Live · ZRL";
 }
 

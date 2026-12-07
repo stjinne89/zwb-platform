@@ -99,7 +99,7 @@ describe("titel en beschrijving", () => {
     expect(title.endsWith("…")).toBe(true);
   });
 
-  it("noemt start in Nederlandse tijd, route met rondes en de live stand", () => {
+  it("noemt start in Nederlandse tijd met tijdzone, route met rondes en de live stand, in het Engels", () => {
     const text = broadcastDescription({
       eventTitle: "ZRL 2026/27 · R2 · W6 · B3",
       startAt: RACE.start_at,
@@ -108,9 +108,9 @@ describe("titel en beschrijving", () => {
       clubName: "ZWB Cycling",
       liveStandUrl: "https://example.org/live/zrl/abc",
     });
-    expect(text).toContain("Start: dinsdag 22 december om 20:00");
-    expect(text).toContain("Route: Douce France (3 rondes)");
-    expect(text).toContain("Live stand: https://example.org/live/zrl/abc");
+    expect(text).toContain("Start: Tuesday 22 December at 20:00 CET");
+    expect(text).toContain("Route: Douce France (3 laps)");
+    expect(text).toContain("Live standings: https://example.org/live/zrl/abc");
     expect(text.endsWith("ZWB Cycling")).toBe(true);
   });
 
@@ -279,11 +279,11 @@ describe("overlay als kader (2026-11-19)", () => {
     expect(overlayTitle("ZRL race 3")).toBe("ZRL race 3");
   });
 
-  it("zegt begint zo, live en afgelopen, in het Nederlands", () => {
+  it("zegt begint zo, live en afgelopen, in het Engels (2026-12-07)", () => {
     const race = { type: "ladder", startAt: START, distanceKm: 19 };
-    expect(overlayStatus({ ...race, now: at(-5) })).toBe("Begint zo · Club Ladder");
+    expect(overlayStatus({ ...race, now: at(-5) })).toBe("Starting soon · Club Ladder");
     expect(overlayStatus({ ...race, now: at(20) })).toBe("Live · Club Ladder");
-    expect(overlayStatus({ ...race, now: at(31) })).toBe("Afgelopen");
+    expect(overlayStatus({ ...race, now: at(31) })).toBe("Finished");
     expect(overlayStatus({ type: "omnium", startAt: START, now: at(20) })).toBe("Live");
   });
 
@@ -296,21 +296,21 @@ describe("overlay als kader (2026-11-19)", () => {
   it("zet route, rondes en afstand in de kolom links", () => {
     expect(overlayInfo({ routeName: "BRAEk-fast Crits and Grits", laps: 1, distanceKm: 22.1, elevationM: 261 })).toEqual([
       "BRAEk-fast Crits and Grits",
-      "22,1 km · 261 hm",
+      "22.1 km · +261 m",
     ]);
-    expect(overlayInfo({ routeName: null, laps: 3, distanceKm: null })).toEqual(["3 rondes"]);
+    expect(overlayInfo({ routeName: null, laps: 3, distanceKm: null })).toEqual(["3 laps"]);
     expect(overlayInfo({})).toEqual([]);
   });
 });
 
 describe("thumbnail (2026-11-19)", () => {
-  it("zet soort, tijd en titel op de thumbnail, in Nederlandse tijd en zonder Live", () => {
+  it("zet soort, tijd en titel op de thumbnail, in Nederlandse tijd met tijdzone, in het Engels en zonder Live", () => {
     const lines = thumbnailLines({
       eventTitle: "Snelle race <> Valhalla",
       eventType: "zwift",
       startAt: "2026-11-19T19:01:00Z",
     });
-    expect(lines.status).toBe("Zwift-race · donderdag 19 november om 20:01");
+    expect(lines.status).toBe("Zwift race · Thu 19 Nov, 20:01 CET");
     expect(lines.status).not.toContain("Live");
     expect(lines.title).toBe("Snelle race Valhalla");
     expect(lines.matchup).toBeNull();
@@ -322,7 +322,7 @@ describe("thumbnail (2026-11-19)", () => {
       eventType: "ladder",
       startAt: "2026-11-19T19:15:00Z",
     });
-    expect(lines.status).toBe("Club Ladder · donderdag 19 november om 20:15");
+    expect(lines.status).toBe("Club Ladder · Thu 19 Nov, 20:15 CET");
     expect(lines.matchup).toEqual({ home: "ZWBeasts", away: "TeamNL Cloud9 Thunder" });
   });
 

@@ -17,6 +17,7 @@ import {
 import { youtubeLiveConfigured } from "@/lib/youtube-live/oauth";
 import { loadEventStreams, mayStreamInEvent } from "@/lib/youtube-live/streams";
 import {
+  AutoStartToggle,
   OverlayLinkButton,
   OverlaySizeSelect,
   OverlayStandToggle,
@@ -153,6 +154,10 @@ export async function RaceStreams({
         <HelperControls
           state={{ online: helperOnline(helper.last_seen_at, now), obsState: helper.obs_state }}
         />
+      )}
+      {/* OBS vanzelf starten (0386): alleen met een hulp, en zolang de stream nog moet beginnen. */}
+      {ownStream && helper && ownStream.status === "gepland" && Date.parse(ownStream.scheduledStartAt) > now.getTime() && (
+        <AutoStartToggle streamId={ownStream.id} initial={ownStream.autoStart} startAt={ownStream.scheduledStartAt} />
       )}
       {ownStream && overlayPath && (
         <div className="flex flex-wrap items-center gap-2">

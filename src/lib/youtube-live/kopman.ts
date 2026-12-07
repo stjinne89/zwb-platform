@@ -99,8 +99,8 @@ export function parseKopman(value: unknown): KopmanLook | null {
 
 /** De stemming bij de kleine regel van de overlay: rust voor de start, aanval live, zege na afloop. */
 export function kopmanMood(status: string): KopmanMood {
-  if (status.startsWith("Begint zo")) return "rust";
-  if (status.startsWith("Uitslag") || status.startsWith("Afgelopen")) return "zege";
+  if (status.startsWith("Starting soon")) return "rust";
+  if (status.startsWith("Result") || status.startsWith("Finished")) return "zege";
   return "aanval";
 }
 

@@ -17,7 +17,7 @@ const CODE: PairingCode = {
   secret: "s".repeat(43),
 };
 
-function command(action: "start" | "stop", ts: number, nonce = "n1", secret = CODE.secret) {
+function command(action: "start" | "stop" | "plan", ts: number, nonce = "n1", secret = CODE.secret) {
   return { action, ts, nonce, sig: commandSignature(secret, action, ts, nonce) };
 }
 
@@ -41,6 +41,14 @@ describe("opdrachten", () => {
     const now = 1_800_000_000_000;
     expect(verifyCommand(CODE.secret, command("start", now), now + 500, seen)).toMatchObject({ ok: true });
     expect(verifyCommand(CODE.secret, command("start", now), now + 900, seen)).toEqual({ ok: false, reason: "al uitgevoerd" });
+  });
+
+  it("kent de opdracht om de planning te verversen (0386)", () => {
+    const now = 1_800_000_000_000;
+    expect(verifyCommand(CODE.secret, command("plan", now, "p1"), now, new Map())).toMatchObject({
+      ok: true,
+      command: { action: "plan" },
+    });
   });
 
   it("weigert een verkeerde handtekening, een oude opdracht en onbekende acties", () => {

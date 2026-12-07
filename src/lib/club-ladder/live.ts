@@ -166,13 +166,13 @@ export function ladderOverlayRows(
   return [...teams, ...riders].slice(0, Math.max(2, limit));
 }
 
-/** De kleine regel boven de titel in de overlay. */
+/** De kleine regel boven de titel in de overlay, in het Engels (2026-12-07). */
 export function ladderOverlayStatus(live: LadderLive, startAt: number, fetchedAt: number): string {
-  if (live.final) return "Uitslag · Club Ladder";
-  if (fetchedAt < startAt) return "Begint zo · Club Ladder";
+  if (live.final) return "Result · Club Ladder";
+  if (fetchedAt < startAt) return "Starting soon · Club Ladder";
   const current = live.current;
   if (!current) return "Live · Club Ladder";
-  return current.kind === "finish" ? "Live · Club Ladder · finish" : `Live · Club Ladder · na ${current.name}`;
+  return current.kind === "finish" ? "Live · Club Ladder · finish" : `Live · Club Ladder · after ${current.name}`;
 }
 
 export function ladderLive(input: LadderLiveInput): LadderLive {

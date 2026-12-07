@@ -1,11 +1,20 @@
 # ZWB Platform — Plan & Status
 
-## Actieve volgorde (bijgewerkt 2026-12-03)
+## Actieve volgorde (bijgewerkt 2026-12-07)
 
 Alleen wat nu openstaat, in volgorde. De rondes hieronder en "Bekende open
 dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
+
+0. **Gebouwd — OBS vanzelf starten en Engelse thumbnails en overlays
+   (2026-12-07), migratie `0386`.** Lokaal gecommit, niet gepusht; 0386 niet
+   toegepast. Eigenaar: "Ja dat mag je zo bouwen" (OBS vanzelf starten, naar
+   een OBS-script van een lid) en "kun je de taal van onze thumbnails en
+   overlays switchen naar engels?" (vraag uit de community). **Open:** 0386
+   toepassen vóór of met de push; leden met de hulp-app moeten hem opnieuw
+   installeren; de eerste automatische start op een raceavond nakijken. Zie de
+   ronde met dezelfde naam.
 
 0. **Gebouwd — Club Ladder 3 december: segmentregels op de racebriefing en
    in de live stand (2026-12-03), geen migratie.** Het
@@ -13440,6 +13449,80 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Gebouwd — OBS vanzelf starten en Engelse thumbnails en overlays
+
+**2026-12-07, migratie `0386_event_streams_auto_start.sql`.** Lokaal gecommit
+in de worktree `stream-script-implementation`, niet gepusht. 0386 is niet
+toegepast en niet tegen Supabase gedraaid; alleen in PGlite getest.
+
+**Aanleiding.** Een lid (Kevin) maakte een OBS-script (Lua) dat de stream op
+de geplande YouTube-tijd start. Het leest de starttijd via een PHP-script op
+een lokale XAMPP-server uit zijn eigen racesysteem, en kan ook op een met de
+hand ingetypte tijd starten. Dat script is hier niet over te nemen: het
+PHP-deel zat er niet bij en leest uit een ander systeem, en het werkt alleen
+op Windows (FFI `ShellExecuteW`). Een "racedirector" zit er niet in; de
+koppeling tussen race en livestream zit in zijn eigen systeem, bij ons is dat
+Stream klaarzetten. Fase 3 koos bewust geen automatische start ("een bewuste
+klik"). De eigenaar vond het goed om het idee in de stream-hulp te bouwen met
+een schakelaar per stream, standaard uit.
+
+**OBS vanzelf starten.**
+- 0386: `event_streams.auto_start boolean not null default false`.
+- Op de race, bij je eigen stream, als je een hulp-app hebt en de stream nog
+  moet beginnen: de schakelaar "OBS vanzelf starten om 20:20"
+  (`AutoStartToggle`, actie `setStreamAutoStart`).
+- `POST /api/youtube/hulp` antwoordt nu met `plan`: de streams van het lid met
+  de schakelaar aan, status gepland, geen extra stream, van een minuut geleden
+  tot 24 uur vooruit (`helperPlan`). Zonder 0386 geeft de query een fout en
+  dan een lege planning. Geen nieuwe route en geen extra Netlify-aanroepen:
+  de hulp meldt zich al elke tien minuten.
+- Nieuwe opdracht `plan` over hetzelfde Realtime-kanaal: bij het omzetten van
+  de schakelaar en bij het weghalen van een stream met de schakelaar aan
+  (`refreshHelperPlan`). De hulp meldt zich dan meteen en kent de nieuwe
+  planning.
+- De hulp (`stream-hulp/src/schedule.ts`, puur): een minuut voor de start
+  meldt hij zich nog eens; valt de stream daarbij weg, dan start hij niet. Op
+  de geplande tijd `StartStream`; meer dan een minuut te laat (zoals in het
+  script van Kevin) niet meer. Elke stream één keer, dus na een eigen stop
+  start hij niet opnieuw. Stoppen blijft met de hand of via YouTube auto-stop.
+- Een oude hulp weigert `plan` ("onbekende opdracht") en negeert de planning:
+  wie de hulp al had, moet opnieuw installeren (staat op /hulp).
+- Hulp, privacy en `stream-hulp/README.md` bijgewerkt. De privacyzin (de keuze
+  bij de stream; de hulp krijgt starttijd en naam van de race) zonder nieuwe
+  versie, want het is data die het lid al opgaf; **nog voorleggen aan de
+  eigenaar**.
+
+**Engels voor de kijker.** Thumbnail, overlay en de beschrijving op YouTube
+zijn Engels, omdat de kijkers niet alleen Nederlands zijn. De beschrijving is
+meegegaan omdat die onder dezelfde stream staat; de titel is de naam van de
+race en bleef zoals hij was.
+- Datum met tijdzone: beschrijving "Tuesday 22 December at 20:00 CET",
+  thumbnail korter "Thu 19 Nov, 20:01 CET" (hij staat op één regel; met de
+  lange vorm liep hij in Rugnummer en Strip uit de balk).
+- "Starting soon", "Live", "Finished", "Result", "Waiting for points/times",
+  "Waiting for the first segment", "after <segment>", "Zwift race", "laps".
+- Hoogtemeters als "+261 m", getallen in Engelse notatie ("22.1 km", "+1,234").
+  In de smalle paaltjes van Rugnummer alleen het getal onder "M"
+  (`routeFigures().hmPost`): "+1,234" paste er niet in.
+- `kopmanMood` kijkt naar de Engelse statusregel.
+- Thumbnails van al klaargezette streams blijven Nederlands tot Thumbnail
+  vernieuwen; beschrijvingen van al aangemaakte uitzendingen ook.
+
+**Bewust niet gebouwd.**
+- Het OBS-script zelf, en starten op een ingetypte tijd: elke race heeft al een
+  starttijd, en het script werkt alleen op Windows.
+- Een taalkeuze per club of per stream: de vraag was overstappen. Komt een
+  andere club met Nederlandse kijkers, dan hoort dat in het plannenboek.
+- OBS vanzelf stoppen: YouTube stopt al als het beeld stopt, en de vraag ging
+  over starten.
+
+**Getest.** Unit-tests van platform en hulp (protocol beide kanten, planning,
+migratie in PGlite, de Engelse teksten), `tsc` van de hulp. De vier
+thumbnailstijlen lokaal als PNG gerenderd en bekeken. **Niet getest:** de
+hulp tegen een echte OBS en Supabase Realtime, de schakelaar in de browser, de
+overlay in OBS. De volledige `tsc` van het platform gaf één fout, los van
+deze ronde: `uqr` (tv koppelen) is in deze worktree niet geïnstalleerd.
+
 ### Gebouwd — Club Ladder 3 december: segmentregels op de racebriefing en in de live stand
 
 **2026-12-03, geen migratie. De briefings zijn data in productie; de live
@@ -16338,13 +16421,13 @@ migratie.**
     hun punten, samen hooguit `?teams=` rijen (standaard 15), bij ultrawide 10.
     Daar staat de score als eerste kolom en volgen acht renners. De regel boven
     de titel: "Live · Club Ladder · na Epic KOM", "… · finish", "Uitslag · Club
-    Ladder".
+    Ladder". (Sinds 2026-12-07 Engels, zie "Gebouwd — OBS vanzelf starten en Engelse thumbnails en overlays".)
   - `OverlayStand` in `stream-overlay.tsx` kent nu ook `kind: "ladder"`, met
     dezelfde rijen (`.stream-overlay-stand`), dus in alle vier de stijlen. Eigen
     renners en de eigen ploeg krijgen `data-own`, zoals de eigen ploeg bij de
     ZRL. In de kolom wat lucht tussen score en renners. Vóór de eerste boog
     "Wacht op de eerste boog"; buiten het venster van de live stand het kader
-    zonder stand.
+    zonder stand. (Sinds 2026-12-07 Engels, zie "Gebouwd — OBS vanzelf starten en Engelse thumbnails en overlays".)
   - De overlaypagina laadt `loadLadderLive` (dezelfde Zwift-cache van 15 s),
     en de schakelaar Live stand in de overlay staat nu ook bij een ladderrace.
   - `/hulp` (overlay): de zin "bij een ladderrace is die kolom vrij" vervangen
@@ -19939,7 +20022,8 @@ toegepast (check en standaard nagekeken, vier streams op `1920x1080`).**
     alleen bij een man, geen/bril/zonnebril), `parseKopman` (controleert en
     zet onbekende waarden terug), de vaste gezichtsmaten per soort, de
     stemming uit de statusregel (`kopmanMood`: Begint zo → rust, Live →
-    aanval, Uitslag/Afgelopen → zege) en de kleuren uit het tenue van strip.
+    aanval, Uitslag/Afgelopen → zege; sinds 2026-12-07 Starting soon, Result,
+    Finished) en de kleuren uit het tenue van strip.
   - `components/livestream/kopman-figure.tsx`: de tekening, een eigen kopie
     van `src/kopman/ui/portrait.tsx`, zodat Kopman los uit de repo kan. Nieuw
     erbij: de vrouw (smaller, wimpers, paardenstaart, lang, vlecht, kort), een
@@ -20108,7 +20192,8 @@ toegepast (check en standaard nagekeken, vier streams op `1920x1080`).**
     Tegels en Zeefdruk, zie "Gebouwd — Stijlen voor overlay en thumbnail"); de overlay volgt binnen 15 seconden, de thumbnail gaat
     bij de eigen stream meteen opnieuw naar YouTube. `?theme=` op de overlay en
     de thumbnailpreview toont de andere stand zonder hem te kiezen.
-  - Overlay: de kolom links toont nu ook de hoogtemeters ("22,1 km · 261 hm").
+  - Overlay: de kolom links toont nu ook de hoogtemeters ("22,1 km · 261 hm";
+    sinds 2026-12-07 "22.1 km · +261 m").
   - Hulp: parcours op de thumbnail en de keuze Donker/Licht.
 - **Bewust niet.** Geen eigen kleuren per lid: overlay en thumbnail laten de
   club naar buiten zien, en de tenuekleuren zijn bindend (PRODUCT.md); ze
@@ -20161,7 +20246,8 @@ toegepast (check en standaard nagekeken, vier streams op `1920x1080`).**
   - De ondergrond van de overlay is nu dekkend (`ground`), want er zit geen
     video meer achter. `?teams=` weer tot 15, standaard 15: lokaal gemeten
     eindigt een stand van 15 ploegen op 934px.
-  - Nederlands: "Begint zo", "Live" en "Afgelopen", met het soort erachter
+  - Nederlands (sinds 2026-12-07 Engels: "Starting soon", "Live", "Finished",
+    "Result", "Waiting for points"): "Begint zo", "Live" en "Afgelopen", met het soort erachter
     ("Live · Club Ladder"); ZRL "Live · ZRL A", "Uitslag · ZRL", "Wacht op
     punten". "Afgelopen" volgt uit de eindtijd van het event, anders uit de
     afstand bij 38 km/u (`expectedRaceEnd`, liever te laat dan te vroeg),
@@ -20383,7 +20469,9 @@ toegepast (check en standaard nagekeken, vier streams op `1920x1080`).**
 - **Bewust niet.** Geen helper voor iPad of iPhone (iOS laat een
   schermuitzending alleen door de gebruiker starten). Geen scènes wisselen of
   opnemen vanuit de app: start en stop was de vraag. Geen automatische start
-  op de starttijd (zie fase 1: een bewuste klik). De hulp start niet vanzelf
+  op de starttijd (zie fase 1: een bewuste klik). **Herzien 2026-12-07:** wel,
+  als schakelaar per stream, standaard uit (0386, "Gebouwd — OBS vanzelf
+  starten en Engelse thumbnails en overlays"). De hulp start niet vanzelf
   met de computer; zoals de TTT-bot start je hem zelf.
 - **Getest.** Het protocol (beide kanten), de migratie in PGlite, de knoppen en
   het profielblok als HTML. Het Mac-script van begin tot eind in deze omgeving
@@ -20507,7 +20595,8 @@ toegepast (check en standaard nagekeken, vier streams op `1920x1080`).**
     terugkomt op de race.
   - De uitzending: titel "racenaam · club · route" (hooguit 100 tekens, zonder
     `<` en `>`, die YouTube weigert), beschrijving met de starttijd in
-    Nederlandse tijd, route en rondes, de link naar de live stand bij een
+    Nederlandse tijd, route en rondes (sinds 2026-12-07 in het Engels, met CET
+    of CEST), de link naar de live stand bij een
     ZRL-race en de clubnaam. Openbaar, auto-start en auto-stop, insluiten aan,
     gepland tien minuten voor de start (minstens twee minuten na nu). Mislukt
     het koppelen aan de stream, dan gaat de uitzending weer weg; bij dubbel

@@ -30,7 +30,7 @@ import {
 import { YouTubeGrantRevokedError, youtubeLiveConfigured } from "@/lib/youtube-live/oauth";
 import { mayStreamInEvent } from "@/lib/youtube-live/streams";
 import { checkOwnVideo, fetchOwnVideo, parseYouTubeVideoId } from "@/lib/youtube-live/own-stream";
-import { createHelperPairing, removeHelper, sendHelperCommand } from "@/lib/youtube-live/helper";
+import { createHelperPairing, refreshHelperPlan, removeHelper, sendHelperCommand } from "@/lib/youtube-live/helper";
 import { siteOrigin, streamRoute, streamThumbnail, type ThumbnailEvent } from "@/lib/youtube-live/thumbnail";
 import { overlayMode, OVERLAY_MODES, type OverlayMode } from "@/lib/youtube-live/overlay-theme";
 import { overlayStyle, OVERLAY_STYLES, type OverlayStyle } from "@/lib/youtube-live/overlay-styles";
@@ -654,6 +654,7 @@ export async function removeStream(streamId: string): Promise<Result> {
     youtube_video_id: string;
     scheduled_start_at: string;
     source?: string | null;
+    auto_start?: boolean | null;
   } | null;
   if (!stream) return { ok: true };
   const own = stream.profile_id === userId;
@@ -672,6 +673,8 @@ export async function removeStream(streamId: string): Promise<Result> {
   }
   const { error } = await admin.from("event_streams").delete().eq("id", stream.id);
   if (error) return { ok: false, error: "Weghalen lukte niet." };
+  // Stond OBS vanzelf starten aan (0386), dan vervalt dat nu ook in de hulp.
+  if (stream.auto_start) await refreshHelperPlan(admin, stream.profile_id);
   revalidatePath(`/events/${stream.event_id}`);
   return { ok: true };
 }
@@ -686,9 +689,14 @@ export async function setOverlayWebcam(streamId: string, on: boolean): Promise<R
   return setOverlaySwitch(streamId, { overlay_webcam: Boolean(on) });
 }
 
+/** OBS vanzelf starten op de geplande tijd, via de stream-hulp (0386). */
+export async function setStreamAutoStart(streamId: string, on: boolean): Promise<Result> {
+  return setOverlaySwitch(streamId, { auto_start: Boolean(on) });
+}
+
 async function setOverlaySwitch(
   streamId: string,
-  change: { overlay_stand: boolean } | { overlay_webcam: boolean },
+  change: { overlay_stand: boolean } | { overlay_webcam: boolean } | { auto_start: boolean },
 ): Promise<Result> {
   const session = await approvedUser();
   if (!session) return { ok: false, error: "Niet ingelogd." };
@@ -709,6 +717,8 @@ async function setOverlaySwitch(
     .update(change)
     .eq("id", stream.id);
   if (error) return { ok: false, error: "Opslaan lukte niet." };
+  // De hulp kent de nieuwe planning meteen, niet pas bij de volgende melding.
+  if ("auto_start" in change) await refreshHelperPlan(admin, stream.profile_id);
   revalidatePath(`/events/${stream.event_id}`);
   return { ok: true };
 }

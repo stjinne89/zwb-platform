@@ -73,12 +73,12 @@ describe("defaultKopman", () => {
 
 describe("kopmanMood", () => {
   it("volgt de kleine regel van de overlay", () => {
-    expect(kopmanMood("Begint zo · ZRL")).toBe("rust");
-    expect(kopmanMood("Begint zo")).toBe("rust");
+    expect(kopmanMood("Starting soon · ZRL")).toBe("rust");
+    expect(kopmanMood("Starting soon")).toBe("rust");
     expect(kopmanMood("Live · ZRL A1")).toBe("aanval");
     expect(kopmanMood("Live")).toBe("aanval");
-    expect(kopmanMood("Uitslag · ZRL")).toBe("zege");
-    expect(kopmanMood("Afgelopen")).toBe("zege");
+    expect(kopmanMood("Result · ZRL")).toBe("zege");
+    expect(kopmanMood("Finished")).toBe("zege");
   });
 });
 

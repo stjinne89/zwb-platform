@@ -110,19 +110,25 @@ export function overprint(a: string, b: string, mode: OverlayMode): string {
   );
 }
 
-const KM = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 1 });
+// Engels, zoals de rest van overlay en thumbnail (2026-12-07).
+const KM = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
+const METERS = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
 
 /** De cijfers van het parcours zoals de stijlen ze los tonen. */
 export function routeFigures(route: StreamRoute | null): {
   routeName: string | null;
   km: string | null;
+  /** Hoogtemeters met een plus ervoor ("+261"); de eenheid zet de stijl erachter. */
   hm: string | null;
+  /** Alleen het getal ("1234"), voor de smalle paaltjes van rugnummer. */
+  hmPost: string | null;
   laps: string | null;
 } {
   return {
     routeName: route?.routeName?.trim() || null,
     km: route?.distanceKm ? KM.format(route.distanceKm) : null,
-    hm: route?.elevationM ? String(Math.round(route.elevationM)) : null,
-    laps: route?.laps && route.laps > 1 ? `${route.laps} rondes` : null,
+    hm: route?.elevationM ? `+${METERS.format(route.elevationM)}` : null,
+    hmPost: route?.elevationM ? String(Math.round(route.elevationM)) : null,
+    laps: route?.laps && route.laps > 1 ? `${route.laps} laps` : null,
   };
 }

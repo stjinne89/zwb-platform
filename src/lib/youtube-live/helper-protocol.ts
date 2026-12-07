@@ -52,7 +52,12 @@ export function newHelperSecrets(): { channel: string; secret: string } {
   };
 }
 
-export function signedCommand(secret: string, action: "start" | "stop", now: number) {
+export type CommandAction = "start" | "stop" | "plan";
+
+/** Een geplande stream waarvoor de hulp OBS vanzelf start (0386). */
+export type PlannedStart = { id: string; startAt: number; title: string };
+
+export function signedCommand(secret: string, action: CommandAction, now: number) {
   const nonce = randomBytes(12).toString("base64url");
   return { action, ts: now, nonce, sig: commandSignature(secret, action, now, nonce) };
 }

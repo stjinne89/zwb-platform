@@ -13,6 +13,7 @@ import {
   setOverlayStyle,
   setOverlayTheme,
   setOverlayWebcam,
+  setStreamAutoStart,
 } from "@/app/(app)/_actions/livestream";
 import { Button } from "@/components/ui/button";
 import { OVERLAY_STYLES } from "@/lib/youtube-live/overlay-styles";
@@ -148,6 +149,19 @@ export function OverlayStandToggle({ streamId, initial }: { streamId: string; in
 /** Ruimte voor de webcam linksonder in de OBS-overlay (0373). */
 export function OverlayWebcamToggle({ streamId, initial }: { streamId: string; initial: boolean }) {
   return <OverlaySwitch label="Webcam" initial={initial} save={(on) => setOverlayWebcam(streamId, on)} />;
+}
+
+const START_CLOCK = new Intl.DateTimeFormat("nl-NL", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" });
+
+/** OBS vanzelf starten op de geplande tijd, via de stream-hulp (0386). */
+export function AutoStartToggle({ streamId, initial, startAt }: { streamId: string; initial: boolean; startAt: string }) {
+  return (
+    <OverlaySwitch
+      label={`OBS vanzelf starten om ${START_CLOCK.format(new Date(startAt))}`}
+      initial={initial}
+      save={(on) => setStreamAutoStart(streamId, on)}
+    />
+  );
 }
 
 function OverlaySwitch({

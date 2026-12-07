@@ -53,9 +53,9 @@ function Profile({ route, width, height, line }: { route: StreamRoute | null; wi
   );
 }
 
-/** Bij de stand alleen één regel: "22,1 km · 261 hm · 3 rondes". */
+/** Bij de stand alleen één regel: "22.1 km · +261 m · 3 laps". */
 function factsLine(f: ReturnType<typeof routeFigures>): string {
-  return [f.km && `${f.km} km`, f.hm && `${f.hm} hm`, f.laps].filter(Boolean).join(" · ");
+  return [f.km && `${f.km} km`, f.hm && `${f.hm} m`, f.laps].filter(Boolean).join(" · ");
 }
 
 // ---------- Rugnummer ----------
@@ -107,7 +107,7 @@ export function RugnummerOverlay({ parts }: { parts: OverlayParts }) {
         {!compact && (f.km || f.hm) && (
           <div className="ovr-posts">
             {f.km && <Post unit="KM" value={f.km} />}
-            {f.hm && <Post unit="HM" value={f.hm} />}
+            {f.hmPost && <Post unit="M" value={f.hmPost} />}
           </div>
         )}
         {!compact && f.laps && <p className="ovr-laps">{f.laps}</p>}
@@ -228,7 +228,7 @@ export function ZeefdrukOverlay({ parts }: { parts: OverlayParts }) {
         {!compact && f.hm && (
           <p className="ovz-big ovz-hm">
             {f.hm}
-            <small>HM</small>
+            <small>M</small>
           </p>
         )}
         {!compact && f.laps && <p className="ovz-laps">{f.laps}</p>}
@@ -292,7 +292,7 @@ export function StripOverlay({ parts }: { parts: OverlayParts }) {
             {!compact && f.hm && (
               <p className="ovs-fig ovs-hm">
                 {f.hm}
-                <small>hm</small>
+                <small>m</small>
               </p>
             )}
             {!compact && f.laps && <p className="ovs-laps">{f.laps}</p>}
