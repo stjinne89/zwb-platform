@@ -34,4 +34,11 @@ export const LOTING_VOORBEELD = {
   avatars: Object.fromEntries(
     candidates.map((c, i) => [c.profileId, i % 2 === 0 ? `/live/kopman/00000000-0000-4000-8000-${String(i).padStart(12, "0")}` : null]),
   ) as Record<string, string | null>,
+  // Verzonnen W/kg, afgeleid van de zMAP; de laatste zonder waarden.
+  power: Object.fromEntries(
+    candidates.map((c) => [
+      c.profileId,
+      c.zmap == null ? null : { s15: c.zmap * 2.2, m1: c.zmap * 1.45, m5: c.zmap * 0.98, m20: c.zmap * 0.82 },
+    ]),
+  ) as Record<string, { s15: number | null; m1: number | null; m5: number | null; m20: number | null } | null>,
 };

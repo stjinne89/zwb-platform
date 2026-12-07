@@ -23,8 +23,9 @@ gaat stabiliteit voor nieuwe features.
    (`4554484c`, eigenaar: "Ja, push"). Daarna loot de loting op het
    gemiddelde zMAP per team, met een invulveld voor wie geen zMAP heeft
    (eigenaar: "ja bouwen"), en de avatar van elk lid in de show (eigenaar:
-   "Ik zou ook graag de avatar van elk lid integreren in de show"), lokaal
-   gecommit, niet gepusht. **Open:** pushen,
+   "Ik zou ook graag de avatar van elk lid integreren in de show") en de
+   W/kg over 15 s, 1, 5 en 20 min per renner en team (eigenaar: "zodat er
+   meer te zien is"), lokaal gecommit, niet gepusht. **Open:** pushen,
    Nicks zMAP invullen, vlak voor de race nog eens ophalen, de loting trekken
    en woensdag de live stand, de overlay en de mod nakijken. Zie de ronde met
    dezelfde naam.
@@ -13538,6 +13539,15 @@ in"), potten op zMAP, en "Iedereen scoort".
   meteen in de show. De initialen zijn een `div`: de tegels maken een ronde
   `span` recht. In de voorbeeldpagina bekeken; het kopman-plaatje van een
   echt lid laadt lokaal (200, png).
+- **15 s, 1, 5 en 20 min in de show.** Elke kaart toont onder het zMAP de
+  W/kg over die vier duren, elke teamkolom het gemiddelde per duur (over wie
+  een waarde heeft), en elke renner in de teamlijst een regel met zijn vier
+  waarden. Bron per duur de hoogste van ZwiftRacing (`zwift_rider_metrics`)
+  en intervals.icu (`rider_power_profiles`, W/kg), via `bestPower` zoals de
+  ZRL-ranking (`loadDrawPower`). Niet in de loting bewaard en niet in de
+  indeling gebruikt: die blijft op zMAP. Zonder bron een streepje (Nick op
+  9 december). De kaarten zijn daarvoor iets breder geworden (`w-40`). In de
+  voorbeeldpagina op desktop en telefoon bekeken, met verzonnen waarden.
 - **zMAP met de hand.** Wie geen zMAP heeft (ladder, ZwiftRacing,
   intervals.icu en WTRL leveren niets), krijgt in de pottenlijst een
   invulveld; zolang er een leeg is, start de loting niet. De waarde gaat met

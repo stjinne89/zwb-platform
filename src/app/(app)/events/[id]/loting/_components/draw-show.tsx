@@ -4,7 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { useRouter } from "next/navigation";
 import { Maximize, Minimize, Play, RotateCcw, Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { drawPots, type DrawRider, type DrawTeam } from "@/lib/team-draw/draw";
+import {
+  DRAW_POWER_KEYS,
+  drawPots,
+  teamPowerMeans,
+  type DrawPower,
+  type DrawRider,
+  type DrawTeam,
+} from "@/lib/team-draw/draw";
 import { cn } from "@/lib/utils";
 import { resetDraw } from "../_actions";
 
@@ -24,6 +31,23 @@ const fmt = (zmap: number | null) => (zmap == null ? "–" : zmap.toFixed(2));
 function mean(riders: DrawRider[]) {
   const known = riders.filter((rider) => rider.zmap != null);
   return known.length ? known.reduce((sum, rider) => sum + (rider.zmap ?? 0), 0) / known.length : null;
+}
+
+const POWER_SHORT: Record<(typeof DRAW_POWER_KEYS)[number], string> = { s15: "15s", m1: "1m", m5: "5m", m20: "20m" };
+const fmt1 = (value: number | null | undefined) => (value == null ? "–" : value.toFixed(1));
+
+/** 15 s, 1, 5 en 20 min in W/kg, in vier kolommen; met `labels` de duur erboven. */
+function PowerRow({ power, labels, className }: { power: DrawPower | null | undefined; labels?: boolean; className?: string }) {
+  return (
+    <div className={cn("grid grid-cols-4 gap-1 text-center tabular-nums", className)}>
+      {DRAW_POWER_KEYS.map((key) => (
+        <div key={key} className="min-w-0">
+          {labels && <div className="text-[0.625rem] uppercase tracking-wide opacity-60">{POWER_SHORT[key]}</div>}
+          <div>{fmt1(power?.[key])}</div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function initials(name: string) {
@@ -60,6 +84,7 @@ export function DrawShow({
   teamB,
   riders,
   avatars,
+  power,
   startHidden,
   canReset,
 }: {
@@ -69,6 +94,8 @@ export function DrawShow({
   riders: DrawRider[];
   /** Per profiel de avatar; null = initialen. */
   avatars: Record<string, string | null>;
+  /** Per profiel W/kg over 15 s, 1, 5 en 20 min; null zonder bron. */
+  power: Record<string, DrawPower | null>;
   startHidden: boolean;
   canReset: boolean;
 }) {
@@ -181,7 +208,7 @@ export function DrawShow({
         {done && phase === "idle" && revealed > 0 && <Confetti />}
 
         <div className="relative grid grid-cols-2 gap-3 sm:grid-cols-[1fr_minmax(15rem,1.1fr)_1fr] sm:gap-6">
-          <TeamColumn team="a" name={teamA} riders={shown} avatars={avatars} lastPot={lastPot} big={fullscreen} />
+          <TeamColumn team="a" name={teamA} riders={shown} avatars={avatars} power={power} lastPot={lastPot} big={fullscreen} />
 
           <div className="order-first col-span-2 flex min-h-56 flex-col items-center justify-center gap-4 sm:order-none sm:col-span-1">
             {current ? (
@@ -191,16 +218,16 @@ export function DrawShow({
                     Pot {current.pot} van {pots.length}
                   </div>
                 </div>
-                <div className="relative h-40 w-full max-w-xs">
+                <div className="relative h-52 w-full max-w-sm">
                   {current.riders.map((rider, index) => {
                     const side = phase === "idle" ? (current.riders.length === 1 ? 0 : index === 0 ? -1 : 1) : sideOf(index);
                     const landed = phase === "land";
                     return (
                       <div
                         key={rider.profileId}
-                        className="absolute left-1/2 top-1/2 w-36 transition-transform ease-out motion-reduce:transition-none"
+                        className="absolute left-1/2 top-1/2 w-40 transition-transform ease-out motion-reduce:transition-none"
                         style={{
-                          transform: `translate(calc(-50% + ${side * 4.75}rem), -50%) scale(${landed ? 1.06 : 1}) rotate(${phase === "shuffle" ? side * 3 : 0}deg)`,
+                          transform: `translate(calc(-50% + ${side * 5.25}rem), -50%) scale(${landed ? 1.06 : 1}) rotate(${phase === "shuffle" ? side * 3 : 0}deg)`,
                           transitionDuration: phase === "shuffle" ? "140ms" : "380ms",
                         }}
                       >
@@ -222,6 +249,7 @@ export function DrawShow({
                           </div>
                           <div className="truncate text-base font-semibold leading-tight">{rider.name}</div>
                           <div className="mt-1 text-sm tabular-nums opacity-75">zMAP {fmt(rider.zmap)}</div>
+                          <PowerRow power={power[rider.profileId]} labels className="mt-2 text-xs font-semibold" />
                         </div>
                       </div>
                     );
@@ -250,7 +278,7 @@ export function DrawShow({
             )}
           </div>
 
-          <TeamColumn team="b" name={teamB} riders={shown} avatars={avatars} lastPot={lastPot} big={fullscreen} />
+          <TeamColumn team="b" name={teamB} riders={shown} avatars={avatars} power={power} lastPot={lastPot} big={fullscreen} />
         </div>
 
         <button
@@ -286,6 +314,7 @@ function TeamColumn({
   name,
   riders,
   avatars,
+  power,
   lastPot,
   big,
 }: {
@@ -293,6 +322,7 @@ function TeamColumn({
   name: string;
   riders: DrawRider[];
   avatars: Record<string, string | null>;
+  power: Record<string, DrawPower | null>;
   lastPot: number | null;
   big: boolean;
 }) {
@@ -308,21 +338,28 @@ function TeamColumn({
         <span className={cn("font-light tabular-nums", big ? "text-6xl" : "text-4xl")}>{fmt(avg)}</span>
         <span className="text-xs uppercase tracking-wide text-[#f3f2ea]/60">zMAP gem.</span>
       </div>
+      <PowerRow
+        power={own.length ? teamPowerMeans(own, power) : null}
+        labels
+        className={cn("mt-2 rounded-sm bg-white/5 py-1 font-semibold", big ? "text-lg" : "text-sm")}
+      />
       <ol className={cn("mt-3 space-y-1.5", big && "text-xl")}>
         {own.map((rider) => (
           <li
             key={rider.profileId}
             className={cn(
-              "flex items-center gap-2 rounded-sm bg-white/5 px-2 py-1.5",
-              team === "b" && "flex-row-reverse",
+              "rounded-sm bg-white/5 px-2 py-1.5",
               rider.pot === lastPot &&
                 (team === "a" ? "animate-in fade-in slide-in-from-right-8" : "animate-in fade-in slide-in-from-left-8"),
               "duration-500",
             )}
           >
-            <Avatar url={avatars[rider.profileId]} name={rider.name} size={big ? 40 : 28} ring={TEAM_COLOR[team]} />
-            <span className="min-w-0 flex-1 truncate">{rider.name}</span>
-            <span className="tabular-nums text-[#f3f2ea]/60">{fmt(rider.zmap)}</span>
+            <div className={cn("flex items-center gap-2", team === "b" && "flex-row-reverse")}>
+              <Avatar url={avatars[rider.profileId]} name={rider.name} size={big ? 40 : 28} ring={TEAM_COLOR[team]} />
+              <span className="min-w-0 flex-1 truncate">{rider.name}</span>
+              <span className="tabular-nums text-[#f3f2ea]/60">{fmt(rider.zmap)}</span>
+            </div>
+            <PowerRow power={power[rider.profileId]} className={cn("mt-1 text-[#f3f2ea]/60", big ? "text-base" : "text-xs")} />
           </li>
         ))}
       </ol>

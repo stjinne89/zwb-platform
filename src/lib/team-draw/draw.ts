@@ -179,3 +179,20 @@ export function parseDrawRiders(value: unknown): DrawRider[] {
     return [rider];
   });
 }
+
+/** De vier duren in de show, zoals in de ladder-matchup. */
+export const DRAW_POWER_KEYS = ["s15", "m1", "m5", "m20"] as const;
+export type DrawPowerKey = (typeof DRAW_POWER_KEYS)[number];
+export const DRAW_POWER_LABELS: Record<DrawPowerKey, string> = { s15: "15 s", m1: "1 min", m5: "5 min", m20: "20 min" };
+/** W/kg per duur; null waar geen bron een waarde had. */
+export type DrawPower = Record<DrawPowerKey, number | null>;
+
+/** Gemiddelde W/kg per duur over de renners die er een waarde voor hebben. */
+export function teamPowerMeans(riders: DrawRider[], power: Record<string, DrawPower | null>): DrawPower {
+  const out = { s15: null, m1: null, m5: null, m20: null } as DrawPower;
+  for (const key of DRAW_POWER_KEYS) {
+    const values = riders.map((rider) => power[rider.profileId]?.[key]).filter((v): v is number => v != null);
+    out[key] = values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : null;
+  }
+  return out;
+}

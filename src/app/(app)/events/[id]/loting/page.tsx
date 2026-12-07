@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSessionUser } from "@/lib/auth/session-user";
 import { teamNamesFromTitle } from "@/lib/team-draw/draw";
-import { canRunDraw, loadDrawAvatars, loadDrawCandidates, loadTeamDraw } from "@/lib/team-draw/load";
+import { canRunDraw, loadDrawAvatars, loadDrawCandidates, loadDrawPower, loadTeamDraw } from "@/lib/team-draw/load";
 import { DrawSetup } from "./_components/draw-setup";
 import { DrawShow } from "./_components/draw-show";
 
@@ -48,6 +48,7 @@ export default async function DrawPage({ params, searchParams }: PageProps) {
           teamB={draw.teamB}
           riders={draw.riders}
           avatars={await loadDrawAvatars(admin, draw.riders.map((rider) => rider.profileId))}
+          power={await loadDrawPower(admin, draw.riders)}
           startHidden={show === "1"}
           canReset={canDraw}
         />

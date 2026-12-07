@@ -8,10 +8,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUserAccess } from "@/lib/auth/permissions";
 import { memberAvatar } from "@/lib/avatar";
 import { withPuzzleZmap } from "@/app/(app)/teams/club-ladder/_lib/load";
+import { bestPower } from "@/lib/teams/zrl-ranking";
 import type { LadderPuzzleRider } from "@/lib/club-ladder/puzzle";
 import { fetchEntrants, fetchZwiftEvent } from "@/lib/events/zwift-club";
 import { cleanRiderName } from "@/lib/race-briefing/field";
-import { parseDrawRiders, type DrawCandidate, type TeamDraw } from "./draw";
+import { parseDrawRiders, type DrawCandidate, type DrawPower, type DrawRider, type TeamDraw } from "./draw";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -82,6 +83,49 @@ export async function loadDrawAvatars(admin: Admin, profileIds: string[]): Promi
   const out: Record<string, string | null> = {};
   for (const row of (data ?? []) as Array<{ id: string; avatar_url: string | null; profile_visibility: Record<string, boolean> | null }>) {
     out[row.id] = row.profile_visibility?.avatar === false ? null : memberAvatar(row.id, row.avatar_url);
+  }
+  return out;
+}
+
+const positive = (value: unknown) => {
+  const n = Number(value ?? NaN);
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+};
+
+/**
+ * W/kg over 15 s, 1, 5 en 20 minuten per renner voor de show: per duur de
+ * hoogste van ZwiftRacing en intervals.icu (`bestPower`, zoals de
+ * ZRL-ranking). Niet in de loting bewaard; null zonder enige waarde.
+ */
+export async function loadDrawPower(admin: Admin, riders: DrawRider[]): Promise<Record<string, DrawPower | null>> {
+  if (riders.length === 0) return {};
+  const [{ data: metricRows }, { data: intervalsRows }] = await Promise.all([
+    admin.from("zwift_rider_metrics").select("zwift_id, power_wkg").in("zwift_id", riders.map((rider) => Number(rider.zwiftId))),
+    admin
+      .from("rider_power_profiles")
+      .select("profile_id, wkg_15s, wkg_1m, wkg_5m, wkg_20m")
+      .in("profile_id", riders.map((rider) => rider.profileId)),
+  ]);
+  const zwiftracing = new Map(
+    ((metricRows ?? []) as Array<{ zwift_id: number | string; power_wkg: Record<string, unknown> | null }>).map((row) => [
+      String(row.zwift_id),
+      row.power_wkg
+        ? { s15: positive(row.power_wkg.s15), m1: positive(row.power_wkg.m1), m5: positive(row.power_wkg.m5), m20: positive(row.power_wkg.m20) }
+        : null,
+    ]),
+  );
+  const intervals = new Map(
+    ((intervalsRows ?? []) as Array<{ profile_id: string; wkg_15s: unknown; wkg_1m: unknown; wkg_5m: unknown; wkg_20m: unknown }>).map((row) => [
+      row.profile_id,
+      { s15: positive(row.wkg_15s), m1: positive(row.wkg_1m), m5: positive(row.wkg_5m), m20: positive(row.wkg_20m) },
+    ]),
+  );
+  const out: Record<string, DrawPower | null> = {};
+  for (const rider of riders) {
+    const best = bestPower(zwiftracing.get(rider.zwiftId), intervals.get(rider.profileId));
+    out[rider.profileId] = best
+      ? { s15: best.power.s15 ?? null, m1: best.power.m1, m5: best.power.m5, m20: best.power.m20 }
+      : null;
   }
   return out;
 }
