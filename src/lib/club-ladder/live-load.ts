@@ -11,6 +11,8 @@ import { routeSegments } from "@/lib/zwift/route-segments";
 import { hasClubTag, loadLiveRaceData, pickSubgroup, subgroupSettled } from "@/lib/zrl-live/snapshot";
 import { ladderChallengerFromTitle, ladderOpponentFromTitle } from "./fixture-events";
 import { ladderSegmentRules } from "./live-segment-rules";
+import { friendlyPoints, type TeamDraw } from "@/lib/team-draw/draw";
+import { loadTeamDraw } from "@/lib/team-draw/load";
 import {
   inLadderLiveWindow,
   LADDER_LIVE_LEAD_MS,
@@ -36,6 +38,8 @@ export type LadderLiveView = {
   incomplete: boolean;
   /** De route staat niet in de segmenttabel: alleen de finish, geen tussenstand. */
   noRoute: boolean;
+  /** Onderlinge wedstrijd met geloot teams (0387): beide ploegen zijn van ons. */
+  friendly: boolean;
 };
 
 export type LadderLiveOutcome =
@@ -56,7 +60,13 @@ export async function loadLadderLive(eventId: string, now: number = Date.now()):
     .select("id, title, type, start_at, team_id, zwift_event_id, external_url, club_ladder_fixture_id, club_ladder_opponent, teams(name)")
     .eq("id", eventId)
     .maybeSingle();
-  if (!event || event.type !== "ladder" || !event.team_id) return { status: "not-found" };
+  if (!event) return { status: "not-found" };
+  // Een onderlinge wedstrijd is geen ladderrace in de database, maar telt met
+  // de ladderregels zodra de teams geloot zijn.
+  const isLadder = event.type === "ladder" && !!event.team_id;
+  const draw = isLadder ? null : await loadTeamDraw(admin, eventId);
+  const friendly: TeamDraw | null = draw?.drawnAt ? draw : null;
+  if (!isLadder && !friendly) return { status: "not-found" };
   if (!event.zwift_event_id) return { status: "no-zwift-event" };
   const startAt = Date.parse(event.start_at as string);
   const summary = { id: event.id as string, title: event.title as string, startAt };
@@ -68,9 +78,10 @@ export async function loadLadderLive(eventId: string, now: number = Date.now()):
   }
 
   const team = [event.teams].flat()[0] as { name?: string } | null | undefined;
-  const ours = team?.name ?? "";
-  const theirs =
-    (event.club_ladder_opponent as string | null) ?? ladderOpponentFromTitle(event.title as string, ours) ?? "Tegenstander";
+  const ours = friendly ? friendly.teamA : (team?.name ?? "");
+  const theirs = friendly
+    ? friendly.teamB
+    : ((event.club_ladder_opponent as string | null) ?? ladderOpponentFromTitle(event.title as string, ours) ?? "Tegenstander");
 
   let data;
   try {
@@ -79,12 +90,14 @@ export async function loadLadderLive(eventId: string, now: number = Date.now()):
     return { status: "error" };
   }
 
-  const fixtureId = positiveId(event.club_ladder_fixture_id);
+  const fixtureId = friendly ? null : positiveId(event.club_ladder_fixture_id);
   const [{ data: signups }, { data: members }, club] = await Promise.all([
     fixtureId
       ? admin.from("club_ladder_fixture_signups").select("zwift_id, team").eq("fixture_id", fixtureId)
       : Promise.resolve({ data: [] as Array<{ zwift_id: unknown; team: string }> }),
-    admin.from("team_members").select("profiles(zwift_id)").eq("team_id", event.team_id as string),
+    friendly
+      ? Promise.resolve({ data: [] as Array<{ profiles: unknown }> })
+      : admin.from("team_members").select("profiles(zwift_id)").eq("team_id", event.team_id as string),
     getClub(),
   ]);
   const known = { ours: new Set<number>(), theirs: new Set<number>(), members: new Set<number>() };
@@ -98,13 +111,24 @@ export async function loadLadderLive(eventId: string, now: number = Date.now()):
       if (id) known.members.add(id);
     }
   }
+  for (const rider of friendly?.riders ?? []) {
+    const id = positiveId(rider.zwiftId);
+    if (id && rider.team) (rider.team === "a" ? known.ours : known.theirs).add(id);
+  }
   const teamTag = club.recognition.teamTag;
   const subgroup = pickSubgroup(data.subgroups, new Set([...known.ours, ...known.theirs, ...known.members]), new Set(), teamTag);
   if (!subgroup) return { status: "error" };
 
-  const riders = splitLadderRiders(subgroup.entrants, known, (name) => hasClubTag(name, teamTag));
+  // Bij een onderlinge wedstrijd telt alleen wie geloot is; de clubtag zegt niets.
+  const entrants = friendly
+    ? subgroup.entrants.filter((entrant) => {
+        const id = positiveId(entrant.zwiftId);
+        return id !== null && (known.ours.has(id) || known.theirs.has(id));
+      })
+    : subgroup.entrants;
+  const riders = splitLadderRiders(entrants, known, (name) => !friendly && hasClubTag(name, teamTag));
   const route = subgroup.routeId ? routeSegments(subgroup.routeId, subgroup.laps) : null;
-  const challenger = ladderChallengerFromTitle(event.title as string, ours);
+  const challenger = friendly ? null : ladderChallengerFromTitle(event.title as string, ours);
   const live = ladderLive({
     riders,
     route: (route ?? []).map(({ segmentId, name }) => ({ segmentId, name })),
@@ -113,7 +137,8 @@ export async function loadLadderLive(eventId: string, now: number = Date.now()):
     results: subgroup.results.map((r) => ({ zwiftId: r.profileId, durationMs: r.durationMs })),
     final: subgroupSettled(subgroup, data.passages, data.fetchedAt),
     challenger,
-    segmentRules: route ? ladderSegmentRules(subgroup.startAt, subgroup.routeId) : null,
+    segmentRules: route && !friendly ? ladderSegmentRules(subgroup.startAt, subgroup.routeId) : null,
+    points: friendly ? friendlyPoints(riders.length) : undefined,
   });
 
   const { data: profileRows } = riders.length
@@ -128,7 +153,7 @@ export async function loadLadderLive(eventId: string, now: number = Date.now()):
   return {
     status: "ok",
     view: {
-      event: { ...summary, startAt: subgroup.startAt, ladderUrl: (event.external_url as string | null) ?? null },
+      event: { ...summary, startAt: subgroup.startAt, ladderUrl: friendly ? null : ((event.external_url as string | null) ?? null) },
       ours,
       theirs,
       challenger,
@@ -138,6 +163,7 @@ export async function loadLadderLive(eventId: string, now: number = Date.now()):
       profiles,
       incomplete: !subgroup.resultsOk || !data.segmentsOk,
       noRoute: !route,
+      friendly: !!friendly,
     },
   };
 }

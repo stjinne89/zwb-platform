@@ -23,6 +23,9 @@ import { DsSections } from "../(app)/ds/[eventId]/_components/ds-sections";
 import { PageHeader } from "@/components/app-ui";
 import { DS_VOORBEELD } from "./ds-voorbeeld";
 import { LADDER_LIVE_VOORBEELD } from "./ladder-live-voorbeeld";
+import { LOTING_VOORBEELD } from "./loting-voorbeeld";
+import { DrawShow } from "../(app)/events/[id]/loting/_components/draw-show";
+import { DrawSetup } from "../(app)/events/[id]/loting/_components/draw-setup";
 import { LadderLiveBoard } from "../(app)/events/[id]/live/_components/ladder-live-board";
 import { WEEK_VOORBEELD } from "./weekoverzicht-voorbeeld";
 import { WeekReviewPage } from "@/components/weekoverzicht/review-page";
@@ -154,6 +157,15 @@ export default async function OntwerpVoorbeeldPage({
           <div className="mx-auto max-w-3xl space-y-4">
             <PageHeader eyebrow="ZWB DS" title={DS_VOORBEELD.event.title} />
             <DsSections view={DS_VOORBEELD} />
+          </div>
+        ) : scherm === "loting" ? (
+          <div className="mx-auto max-w-5xl space-y-4">
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Loting · Beautiful Bandits vs A Band of Beauty&apos;s</h1>
+            <DrawShow eventId="voorbeeld" teamA={LOTING_VOORBEELD.teamA} teamB={LOTING_VOORBEELD.teamB} riders={LOTING_VOORBEELD.riders} startHidden canReset />
+          </div>
+        ) : scherm === "loting-kiezen" ? (
+          <div className="mx-auto max-w-5xl space-y-4">
+            <DrawSetup eventId="voorbeeld" teamA={LOTING_VOORBEELD.teamA} teamB={LOTING_VOORBEELD.teamB} candidates={LOTING_VOORBEELD.candidates} selected={LOTING_VOORBEELD.candidates.slice(0, 7).map((c) => c.profileId)} />
           </div>
         ) : scherm === "ladder-live" ? (
           <div className="mx-auto max-w-2xl space-y-4">

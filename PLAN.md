@@ -7,6 +7,15 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — Teamloting voor een onderlinge ladderwedstrijd (2026-12-07),
+   migratie `0387`.** Op 2026-12-07 gepusht naar `main` (eigenaar: "Ja,
+   toepassen en push"); 0387 dezelfde dag vóór de push via de connector
+   toegepast (versie `20261207221758`) en nagekeken. Voor woensdag 9 december, 20:00:
+   "Beautiful Bandits vs A Band of Beauty's" (Zwift-event 5846679, Glasgow
+   Crit Circuit, 5 rondes). Eigenaar: "Ja, bouwen". **Open:** ingelogd de
+   renners kiezen, de loting trekken en woensdag de live stand nakijken. Zie de ronde met
+   dezelfde naam.
+
 0. **Gebouwd — "Pas vandaag aan" kort in zoals Duur aanpassen
    (2026-12-07), geen migratie.** Op 2026-12-07 gepusht naar `main`
    (eigenaar: "Ja, push"). Melding van
@@ -13470,6 +13479,64 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Gebouwd — Teamloting voor een onderlinge ladderwedstrijd
+
+**2026-12-07, migratie `0387_event_team_draws.sql`.** Op 2026-12-07 gepusht
+naar `main` (eigenaar: "Ja, toepassen en push"; zie
+`git log -- src/lib/team-draw`). 0387 dezelfde dag vóór de push via de
+connector op productie toegepast (versie `20261207221758`) en nagekeken: RLS
+aan, geen policies, zeven kolommen.
+
+**Vraag.** Op woensdag 9 december rijden twee ZWB-teams een onderlinge
+ladderwedstrijd: "Beautiful Bandits vs A Band of Beauty's" (Zwift-event
+5846679, in ZWB event `61abdbbe`, type `zwift`, zonder team). De eigenaar wil
+de regels van de Club Ladder toepassen en de teams eerlijk loten, met een leuke
+presentatie. Keuzes van de eigenaar: zelf de renners kiezen ("Ik vul de lijst
+in"), potten op zMAP, en "Iedereen scoort".
+
+**Wat.**
+- `/events/[id]/loting`: wie mag loten (beheer van events, wie het event
+  maakte, of een (co-)captain) kiest leden met een Zwift-ID en de twee
+  teamnamen (standaard uit de titel, gesplitst op "vs"). De renners gaan op
+  zMAP van hoog naar laag per twee in een pot. "Loting starten" laat de
+  server per pot het lot trekken (`node:crypto`) en slaat de uitslag op; de
+  show speelt hem daarna alleen af, dus verversen verandert niets. Bij een
+  oneven aantal gaat de laatste naar het team met de laagste zMAP-som tot dan.
+  "Opnieuw loten" zet de teams terug, met de selectie bewaard.
+- De show: donker podium, per pot twee kaarten die steeds trager van kant
+  wisselen en dan in teamkleur landen (petrol links, goud rechts). Het
+  gemiddelde zMAP per team loopt mee, aan het eind confetti. Spatie, Enter of
+  pijl-rechts trekt de volgende pot; er is een knop voor volledig scherm (voor
+  Discord of de stream). Wie later kijkt, ziet de teams en kan de show
+  opnieuw afspelen.
+- zMAP: de Spread Value van de ladder, anders de live-waarde, anders onze
+  schatting zoals in de Ladderpuzzel (`withPuzzleZmap`). De Ladderpuzzel zelf
+  neemt de live-waarde eerst, omdat die bij de wissel geldt; voor nu telt de
+  Spread Value, waar de ladder op dit moment mee rekent.
+- Live stand: `loadLadderLive` accepteert nu ook een niet-ladderevent met een
+  getrokken loting. De teams komen uit de loting (de clubtag zegt hier niets),
+  alleen geloot renners tellen, en de punten lopen van N tot 1 over alle N
+  renners (`friendlyPoints`, nieuwe optie `points` in `ladderLive`). Geen
+  uitdager, dus gelijk is gelijk. In het bord krijgt het tweede team een
+  gouden streep en linken beide teams naar het ledenprofiel.
+- Racepagina: een knop "Loting" (voor beheer bij een titel met "vs", of als er
+  een loting is), het blok "Teams" na de loting, en de link naar de live
+  stand binnen het venster.
+- `/ontwerp-voorbeeld?scherm=loting` en `?scherm=loting-kiezen` tonen de show
+  en de keuze met verzonnen namen.
+
+**Bewust niet gebouwd.** De stream-overlay en de Sauce-mod tonen de stand nog
+alleen bij `type = ladder`; voor één onderlinge avond niet uitgebreid. Geen
+live meekijken met de show op andere apparaten: de presentator deelt zijn
+scherm. Geen segmentpunten: de ladder telt alleen de finish.
+
+**Niet lokaal nagekeken.** 0387 is niet lokaal te testen (geen Docker of
+Supabase-config); alleen op productie nagekeken. De show en het keuzescherm zijn in de lokale
+voorbeeldpagina in de browser doorgeklikt (desktop en telefoon); de echte
+pagina achter de login, het opslaan, de loting op de server en de live stand
+met een echte race niet. Typecheck (op de bekende `uqr`-melding in
+`src/app/tv/_actions.ts` na), lint en de unittests zijn groen.
 
 ### Gebouwd — "Pas vandaag aan" kort in zoals Duur aanpassen
 

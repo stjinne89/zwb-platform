@@ -88,13 +88,15 @@ function PlaceRows({ view, places, finish }: { view: LadderLiveView; places: Lad
             "flex items-center gap-3 px-3 py-2 text-sm",
             // Een streep in plaats van een rand: de tegels maken randen van rijen leeg.
             rider.own && "bg-primary/10 shadow-[inset_4px_0_0_var(--color-primary)]",
+            // Onderlinge wedstrijd: het tweede team ook een streep, in goud.
+            view.friendly && !rider.own && "shadow-[inset_4px_0_0_var(--tg-vandaag,#b8873d)]",
             // Nog niet langs dit punt: staat op zijn vorige plek.
             rider.gapMs === null && "text-muted-foreground",
           )}
         >
           <span className="w-6 tabular-nums text-muted-foreground">{rider.place ?? "–"}</span>
           <span className="min-w-0 flex-1 truncate">
-            <MemberLink id={rider.own ? view.profiles[String(rider.zwiftId)] : null} className={cn(rider.own && "font-semibold")}>
+            <MemberLink id={rider.own || view.friendly ? view.profiles[String(rider.zwiftId)] : null} className={cn(rider.own && "font-semibold")}>
               {rider.name}
             </MemberLink>
           </span>
@@ -166,7 +168,7 @@ function StartList({ view }: { view: LadderLiveView }) {
           <ul className="divide-y">
             {side.riders.map((rider) => (
               <li key={rider.zwiftId} className="truncate px-3 py-2 text-sm">
-                <MemberLink id={rider.own ? view.profiles[String(rider.zwiftId)] : null}>{rider.name}</MemberLink>
+                <MemberLink id={rider.own || view.friendly ? view.profiles[String(rider.zwiftId)] : null}>{rider.name}</MemberLink>
               </li>
             ))}
           </ul>

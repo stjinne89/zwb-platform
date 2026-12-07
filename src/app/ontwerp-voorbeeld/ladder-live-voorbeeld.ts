@@ -67,5 +67,6 @@ export const LADDER_LIVE_VOORBEELD: LadderLiveOutcome = {
     profiles: { "1": "voorbeeld-1", "3": "voorbeeld-3" },
     incomplete: false,
     noRoute: false,
+    friendly: false,
   },
 };

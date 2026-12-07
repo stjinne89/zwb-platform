@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, ArrowUpRight, Pencil } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Pencil, Shuffle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { readPowerScope } from "@/lib/teams/power-scope-server";
 import { refreshExternalLiveSessions } from "@/lib/live/external-refresh";
@@ -51,6 +51,8 @@ import { zrlFieldOpen } from "@/lib/race-briefing/load";
 import { keyDuration as ladderKeyDuration, ladderRiders, matchupWeights, projectLadder } from "@/lib/club-ladder/briefing";
 import { ladderChallengerFromTitle } from "@/lib/club-ladder/fixture-events";
 import { inLadderLiveWindow } from "@/lib/club-ladder/live";
+import { loadTeamDraw } from "@/lib/team-draw/load";
+import { DrawTeamsCard } from "./_components/draw-teams-card";
 import { ZwiftRacingSignups } from "./_components/zwiftracing-signups";
 import { loadZwiftRacingSignups, startsWithinSignupWindow } from "@/lib/zwiftracing/event-signups";
 import { loadLadderEventRouteAdvice } from "@/lib/club-ladder/route-advice";
@@ -612,6 +614,13 @@ export default async function EventDetailPage({
   // Zolang het parcours nog niet vastligt: welk parcours past ons tegen deze tegenstander.
   // Stond tot 2026-11-11 alleen op de Club Ladder-teampagina. Na de matchup, die de
   // renners van de wedstrijden al ophaalt.
+  // Onderlinge wedstrijd met geloot teams (0387): de teams en de live stand.
+  const teamDraw =
+    event.type !== "ladder" && event.zwift_event_id && user
+      ? await loadTeamDraw(createAdminClient(), event.id).catch(() => null)
+      : null;
+  const drawnTeams = teamDraw?.drawnAt ? teamDraw : null;
+
   const ladderRouteAdvice =
     event.type === "ladder" && event.team_id && user && !isParentEvent && !ladderResult
       ? await loadLadderEventRouteAdvice(createAdminClient(), event.id, event, powerScope).catch(() => null)
@@ -1543,6 +1552,14 @@ export default async function EventDetailPage({
             {eventIsToday && event.gpx_path && (
               <ShareLiveButton eventId={event.id} />
             )}
+            {(drawnTeams || (canManage && (teamDraw || /\s(?:vs\.?|versus)\s/i.test(event.title)))) && (
+              <Link href={`/events/${event.id}/loting`}>
+                <Button type="button" size="sm" variant="outline">
+                  <Shuffle className="size-3.5" />
+                  Loting
+                </Button>
+              </Link>
+            )}
             {canManage && (
               <Link href={`/events/${event.id}/bewerk`}>
                 <Button type="button" size="sm" variant="outline">
@@ -1586,7 +1603,7 @@ export default async function EventDetailPage({
         liveHref={
           event.type === "zrl" && event.team_id && event.zwift_event_id
             ? `/live/zrl/${event.id}`
-            : event.type === "ladder" && event.team_id && event.zwift_event_id && inLadderLiveWindow(Date.parse(event.start_at))
+            : ((event.type === "ladder" && event.team_id) || drawnTeams) && event.zwift_event_id && inLadderLiveWindow(Date.parse(event.start_at))
               ? `/events/${event.id}/live`
               : null
         }
@@ -1901,6 +1918,8 @@ export default async function EventDetailPage({
           <LineupNames riders={ownLineup} className="rounded-lg border bg-card p-3" />
         </section>
       )}
+
+      {drawnTeams && <DrawTeamsCard eventId={event.id} draw={drawnTeams} />}
 
       {ladderResult ? (
         <LadderResultView result={ladderResult} />

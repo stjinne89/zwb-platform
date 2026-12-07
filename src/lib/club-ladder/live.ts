@@ -62,6 +62,8 @@ export type LadderLiveInput = {
   challenger: boolean | null;
   /** Punten op segmenten, per passage van `route`; alleen op een avond met segmentregels (live-segment-rules.ts). */
   segmentRules?: LadderSegmentRule[] | null;
+  /** Punten per finishplek; standaard die van de ladder (10‥1). Een onderlinge wedstrijd telt door tot de laatste (team-draw/draw.ts). */
+  points?: readonly number[];
 };
 
 export type LadderLivePlace = LadderLiveRider & {
@@ -245,7 +247,7 @@ export function ladderLive(input: LadderLiveInput): LadderLive {
       return {
         ...rider,
         place,
-        points: out ? 0 : (LADDER_POINTS[place - 1] ?? 0),
+        points: out ? 0 : ((input.points ?? LADDER_POINTS)[place - 1] ?? 0),
         gapMs: ts === undefined ? null : ts - leaderTs,
         bonus,
       };

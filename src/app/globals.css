@@ -2200,3 +2200,22 @@ html[data-viewport-fout] .tg-tabs-bottom {
     animation: none;
   }
 }
+
+/* Teamloting (events/[id]/loting): confetti als de teams staan. */
+.draw-confetti {
+  animation-name: draw-confetti;
+  animation-timing-function: cubic-bezier(0.3, 0.6, 0.6, 1);
+  animation-fill-mode: both;
+}
+@keyframes draw-confetti {
+  0% {
+    translate: 0 -2rem;
+    rotate: 0deg;
+    opacity: 1;
+  }
+  100% {
+    translate: 1.5rem 32rem;
+    rotate: 540deg;
+    opacity: 0;
+  }
+}
