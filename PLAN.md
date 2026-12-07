@@ -11,7 +11,8 @@ gaat stabiliteit voor nieuwe features.
    ledenpagina (2026-12-08), migratie `0388`.** Eigenaar: "Ja start met ronde
    1". 0388 staat sinds 2026-12-08 op productie (versie `20261207233128`,
    eigenaar: "Ja, toepassen"). `/beheer/omnium` ingelogd nagekeken.
-   **Open:** pushen, de module aanzetten en dan `/clubkampioenschap` bekijken. Ronde 2 (development) en ronde 3 (live stand en automatische
+   Module `clubkampioenschap` op 2026-12-08 op productie aangezet (eigenaar:
+   "Module aanzetten"); de live code kent hem pas na de push. **Open:** pushen. Ronde 2 (development) en ronde 3 (live stand en automatische
    tussensprints) volgen. Zie de ronde met dezelfde naam.
 
 0. **Gebouwd — Teamloting voor een onderlinge ladderwedstrijd (2026-12-07),
@@ -13518,8 +13519,16 @@ In de browser alleen de openbare `/omnium` bekeken (laadt zonder fouten; toont
 beheerder: `/beheer/omnium` toont de keuze "Soort" bij een nieuw seizoen, en het
 bestaande Omnium-seizoen vraagt nog steeds vier onderdelen per editie.
 `/clubkampioenschap` geeft een 404, en dat hoort zo: de module staat uit en de
-modulepoort maakt een uitgezette pagina onvindbaar, ook voor beheer. De
-ledenpagina zelf is dus pas te zien als de module aanstaat.
+modulepoort maakt een uitgezette pagina onvindbaar, ook voor beheer. Daarna
+de module op productie aangezet (eigenaar: "Module aanzetten",
+`club_modules.enabled = true`), vóór de push: de live code kent de sleutel nog
+niet, dus daar verandert niets tot de push. Daarna ingelogd bekeken:
+`/clubkampioenschap` toont "Er staat nog geen clubkampioenschap gepland.", de
+tegel staat onder Club, en het hulpstuk staat op `/hulp/wedstrijden`. Let op:
+`getClub()` bewaart de modulestand tot een uur (`unstable_cache`, tag
+`CLUB_TAG`); een wijziging via SQL in plaats van via Beheer leegt die cache
+niet. De pagina werkte dus eerder dan de tegel en het hulpstuk; lokaal opgelost
+door de datacache te legen.
 
 **Vraag.** De club wil een clubkampioenschap: een korte scratch en een langere
 puntenrace, in vier pennen (A, B, C en Dames), ingedeeld op de pacing category
