@@ -9,10 +9,9 @@ gaat stabiliteit voor nieuwe features.
 
 0. **Gebouwd, niet gepusht — Clubkampioenschap ronde 1: klassen en
    ledenpagina (2026-12-08), migratie `0388`.** Eigenaar: "Ja start met ronde
-   1". 0388 is nog **niet** op productie toegepast; dat moet vóór de push,
-   anders breken `/beheer/omnium` en `/omnium` (kolom `kind`). **Open:** 0388
-   toepassen (na akkoord), daarna in de browser nakijken, pushen, de module
-   aanzetten. Ronde 2 (development) en ronde 3 (live stand en automatische
+   1". 0388 staat sinds 2026-12-08 op productie (versie `20261207233128`,
+   eigenaar: "Ja, toepassen"). **Open:** ingelogd nakijken (`/beheer/omnium`,
+   `/clubkampioenschap`), pushen, de module aanzetten. Ronde 2 (development) en ronde 3 (live stand en automatische
    tussensprints) volgen. Zie de ronde met dezelfde naam.
 
 0. **Gebouwd — Teamloting voor een onderlinge ladderwedstrijd (2026-12-07),
@@ -13506,12 +13505,17 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ### Gebouwd — Clubkampioenschap ronde 1: klassen en ledenpagina
 
 **2026-12-08, migratie `0388_club_championship.sql`.** Commit: zie
-`git log -- src/lib/omnium/kinds.ts`. Niet gepusht. **0388 is nog niet op
-productie toegepast** en niet tegen Supabase getest (geen Docker of
+`git log -- src/lib/omnium/kinds.ts`. Niet gepusht. **0388 staat op productie**
+sinds 2026-12-08 (versie `20261207233128`, via de connector; eigenaar: "Ja,
+toepassen"). Nagekeken met SQL: het bestaande seizoen kreeg `kind = 'omnium'`,
+de unieke index op `(kind) where is_current` staat, de tien `*_public_read`-policies
+en de vier leesfuncties bestaan, en `club_modules` heeft
+`clubkampioenschap = false`. Lokaal niet tegen Supabase getest (geen Docker of
 `config.toml`); de baseline-test en
 `tests/unit/omnium-club-championship-migration.test.ts` spelen hem af op PGlite.
-Niet in de browser bekeken: de app draait tegen productie, en daar ontbreekt de
-kolom tot 0388 er staat.
+In de browser alleen de openbare `/omnium` bekeken (laadt zonder fouten; toont
+"not announced", want het enige seizoen is niet gepubliceerd). De ingelogde
+pagina's (`/beheer/omnium`, `/clubkampioenschap`) zijn nog niet bekeken.
 
 **Vraag.** De club wil een clubkampioenschap: een korte scratch en een langere
 puntenrace, in vier pennen (A, B, C en Dames), ingedeeld op de pacing category
