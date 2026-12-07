@@ -8,9 +8,9 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 gaat stabiliteit voor nieuwe features.
 
 0. **Gebouwd — "Laatst bijgewerkt" van Belasting naar Vandaag (2026-12-07),
-   geen migratie.** Lokaal gecommit in de worktree
-   `move-update-timestamp-line-57e5b1`, niet gepusht. Eigenaar: "kunnen we dat
-   verhuizen naar vandaag van zwbeter". **Open:** pushen; op een telefoon
+   geen migratie.** Op 2026-12-07 gepusht naar `main` (`ab075bf8` plus de
+   PLAN-commit; eigenaar: "Ja, push"). Eigenaar: "kunnen we dat
+   verhuizen naar vandaag van zwbeter". **Open:** op een telefoon
    nakijken of het regeltje op één of twee regels netjes leest. Zie de ronde
    met dezelfde naam.
 
@@ -13464,7 +13464,8 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Gebouwd — "Laatst bijgewerkt" van Belasting naar Vandaag
 
-**2026-12-07, geen migratie.** Lokaal gecommit, niet gepusht.
+**2026-12-07, geen migratie, commit `ab075bf8`.** Op 2026-12-07 gepusht naar
+`main` (eigenaar: "Ja, push").
 
 **Wat.** Het blok "Laatst opgehaald" (Strava-ritten en hersteldata, elk met een
 eigen link) stond bovenaan `/zwbeter-worden/belasting`. Het is nu één klein
