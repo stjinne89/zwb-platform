@@ -6,11 +6,14 @@ export const maxDuration = 30;
 
 // Start de achtergrond-AI voor "pas je training van vandaag aan". Polling loopt
 // via /api/training/ai-draft/[generationId] (gedeeld met de trainer-flow).
+// Met alleen minder tijd is het meteen klaar (`direct`, zonder generatie).
 export async function POST(request: Request) {
   try {
     const formData = await request.formData();
     const result = await startTodayAdjustmentDraft(formData);
-    return NextResponse.json(result, { status: result.ok ? 202 : 400 });
+    return NextResponse.json(result, {
+      status: result.ok ? ("direct" in result ? 200 : 202) : 400,
+    });
   } catch (err) {
     return NextResponse.json(
       {

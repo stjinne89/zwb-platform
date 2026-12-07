@@ -77,6 +77,7 @@ import {
   zrlPlanSpecificityCautions,
 } from "@/lib/training/specificity";
 import { pushPlanWorkoutsToIntervals } from "@/lib/training/publish";
+import { shortenTodayWorkout } from "@/lib/training/shorten-today";
 import type { AiTrigger } from "@/lib/ai/usage";
 import { TARGET_TIME_GOAL_TYPES } from "@/lib/training/goal-target-types";
 import { amsterdamDayKey, endOfWeekKey } from "@/lib/training/zwbeterworden";
@@ -128,6 +129,9 @@ type TrainingDraftResult =
       intervalsUrl?: string | null;
     }
   | { ok: false; error: string };
+
+/** "Pas vandaag aan" zonder AI afgehandeld: alleen minder tijd. */
+type TodayAdjustmentDirect = { ok: true; direct: true; message: string };
 
 type AiGenerationRow = {
   id: string;
@@ -1048,7 +1052,7 @@ export async function generateAiDraftFromForm(formData: FormData): Promise<Train
 // serverless-timeout die de oude synchrone versie liet crashen.
 export async function startTodayAdjustmentDraft(
   formData: FormData,
-): Promise<TrainingDraftResult> {
+): Promise<TrainingDraftResult | TodayAdjustmentDirect> {
   const clubTexts = (await getClub()).texts;
   try {
     const { user } = await currentUser();
@@ -1067,11 +1071,24 @@ export async function startTodayAdjustmentDraft(
         ? feelingRaw
         : null;
     const note = optionalString(formData.get("note"));
+    const today = amsterdamDayKey();
+
+    // Alleen minder tijd: inkorten zoals "Duur aanpassen", de intervallen
+    // blijven staan (shorten-today.ts). Moe, fris of een notitie gaan naar de AI.
+    if (availableMinutes != null && (feeling == null || feeling === "normal") && !note) {
+      const shortened = await shortenTodayWorkout(admin, user.id, today, availableMinutes);
+      if (shortened.kind === "shortened") {
+        revalidatePath("/zwbeter-worden", "layout");
+        return { ok: true, direct: true, message: `Ingekort tot ${shortened.minutes} minuten.` };
+      }
+      if (shortened.kind === "fits") {
+        return { ok: true, direct: true, message: "Je training past al in die tijd." };
+      }
+    }
 
     // Actief schema van de renner zelf (gepubliceerd > goedgekeurd), nog lopend.
     // Alleen basisplannen: een eerdere aanpassing is geen schema om op voort te
     // bouwen, en zou de parent-keten nodeloos verlengen.
-    const today = amsterdamDayKey();
     const { data: plans } = await admin
       .from("training_plans")
       .select("id, goal_id, trainer_id, status, end_date, title")

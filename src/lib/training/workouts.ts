@@ -564,7 +564,7 @@ function expandRepeatedBlocks(blocks: WorkoutBlock[]) {
 }
 
 /** Blokken die meegeven als een training korter of langer moet. */
-const FLEXIBLE_INTENSITIES = new Set<WorkoutIntensity>(["recovery", "endurance"]);
+export const FLEXIBLE_INTENSITIES = new Set<WorkoutIntensity>(["recovery", "endurance"]);
 
 /**
  * Een training op een andere duur zetten zonder de kern aan te tasten: eerst

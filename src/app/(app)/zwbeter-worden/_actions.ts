@@ -40,11 +40,11 @@ import {
   blocksFromForm,
   normalizeWorkoutBlocks,
   resizeBlocks,
-  retitleForDuration,
   WORKOUT_INTENSITIES,
   type WorkoutIntensity,
 } from "@/lib/training/workouts";
 import { fitScheduleToAvailability } from "@/lib/training/availability-fit";
+import { writeWorkoutDuration } from "@/lib/training/shorten-today";
 import {
   joinRide,
   relinkRide,
@@ -1616,22 +1616,16 @@ export async function setWorkoutDuration(formData: FormData) {
 
     const intensity = workout.intensity as WorkoutIntensity;
     const blocks = resizeBlocks(normalizeWorkoutBlocks(workout.structure_json, intensity), minutes);
-    const { error } = await admin
-      .from("training_workouts")
-      .update({
-        title: retitleForDuration(String(workout.title ?? ""), minutes),
-        duration_minutes: minutes,
-        structure_json: blocks,
-        member_duration_minutes: minutes,
-        publish_status: "pending",
-        publish_error: null,
-      })
-      .eq("id", workoutId);
-    if (error) throw new Error(error.message);
-
-    if (workout.intervals_event_id) {
-      await pushWorkoutToIntervals(admin, workoutId).catch(() => null);
-    }
+    await writeWorkoutDuration(
+      admin,
+      {
+        id: workoutId,
+        title: (workout.title as string | null) ?? null,
+        intervals_event_id: (workout.intervals_event_id as string | null) ?? null,
+      },
+      minutes,
+      blocks,
+    );
     revalidatePath("/zwbeter-worden", "layout");
     return { ok: true as const };
   } catch (err) {

@@ -730,12 +730,25 @@ export function SchemaHelp() {
           <article className="rounded-md border bg-background p-4">
             <h3 className="text-sm font-semibold">Een dag aanpassen</h3>
             <p className="mt-2 text-sm text-muted-foreground">
-              Met <strong className="text-foreground">Aanpassen</strong> op de
-              trainingspagina geef je door hoeveel tijd je vandaag hebt en hoe je
-              je voelt; de AI herschrijft de sessie van vandaag. Die gaat direct
-              naar intervals.icu, waar de oude training van die dag verdwijnt,
-              en je kunt meteen doorklikken. Je trainer krijgt bericht en kijkt
-              achteraf of de rest van de week nog past. Heb je helemaal geen
+              Met <strong className="text-foreground">Pas vandaag aan</strong> op
+              de trainingspagina geef je door hoeveel tijd je vandaag hebt en hoe
+              je je voelt.
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Heb je alleen minder tijd (gevoel Normaal, geen notitie), dan wordt
+              de training van vandaag meteen ingekort, net als met{" "}
+              <strong className="text-foreground">Duur aanpassen</strong>: de
+              intervallen blijven staan, in- en uitrijden en het herstel ertussen
+              worden korter. Past de training al in je tijd, dan verandert er
+              niets. Past de kern er niet meer in, dan maakt de AI een kortere
+              vorm.
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Kies je Moe of Fris, of schrijf je een notitie, dan herschrijft de
+              AI de sessie van vandaag en kijkt daarbij ook naar je herstel. Die
+              gaat direct naar intervals.icu, waar de oude training van die dag
+              verdwijnt, en je kunt meteen doorklikken. Je trainer krijgt bericht
+              en kijkt achteraf of de rest van de week nog past. Heb je helemaal geen
               tijd, kies dan <strong className="text-foreground">Rustdag</strong>:
               de training van vandaag vervalt en verdwijnt ook uit intervals.icu.
             </p>

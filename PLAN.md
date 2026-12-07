@@ -7,6 +7,15 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — "Pas vandaag aan" kort in zoals Duur aanpassen
+   (2026-12-07), geen migratie.** Op 2026-12-07 gepusht naar `main`
+   (eigenaar: "Ja, push"). Melding van
+   een lid via de eigenaar: "Pas vandaag aan" maakte van een sweet spot altijd
+   rustige duur, "Duur aanpassen" houdt de blokjes. Eigenaar: "Ja, bouw het".
+   **Open:** na de deploy op een dag met een intervaltraining alleen minder
+   tijd invullen en nakijken dat de blokken in intervals.icu staan. Zie de
+   ronde met dezelfde naam.
+
 0. **Gebouwd — "Laatst bijgewerkt" van Belasting naar Vandaag (2026-12-07),
    geen migratie.** Op 2026-12-07 gepusht naar `main` (`ab075bf8` plus de
    PLAN-commit; eigenaar: "Ja, push"). Eigenaar: "kunnen we dat
@@ -13461,6 +13470,75 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Gebouwd — "Pas vandaag aan" kort in zoals Duur aanpassen
+
+**2026-12-07. Geen migratie.** Op 2026-12-07 gepusht naar `main` (eigenaar:
+"Ja, push"; zie `git log -- src/lib/training/shorten-today.ts`).
+
+**Aanleiding.** Een lid had sweet spot staan, maar minder tijd. Met "Pas vandaag
+aan" werd het rustige duur, met "Duur aanpassen" bij de training zelf blijven de
+blokken staan. In productie (alleen gelezen) op 5 december: Sweet spot 4x12 van
+120 minuten, drie keer 90 minuten ingevuld (gevoel normaal, daarna twee keer
+fris). De AI gaf twee keer "Rustige duur 90 min" (één keer niets), met als reden
+readiness 45 en wellness "fatigued": de dagprompt kiest bij tegenstrijdige
+signalen de voorzichtige optie, ook tegen "fris" van het lid in. Op 27 november
+hield de AI bij een ander lid wel de kern (3x20 werd 2x20). De keuze zelf werkt
+dus wel. Het probleem is dat elke aanpassing het herstel opnieuw laat
+beoordelen, ook als het lid alleen minder tijd heeft.
+
+**Wat.**
+- `startTodayAdjustmentDraft()`: met minuten ingevuld, gevoel Normaal en geen
+  notitie gaat het eerst naar `shortenTodayWorkout()`
+  (`src/lib/training/shorten-today.ts`, nieuw), zonder AI:
+  - precies één geplande schematraining vandaag (geen test, eigen rit of
+    clubevent, geen tweede training): anders naar de AI;
+  - evenveel of meer minuten dan gepland: niets verandert ("Je training past
+    al in die tijd."). Beschikbaarheid is een plafond, geen doel;
+  - minder minuten en de kern past (`shortenKeepingCore`): `resizeBlocks`, de
+    titel schuift mee, `member_duration_minutes` wordt gezet zoals bij Duur
+    aanpassen, en de training gaat opnieuw naar intervals.icu ("Ingekort tot
+    90 minuten.");
+  - past de kern niet, of is het minder dan 15 minuten (de grens van
+    `member_duration_minutes`, 0297), dan gaat het zoals eerst naar de AI.
+- De kern past als de meegevende blokken (herstel, duur) na het inkorten nog
+  minstens de helft van hun lengte hebben (`MIN_FLEXIBLE_SHARE = 0.5`).
+  `resizeBlocks` krimpt alle meegevende blokken met dezelfde factor, ook het
+  herstel tussen de series; daaronder wordt het een andere training. Een rit
+  zonder kern (rustige duur, herstel) past altijd.
+- `writeWorkoutDuration()` is de gedeelde schrijfstap; `setWorkoutDuration()`
+  (Duur aanpassen) gebruikt hem nu ook.
+- De route `/api/training/today-adjustment` geeft 200 met `direct: true`; het
+  formulier toont de melding en ververst zonder te pollen.
+- `/hulp` ("Een dag aanpassen") beschrijft de twee routes en noemt de knop bij
+  zijn naam ("Pas vandaag aan", er stond "Aanpassen").
+
+**Bewust niet gebouwd.**
+- **"Fris" van het lid zwaarder laten wegen dan een afgeleide readiness.** Op
+  5 december overrulede readiness 45 het gevoel fris. Dat is een
+  trainingsinhoudelijke keuze en hoort niet in deze ronde; voorgelegd, niet
+  besloten.
+- **Een slimmere inkorting die eerst inrijden, uitrijden en lange duurblokken
+  krimpt en het herstel tussen de series laat staan.** Dan zou een sweet spot
+  van 240 minuten met veel duur ertussen ook naar 120 kunnen. Nu gaat die naar
+  de AI. Gekozen voor hetzelfde gedrag als Duur aanpassen, dat de leden kennen.
+- **Geen generatie of trainersbericht bij de snelle route.** Het is dezelfde
+  handeling als Duur aanpassen, en die heeft dat ook niet.
+
+**Wat niet meer waar is.** In de ronde "Duur aanpassen zet een training niet
+meer vast" staat dat dag-aanpassingen de duurwens niet overnemen. Dat blijft
+gelden voor de AI-route. De snelle route zet de wens zelf, net als Duur
+aanpassen.
+
+**Geverifieerd.** `tests/unit/shorten-today.test.ts` (nieuw) en
+`workout-resize.test.ts` groen. ESLint op de gewijzigde bestanden schoon.
+Typecheck schoon, op `uqr` na: dat pakket ontbreekt in de gedeelde
+`node_modules` en staat los van deze ronde. Volledige unit-suite: vier
+bestanden faalden in de volle run (time-outs onder belasting) en slagen los.
+
+**Niet geverifieerd.** Niet in de browser bekeken en niet tegen productie
+gedraaid: de snelle route schrijft in het schema van het lid en duwt naar
+intervals.icu.
 
 ### Gebouwd — "Laatst bijgewerkt" van Belasting naar Vandaag
 
@@ -32458,8 +32536,10 @@ door Rolf verwijderd). Bart had er vier gehad, Rolf, Mathijs en Remco elk nog
 - `insertPlanWorkouts()` (nieuw schema en herziening, `keepDurationWishes`)
   geeft de eerste nieuwe training van een dag met een wens die duur, ook boven
   de beschikbaarheid van die dag, en neemt de wens mee naar de nieuwe rij. Een
-  dag met 0 minuten blijft leeg. Dag-aanpassing en dagvoorstel nemen de wens
-  niet over: die zijn zelf een nieuwere keuze over die dag.
+  dag met 0 minuten blijft leeg. Dag-aanpassing (AI) en dagvoorstel nemen de
+  wens niet over: die zijn zelf een nieuwere keuze over die dag. Sinds
+  2026-12-07 zet "Pas vandaag aan" met alleen minder tijd de wens zelf (ronde
+  "Pas vandaag aan kort in zoals Duur aanpassen").
 - `supersedableWorkouts()`: een training met wens valt alleen weg als het
   nieuwe schema die dag iets neerzet. Laat de herziening de dag leeg, dan blijft
   de training van het lid staan.

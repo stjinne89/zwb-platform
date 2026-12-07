@@ -81,8 +81,18 @@ export function AdjustTodayForm({
         credentials: "same-origin",
       });
       const isJson = response.headers.get("content-type")?.includes("application/json");
-      const payload = isJson ? ((await response.json()) as DraftPayload) : null;
+      const payload = isJson
+        ? ((await response.json()) as DraftPayload & { direct?: boolean })
+        : null;
 
+      // Alleen minder tijd: de server heeft de training meteen ingekort.
+      if (response.ok && payload?.ok && payload.direct) {
+        setResult(payload.message ?? null);
+        setIntervalsUrl(null);
+        setOpen(false);
+        router.refresh();
+        return;
+      }
       if (!response.ok || !payload?.ok || !payload.generationId) {
         setError(payload?.error ?? "Voorstel maken is mislukt.");
         return;
