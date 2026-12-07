@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { AutoRefresh } from "@/app/omnium/_components/auto-refresh";
 import { tegelsFontVariables } from "@/components/tegels/font";
 import { getClub } from "@/lib/club";
@@ -70,6 +70,7 @@ export async function StreamOverlay({
   hole = null,
   cam = null,
   refreshSeconds,
+  preshow = null,
 }: {
   title: string;
   /** De kleine regel boven de titel, bv. "Live · Club Ladder". */
@@ -95,6 +96,8 @@ export async function StreamOverlay({
   cam?: { width: number; height: number } | null;
   /** null: niet meer verversen (de uitslag staat vast). */
   refreshSeconds: number | null;
+  /** Het voorprogramma over het hele kader (stream-preshow.tsx), voor de start. */
+  preshow?: ReactNode;
 }) {
   const [{ settings, texts }, sponsors] = await Promise.all([
     getClub(),
@@ -143,6 +146,7 @@ export async function StreamOverlay({
         {look === "rugnummer" && <RugnummerOverlay parts={parts} />}
         {look === "zeefdruk" && <ZeefdrukOverlay parts={parts} />}
         {look === "strip" && <StripOverlay parts={parts} />}
+        {preshow}
       </main>
     );
   }
@@ -186,6 +190,7 @@ export async function StreamOverlay({
         )}
         {stand && <StandRows stand={stand} />}
       </section>
+      {preshow}
     </main>
   );
 }

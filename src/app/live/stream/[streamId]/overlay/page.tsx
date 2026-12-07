@@ -11,6 +11,9 @@ import { loadZrlLive } from "@/lib/zrl-live/snapshot";
 import { loadLadderLive } from "@/lib/club-ladder/live-load";
 import { ladderOverlayRows, ladderOverlayStatus } from "@/lib/club-ladder/live";
 import { loadTeamDraw } from "@/lib/team-draw/load";
+import { PRESHOW_FROM_MS, PRESHOW_UNTIL_MS } from "@/lib/youtube-live/preshow";
+import { loadPreshow } from "@/lib/youtube-live/preshow-load";
+import { StreamPreshow } from "@/components/livestream/stream-preshow";
 
 // De OBS-overlay van één stream (0341). Openbaar, want OBS logt niet in; de
 // link bevat alleen de id van de stream. event_streams is niet voor iedereen
@@ -23,7 +26,8 @@ import { loadTeamDraw } from "@/lib/team-draw/load";
 // ultrawide Zwift-beeld (0359) de indeling met een balk boven en onder, ook in
 // het voorbeeld; ?size= toont een andere maat. Met de webcamschakelaar (0373)
 // een gat linksonder voor de webcam en een kortere stand; ?cam=1 of ?cam=0
-// voor een voorbeeld.
+// voor een voorbeeld. Bij een ladderrace of onderlinge wedstrijd sinds
+// 2026-12-08 het voorprogramma over het hele kader (youtube-live/preshow.ts).
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -108,23 +112,47 @@ export default async function StreamOverlayPage({ params, searchParams }: PagePr
   const kopman = look === "strip" ? await loadKopman(admin, stream.profile_id) : null;
   const title = overlayTitle(event.title);
   const status = overlayStatus({ type: event.type, startAt: event.start_at, endAt: event.end_at, distanceKm, now: new Date() });
-  const plain = <StreamOverlay title={title} status={status} info={info} theme={theme} look={look} route={route} stand={null} kopman={kopman} scale={scale} layout={layout} hole={hole} cam={cam} refreshSeconds={refreshSeconds} />;
 
   // Een onderlinge wedstrijd met geloot teams (0387) telt als ladderrace.
-  const friendly =
+  const draw =
     event.type !== "zrl" && event.type !== "ladder" && event.zwift_event_id
-      ? Boolean((await loadTeamDraw(admin, event.id).catch(() => null))?.drawnAt)
-      : false;
-  const hasStand = ((event.type === "zrl" || event.type === "ladder") && Boolean(event.team_id && event.zwift_event_id)) || friendly;
-  if (!hasStand) return plain;
+      ? await loadTeamDraw(admin, event.id).catch(() => null)
+      : null;
+  const friendly = Boolean(draw?.drawnAt);
+  const isLadder = (event.type === "ladder" && Boolean(event.team_id && event.zwift_event_id)) || friendly;
+
+  // Het voorprogramma (2026-12-08): thumbnail, loting, renners en verwachte
+  // uitslag tot een minuut voor de start. ?t=300 speelt het af alsof de start
+  // over 300 seconden is, om te testen zonder geplande stream.
+  const startAt = Date.parse(event.start_at);
+  const realNow = new Date().getTime();
+  const testSeconds = typeof query.t === "string" && /^\d{1,4}$/.test(query.t) ? Number(query.t) : null;
+  const clockNow = testSeconds !== null ? startAt - testSeconds * 1000 : realNow;
+  const untilStart = startAt - clockNow;
+  const inPreshow = isLadder && !preview && untilStart <= PRESHOW_FROM_MS && untilStart > PRESHOW_UNTIL_MS;
+
+  const ladder =
+    isLadder && (stream.overlay_stand !== false || inPreshow) ? await loadLadderLive(event.id, clockNow).catch(() => null) : null;
+  const view = ladder?.status === "ok" ? ladder.view : null;
+  const preshowData = inPreshow
+    ? await loadPreshow(admin, {
+        startAt,
+        thumbnail: `/live/stream/${streamId}/thumbnail`,
+        routeId: event.zwift_route_id,
+        laps: route?.laps ?? event.laps,
+        draw: friendly ? draw : null,
+        ladder: friendly ? null : view,
+      }).catch(() => null)
+    : null;
+  const preshow = preshowData ? <StreamPreshow preshow={preshowData} clockOffsetMs={clockNow - realNow} /> : null;
+
+  const plain = <StreamOverlay title={title} status={status} info={info} theme={theme} look={look} route={route} stand={null} kopman={kopman} scale={scale} layout={layout} hole={hole} cam={cam} refreshSeconds={refreshSeconds} preshow={preshow} />;
+  if (!isLadder && !(event.type === "zrl" && event.team_id && event.zwift_event_id)) return plain;
 
   // Ladderrace: de score en de tien renners bij de laatste boog. Buiten het
   // venster van de live stand (een kwartier voor tot drie uur na de start) het kader zonder stand.
-  if (event.type === "ladder" || friendly) {
-    if (stream.overlay_stand === false) return plain;
-    const ladder = await loadLadderLive(event.id).catch(() => null);
-    if (ladder?.status !== "ok") return plain;
-    const { view } = ladder;
+  if (isLadder) {
+    if (stream.overlay_stand === false || !view) return plain;
     return (
       <StreamOverlay
         title={title}
@@ -140,22 +168,23 @@ export default async function StreamOverlayPage({ params, searchParams }: PagePr
         hole={hole}
         cam={cam}
         refreshSeconds={refreshSeconds}
+        preshow={preshow}
       />
     );
   }
 
   const outcome = await loadZrlLive(event.id);
   if (outcome.status !== "ok") return plain;
-  const { view } = outcome;
+  const zrl = outcome.view;
   return (
     <StreamOverlay
       title={title}
-      status={zrlStatus(view)}
+      status={zrlStatus(zrl)}
       info={info}
       theme={theme}
       look={look}
       route={route}
-      stand={stream.overlay_stand !== false ? { view, teams: rows } : null}
+      stand={stream.overlay_stand !== false ? { view: zrl, teams: rows } : null}
       kopman={kopman}
       scale={scale}
       layout={layout}

@@ -180,16 +180,19 @@ export function parseDrawRiders(value: unknown): DrawRider[] {
   });
 }
 
-/** De vier duren in de show, zoals in de ladder-matchup. */
-export const DRAW_POWER_KEYS = ["s15", "m1", "m5", "m20"] as const;
+/**
+ * De duren in de show: die van de ladder-matchup, plus 2 minuten sinds het
+ * voorprogramma van de stream (eigenaar 2026-12-08).
+ */
+export const DRAW_POWER_KEYS = ["s15", "m1", "m2", "m5", "m20"] as const;
 export type DrawPowerKey = (typeof DRAW_POWER_KEYS)[number];
-export const DRAW_POWER_LABELS: Record<DrawPowerKey, string> = { s15: "15 s", m1: "1 min", m5: "5 min", m20: "20 min" };
+export const DRAW_POWER_LABELS: Record<DrawPowerKey, string> = { s15: "15 s", m1: "1 min", m2: "2 min", m5: "5 min", m20: "20 min" };
 /** W/kg per duur; null waar geen bron een waarde had. */
 export type DrawPower = Record<DrawPowerKey, number | null>;
 
 /** Gemiddelde W/kg per duur over de renners die er een waarde voor hebben. */
 export function teamPowerMeans(riders: DrawRider[], power: Record<string, DrawPower | null>): DrawPower {
-  const out = { s15: null, m1: null, m5: null, m20: null } as DrawPower;
+  const out = { s15: null, m1: null, m2: null, m5: null, m20: null } as DrawPower;
   for (const key of DRAW_POWER_KEYS) {
     const values = riders.map((rider) => power[rider.profileId]?.[key]).filter((v): v is number => v != null);
     out[key] = values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : null;

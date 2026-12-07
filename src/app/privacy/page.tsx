@@ -149,6 +149,12 @@ export default function PrivacyPage() {
             punten van de tien renners ook in de overlay van die stream, en zien
             de kijkers ze dus ook. Dat bewaren we niet in de database, alleen
             even in een cache; na de race geldt de uitslag van de ladder.
+            Tot een minuut voor de start toont die overlay een voorprogramma:
+            per deelnemer naam, ploeg, avatar (niet als je die op je profiel
+            verbergt), beste W/kg over 15 seconden en 1, 2, 5 en 20 minuten en
+            de verwachte uitslag; bij een onderlinge wedstrijd met geloot teams
+            ook de loting met ieders zMAP. Van renners van andere clubs alleen de
+            naam en de W/kg van ZwiftRacing, zonder foto.
           </li>
           <li>
             <strong>ZRL-teamgegevens van WTRL:</strong> voor de ZRL-teams nemen

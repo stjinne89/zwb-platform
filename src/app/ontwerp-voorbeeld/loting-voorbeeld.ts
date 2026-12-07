@@ -1,4 +1,5 @@
-import { drawTeams, type DrawCandidate } from "@/lib/team-draw/draw";
+import { drawTeams, friendlyPoints, type DrawCandidate, type DrawPower } from "@/lib/team-draw/draw";
+import { preshowForecast, type Preshow, type PreshowRider } from "@/lib/youtube-live/preshow";
 
 // Voorbeeldloting voor /ontwerp-voorbeeld?scherm=loting; verzonnen namen.
 const NAMES: Array<[string, number | null]> = [
@@ -38,7 +39,33 @@ export const LOTING_VOORBEELD = {
   power: Object.fromEntries(
     candidates.map((c) => [
       c.profileId,
-      c.zmap == null ? null : { s15: c.zmap * 2.2, m1: c.zmap * 1.45, m5: c.zmap * 0.98, m20: c.zmap * 0.82 },
+      c.zmap == null ? null : { s15: c.zmap * 2.2, m1: c.zmap * 1.45, m2: c.zmap * 1.2, m5: c.zmap * 0.98, m20: c.zmap * 0.82 },
     ]),
-  ) as Record<string, { s15: number | null; m1: number | null; m5: number | null; m20: number | null } | null>,
+  ) as Record<string, DrawPower | null>,
 };
+
+/** Het voorprogramma van de stream met dezelfde loting (?scherm=voorprogramma&t=300). */
+export function voorprogrammaVoorbeeld(startAt: number): Preshow {
+  const riders: PreshowRider[] = LOTING_VOORBEELD.riders
+    .filter((rider) => rider.team)
+    .map((rider) => ({
+      key: rider.profileId,
+      name: rider.name,
+      team: rider.team!,
+      zmap: rider.zmap,
+      avatar: LOTING_VOORBEELD.avatars[rider.profileId] ?? null,
+      power: LOTING_VOORBEELD.power[rider.profileId] ?? null,
+      pot: rider.pot,
+    }));
+  const ratings = new Map(riders.map((rider) => [rider.key, rider.zmap]));
+  return {
+    startAt,
+    teamA: LOTING_VOORBEELD.teamA,
+    teamB: LOTING_VOORBEELD.teamB,
+    label: "Friendly",
+    draw: true,
+    riders,
+    forecast: preshowForecast(riders, ratings, friendlyPoints(riders.length)),
+    thumbnail: "/og-default.png",
+  };
+}

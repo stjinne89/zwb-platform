@@ -33,13 +33,13 @@ function mean(riders: DrawRider[]) {
   return known.length ? known.reduce((sum, rider) => sum + (rider.zmap ?? 0), 0) / known.length : null;
 }
 
-const POWER_SHORT: Record<(typeof DRAW_POWER_KEYS)[number], string> = { s15: "15s", m1: "1m", m5: "5m", m20: "20m" };
+const POWER_SHORT: Record<(typeof DRAW_POWER_KEYS)[number], string> = { s15: "15s", m1: "1m", m2: "2m", m5: "5m", m20: "20m" };
 const fmt1 = (value: number | null | undefined) => (value == null ? "–" : value.toFixed(1));
 
-/** 15 s, 1, 5 en 20 min in W/kg, in vier kolommen; met `labels` de duur erboven. */
+/** 15 s, 1, 2, 5 en 20 min in W/kg, in vijf kolommen; met `labels` de duur erboven. */
 function PowerRow({ power, labels, className }: { power: DrawPower | null | undefined; labels?: boolean; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-4 gap-1 text-center tabular-nums", className)}>
+    <div className={cn("grid grid-cols-5 gap-1 text-center tabular-nums", className)}>
       {DRAW_POWER_KEYS.map((key) => (
         <div key={key} className="min-w-0">
           {labels && <div className="text-[0.625rem] uppercase tracking-wide opacity-60">{POWER_SHORT[key]}</div>}
@@ -94,7 +94,7 @@ export function DrawShow({
   riders: DrawRider[];
   /** Per profiel de avatar; null = initialen. */
   avatars: Record<string, string | null>;
-  /** Per profiel W/kg over 15 s, 1, 5 en 20 min; null zonder bron. */
+  /** Per profiel W/kg over 15 s, 1, 2, 5 en 20 min; null zonder bron. */
   power: Record<string, DrawPower | null>;
   startHidden: boolean;
   canReset: boolean;
@@ -225,9 +225,9 @@ export function DrawShow({
                     return (
                       <div
                         key={rider.profileId}
-                        className="absolute left-1/2 top-1/2 w-40 transition-transform ease-out motion-reduce:transition-none"
+                        className="absolute left-1/2 top-1/2 w-44 transition-transform ease-out motion-reduce:transition-none"
                         style={{
-                          transform: `translate(calc(-50% + ${side * 5.25}rem), -50%) scale(${landed ? 1.06 : 1}) rotate(${phase === "shuffle" ? side * 3 : 0}deg)`,
+                          transform: `translate(calc(-50% + ${side * 5.75}rem), -50%) scale(${landed ? 1.06 : 1}) rotate(${phase === "shuffle" ? side * 3 : 0}deg)`,
                           transitionDuration: phase === "shuffle" ? "140ms" : "380ms",
                         }}
                       >

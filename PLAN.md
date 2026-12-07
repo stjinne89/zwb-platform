@@ -1,6 +1,6 @@
 # ZWB Platform — Plan & Status
 
-## Actieve volgorde (bijgewerkt 2026-12-07)
+## Actieve volgorde (bijgewerkt 2026-12-08)
 
 Alleen wat nu openstaat, in volgorde. De rondes hieronder en "Bekende open
 dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
@@ -42,8 +42,13 @@ gaat stabiliteit voor nieuwe features.
    "Ik zou ook graag de avatar van elk lid integreren in de show") en de
    W/kg over 15 s, 1, 5 en 20 min per renner en team (eigenaar: "zodat er
    meer te zien is"), op 2026-12-07 gepusht naar `main` (`5499af31`,
-   `7d68cbac`, `3131e6ca`; eigenaar: "Ja, push"). **Open:**
-   Nicks zMAP invullen, vlak voor de race nog eens ophalen, de loting trekken
+   `7d68cbac`, `3131e6ca`; eigenaar: "Ja, push"). Op 2026-12-08 een
+   voorprogramma in de stream-overlay (thumbnail, loting, renners met W/kg
+   over 15 s tot 20 min, verwachte uitslag, in een lus tot een minuut voor de
+   start; eigenaar: "Ja bouwen"), lokaal gecommit, nog niet gepusht.
+   **Open:** het voorprogramma pushen,
+   Nicks zMAP invullen, vlak voor de race nog eens ophalen, de loting trekken,
+   het voorprogramma met `?t=300` in OBS bekijken,
    en woensdag de live stand, de overlay en de mod nakijken. Zie de ronde met
    dezelfde naam.
 
@@ -13765,14 +13770,16 @@ in"), potten op zMAP, en "Iedereen scoort".
   meteen in de show. De initialen zijn een `div`: de tegels maken een ronde
   `span` recht. In de voorbeeldpagina bekeken; het kopman-plaatje van een
   echt lid laadt lokaal (200, png).
-- **15 s, 1, 5 en 20 min in de show.** Elke kaart toont onder het zMAP de
-  W/kg over die vier duren, elke teamkolom het gemiddelde per duur (over wie
+- **15 s, 1, 5 en 20 min in de show** (sinds 2026-12-08 ook 2 min, voor het
+  voorprogramma hieronder; de 2 min is de hoogste van `power_wkg.m2` en
+  `wkg_2m`, met dezelfde regel als `bestPower`). Elke kaart toont onder het zMAP de
+  W/kg over die duren, elke teamkolom het gemiddelde per duur (over wie
   een waarde heeft), en elke renner in de teamlijst een regel met zijn vier
   waarden. Bron per duur de hoogste van ZwiftRacing (`zwift_rider_metrics`)
   en intervals.icu (`rider_power_profiles`, W/kg), via `bestPower` zoals de
   ZRL-ranking (`loadDrawPower`). Niet in de loting bewaard en niet in de
   indeling gebruikt: die blijft op zMAP. Zonder bron een streepje (Nick op
-  9 december). De kaarten zijn daarvoor iets breder geworden (`w-40`). In de
+  9 december). De kaarten zijn daarvoor iets breder geworden (`w-40`, met 2 min `w-44`). In de
   voorbeeldpagina op desktop en telefoon bekeken, met verzonnen waarden.
 - **zMAP met de hand.** Wie geen zMAP heeft (ladder, ZwiftRacing,
   intervals.icu en WTRL leveren niets), krijgt in de pottenlijst een
@@ -13822,6 +13829,43 @@ in"), potten op zMAP, en "Iedereen scoort".
   geïnstalleerd. De query op `event_team_draws` met `events!inner` is tegen
   productie gedraaid (alleen lezen); overlay en mod zelf zijn niet met een
   echte race bekeken.
+
+- **Voorprogramma in de stream (2026-12-08), geen migratie.** Eigenaar: "het
+  zou voor streams heel leuk zijn als in de laatste 5-2 minuten voor de
+  wedstrijd alle renners gepresenteerd worden", met de thumbnail, de loting,
+  de renners met foto en W/kg over 15 s, 1, 2, 5 en 20 min, en een verwachte
+  uitslag; bij het ja: "ik wil dat het tot 1 minuut voor de start blijft
+  herhalen in een loop". In dezelfde browserbron van de overlay, dus niets
+  nieuws in OBS. Bij een ladderrace en bij een onderlinge wedstrijd met
+  geloot teams; geen schakelaar per stream (dan was een migratie nodig).
+  Op de klok (`youtube-live/preshow.ts`): tot vijf minuten voor de start de
+  thumbnail (`/live/stream/[id]/thumbnail`) met aftelklok; daarna in een lus
+  de loting (alleen bij een onderlinge wedstrijd), elke renner 6,5 s, en de
+  verwachte uitslag 15 s; vanaf één minuut voor de start het gewone kader.
+  Omdat alles op de klok loopt, valt de overlay na zijn herlaadbeurt van 15 s
+  op het juiste punt in. De loting speelt hier vanzelf af (geen knoppen) met
+  dezelfde kaarten. Verwachte uitslag: sterkte op het parcours zoals het
+  racebriefje (`routeRatings` met de weging van `zwiftRouteDemand`), zonder
+  vELO, punten N..1 bij een onderlinge wedstrijd en 10..1 bij de ladder.
+  Bij de ladder beide ploegen uit de live stand (alleen vanaf een kwartier
+  voor de start, het venster van `loadLadderLive`); tegenstanders zonder foto
+  en met de W/kg van ZwiftRacing (`loadRiderPower`, nu los van de loting).
+  Teksten in het Engels, zoals de rest van de overlay. `?t=300` op de
+  overlay speelt het af alsof de start over 300 seconden is, om zonder
+  geplande stream te testen; `/ontwerp-voorbeeld?scherm=voorprogramma&t=300`
+  met verzonnen namen. De privacyverklaring noemt het voorprogramma nu bij de
+  live ladderstand (eigenaar akkoord met het voorstel van 2026-12-08: foto en
+  W/kg openbaar op YouTube; geen nieuwe versie, alleen tekst).
+  **Bewust niet:** een schakelaar per stream; vELO in de verwachting (die
+  wordt in het racebriefje vóór de start vastgelegd, hier is hij niet nodig
+  om de volgorde te tonen); de uitdagersregel bij gelijke stand.
+  **Nagekeken:** lokaal met de voorbeeldpagina en met `?t=` op de echte
+  overlay van de ladderstream van 10 december (ZWBullets tegen TeamNL Cloud9
+  Thunder, echte aanmeldingen): thumbnail, renners, verwachte uitslag en de
+  terugkeer naar het kader; ZRL- en gewone streams onveranderd. De
+  animaties zijn alleen met stilgezette CSS-animaties bekeken (het
+  browservenster stond verborgen). **Niet** nagekeken: in OBS, en de
+  loting-variant met de echte loting van 9 december (nog niet getrokken).
 
 **Bewust niet gebouwd.** Geen live meekijken met de show op andere apparaten: de presentator deelt zijn
 scherm. Geen segmentpunten: de ladder telt alleen de finish.

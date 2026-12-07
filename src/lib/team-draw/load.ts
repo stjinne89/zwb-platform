@@ -93,41 +93,76 @@ const positive = (value: unknown) => {
 };
 
 /**
- * W/kg over 15 s, 1, 5 en 20 minuten per renner voor de show: per duur de
+ * W/kg over 15 s, 1, 2, 5 en 20 minuten per renner voor de show: per duur de
  * hoogste van ZwiftRacing en intervals.icu (`bestPower`, zoals de
- * ZRL-ranking). Niet in de loting bewaard; null zonder enige waarde.
+ * ZRL-ranking; 2 minuten met dezelfde regel). Niet in de loting bewaard; null
+ * zonder enige waarde. Een renner zonder profiel (een tegenstander bij de
+ * ladder) heeft alleen ZwiftRacing.
  */
-export async function loadDrawPower(admin: Admin, riders: DrawRider[]): Promise<Record<string, DrawPower | null>> {
+export async function loadRiderPower(
+  admin: Admin,
+  riders: Array<{ key: string; zwiftId: string; profileId: string | null }>,
+): Promise<Record<string, DrawPower | null>> {
   if (riders.length === 0) return {};
+  const zwiftIds = riders.map((rider) => Number(rider.zwiftId)).filter((id) => Number.isSafeInteger(id) && id > 0);
+  const profileIds = riders.map((rider) => rider.profileId).filter((id): id is string => Boolean(id));
   const [{ data: metricRows }, { data: intervalsRows }] = await Promise.all([
-    admin.from("zwift_rider_metrics").select("zwift_id, power_wkg").in("zwift_id", riders.map((rider) => Number(rider.zwiftId))),
-    admin
-      .from("rider_power_profiles")
-      .select("profile_id, wkg_15s, wkg_1m, wkg_5m, wkg_20m")
-      .in("profile_id", riders.map((rider) => rider.profileId)),
+    zwiftIds.length
+      ? admin.from("zwift_rider_metrics").select("zwift_id, power_wkg").in("zwift_id", zwiftIds)
+      : Promise.resolve({ data: [] }),
+    profileIds.length
+      ? admin
+          .from("rider_power_profiles")
+          .select("profile_id, wkg_15s, wkg_1m, wkg_2m, wkg_5m, wkg_20m")
+          .in("profile_id", profileIds)
+      : Promise.resolve({ data: [] }),
   ]);
+  type Values = Record<"s15" | "m1" | "m2" | "m5" | "m20", number | null>;
   const zwiftracing = new Map(
     ((metricRows ?? []) as Array<{ zwift_id: number | string; power_wkg: Record<string, unknown> | null }>).map((row) => [
       String(row.zwift_id),
       row.power_wkg
-        ? { s15: positive(row.power_wkg.s15), m1: positive(row.power_wkg.m1), m5: positive(row.power_wkg.m5), m20: positive(row.power_wkg.m20) }
+        ? ({
+            s15: positive(row.power_wkg.s15),
+            m1: positive(row.power_wkg.m1),
+            m2: positive(row.power_wkg.m2),
+            m5: positive(row.power_wkg.m5),
+            m20: positive(row.power_wkg.m20),
+          } satisfies Values)
         : null,
     ]),
   );
   const intervals = new Map(
-    ((intervalsRows ?? []) as Array<{ profile_id: string; wkg_15s: unknown; wkg_1m: unknown; wkg_5m: unknown; wkg_20m: unknown }>).map((row) => [
+    ((intervalsRows ?? []) as Array<Record<string, unknown> & { profile_id: string }>).map((row) => [
       row.profile_id,
-      { s15: positive(row.wkg_15s), m1: positive(row.wkg_1m), m5: positive(row.wkg_5m), m20: positive(row.wkg_20m) },
+      {
+        s15: positive(row.wkg_15s),
+        m1: positive(row.wkg_1m),
+        m2: positive(row.wkg_2m),
+        m5: positive(row.wkg_5m),
+        m20: positive(row.wkg_20m),
+      } satisfies Values,
     ]),
   );
   const out: Record<string, DrawPower | null> = {};
   for (const rider of riders) {
-    const best = bestPower(zwiftracing.get(rider.zwiftId), intervals.get(rider.profileId));
-    out[rider.profileId] = best
-      ? { s15: best.power.s15 ?? null, m1: best.power.m1, m5: best.power.m5, m20: best.power.m20 }
-      : null;
+    const zr = zwiftracing.get(rider.zwiftId);
+    const iv = rider.profileId ? intervals.get(rider.profileId) : undefined;
+    const best = bestPower(zr, iv);
+    // 2 minuten zit niet in de ZRL-ranking: dezelfde regel, de hoogste van beide.
+    const m2 = Math.max(zr?.m2 ?? 0, iv?.m2 ?? 0) || null;
+    out[rider.key] =
+      best || m2 ? { s15: best?.power.s15 ?? null, m1: best?.power.m1 ?? null, m2, m5: best?.power.m5 ?? null, m20: best?.power.m20 ?? null } : null;
   }
   return out;
+}
+
+/** De vermogens van de geloten renners, per profiel. */
+export async function loadDrawPower(admin: Admin, riders: DrawRider[]): Promise<Record<string, DrawPower | null>> {
+  return loadRiderPower(
+    admin,
+    riders.map((rider) => ({ key: rider.profileId, zwiftId: rider.zwiftId, profileId: rider.profileId })),
+  );
 }
 
 /** Loten mag beheer van events, wie het event maakte, en een (co-)captain. */
