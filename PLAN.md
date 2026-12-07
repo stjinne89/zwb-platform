@@ -12,8 +12,11 @@ gaat stabiliteit voor nieuwe features.
    toepassen en push"); 0387 dezelfde dag vóór de push via de connector
    toegepast (versie `20261207221758`) en nagekeken. Voor woensdag 9 december, 20:00:
    "Beautiful Bandits vs A Band of Beauty's" (Zwift-event 5846679, Glasgow
-   Crit Circuit, 5 rondes). Eigenaar: "Ja, bouwen". **Open:** ingelogd de
-   renners kiezen, de loting trekken en woensdag de live stand nakijken. Zie de ronde met
+   Crit Circuit, 5 rondes). Eigenaar: "Ja, bouwen". Op 2026-12-07 de zes
+   aanmeldingen bij Zwift als selectie in de loting gezet (data, eigenaar:
+   "kun je de loting vullen met de aangemelde renners op zwift?"), nog niet
+   geloot. **Open:** wie zich later aanmeldt met de hand toevoegen, de loting
+   trekken en woensdag de live stand nakijken. Zie de ronde met
    dezelfde naam.
 
 0. **Gebouwd — "Pas vandaag aan" kort in zoals Duur aanpassen
