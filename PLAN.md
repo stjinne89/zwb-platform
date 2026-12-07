@@ -7,12 +7,14 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
-0. **Gebouwd, niet gepusht — Clubkampioenschap ronde 1: klassen en
+0. **Gebouwd — Clubkampioenschap ronde 1: klassen en
    ledenpagina (2026-12-08), migratie `0388`.** Eigenaar: "Ja start met ronde
    1". 0388 staat sinds 2026-12-08 op productie (versie `20261207233128`,
    eigenaar: "Ja, toepassen"). `/beheer/omnium` ingelogd nagekeken.
    Module `clubkampioenschap` op 2026-12-08 op productie aangezet (eigenaar:
-   "Module aanzetten"); de live code kent hem pas na de push. **Open:** pushen. Ronde 2 (development) en ronde 3 (live stand en automatische
+   "Module aanzetten"). Op 2026-12-08 gepusht naar `main` (`05db1c8f`,
+   eigenaar: "Ja, push"). **Open:** ronde 2 (development en Belofte) en ronde 3
+   (live stand en automatische tussensprints). Ronde 2 (development) en ronde 3 (live stand en automatische
    tussensprints) volgen. Zie de ronde met dezelfde naam.
 
 0. **Gebouwd — Teamloting voor een onderlinge ladderwedstrijd (2026-12-07),
@@ -13506,7 +13508,8 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ### Gebouwd — Clubkampioenschap ronde 1: klassen en ledenpagina
 
 **2026-12-08, migratie `0388_club_championship.sql`.** Commit: zie
-`git log -- src/lib/omnium/kinds.ts`. Niet gepusht. **0388 staat op productie**
+`git log -- src/lib/omnium/kinds.ts`. Op 2026-12-08 gepusht naar `main` (t/m
+`05db1c8f`). **0388 staat op productie**
 sinds 2026-12-08 (versie `20261207233128`, via de connector; eigenaar: "Ja,
 toepassen"). Nagekeken met SQL: het bestaande seizoen kreeg `kind = 'omnium'`,
 de unieke index op `(kind) where is_current` staat, de tien `*_public_read`-policies
