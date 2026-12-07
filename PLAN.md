@@ -15,8 +15,10 @@ gaat stabiliteit voor nieuwe features.
    Crit Circuit, 5 rondes). Eigenaar: "Ja, bouwen". Op 2026-12-07 de zes
    aanmeldingen bij Zwift als selectie in de loting gezet (data, eigenaar:
    "kun je de loting vullen met de aangemelde renners op zwift?"), nog niet
-   geloot. **Open:** wie zich later aanmeldt met de hand toevoegen, de loting
-   trekken en woensdag de live stand nakijken. Zie de ronde met
+   geloot. Daarna een knop "Aanmeldingen van Zwift" op het keuzescherm
+   (eigenaar: "Ja, bouw de knop"), lokaal gecommit, niet gepusht. **Open:**
+   de knop pushen, vlak voor de race nog eens ophalen, de loting trekken en
+   woensdag de live stand nakijken. Zie de ronde met
    dezelfde naam.
 
 0. **Gebouwd — "Pas vandaag aan" kort in zoals Duur aanpassen
@@ -13526,6 +13528,13 @@ in"), potten op zMAP, en "Iedereen scoort".
 - Racepagina: een knop "Loting" (voor beheer bij een titel met "vs", of als er
   een loting is), het blok "Teams" na de loting, en de link naar de live
   stand binnen het venster.
+- Knop "Aanmeldingen van Zwift" op het keuzescherm (later dezelfde dag, op
+  vraag van de eigenaar): haalt via het clubaccount de inschrijvingen van alle
+  subgroepen op (`loadZwiftSignups`), vinkt de leden met dat Zwift-ID aan en
+  noemt wie zonder ZWB-profiel is aangemeld. Het vinkt alleen aan, haalt
+  niemand weg, en opslaan blijft een eigen klik. Tegen het echte event
+  gedraaid (lokaal script, alleen lezen): zes aangemeld, zes leden. De knop
+  zelf is niet in de browser aangeklikt.
 - `/ontwerp-voorbeeld?scherm=loting` en `?scherm=loting-kiezen` tonen de show
   en de keuze met verzonnen namen.
 

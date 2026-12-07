@@ -8,6 +8,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUserAccess } from "@/lib/auth/permissions";
 import { withPuzzleZmap } from "@/app/(app)/teams/club-ladder/_lib/load";
 import type { LadderPuzzleRider } from "@/lib/club-ladder/puzzle";
+import { fetchEntrants, fetchZwiftEvent } from "@/lib/events/zwift-club";
+import { cleanRiderName } from "@/lib/race-briefing/field";
 import { parseDrawRiders, type DrawCandidate, type TeamDraw } from "./draw";
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -81,4 +83,38 @@ export async function canRunDraw(supabase: SupabaseClient, eventCreatedBy: strin
     .in("role", ["captain", "co-captain"])
     .limit(1);
   return (data ?? []).length > 0;
+}
+
+export type ZwiftSignups = {
+  /** Leden die zich bij Zwift hebben aangemeld. */
+  profileIds: string[];
+  /** Aangemeld zonder ZWB-profiel met dat Zwift-ID. */
+  unknown: string[];
+};
+
+/** Wie zich in het Zwift-event heeft aangemeld, over alle subgroepen. */
+export async function loadZwiftSignups(admin: Admin, zwiftEventId: string): Promise<ZwiftSignups> {
+  const event = (await fetchZwiftEvent(zwiftEventId)) as { eventSubgroups?: Array<{ id?: unknown }> } | null;
+  const subgroupIds = (event?.eventSubgroups ?? [])
+    .map((subgroup) => String(subgroup.id ?? ""))
+    .filter((id) => /^\d+$/.test(id));
+  const entrants = await fetchEntrants(subgroupIds, { strict: true });
+  if (entrants.length === 0) return { profileIds: [], unknown: [] };
+  const { data } = await admin
+    .from("profiles")
+    .select("id, zwift_id")
+    .eq("is_approved", true)
+    .eq("is_test", false)
+    .in("zwift_id", entrants.map((entrant) => entrant.zwiftId));
+  const byZwiftId = new Map(
+    ((data ?? []) as Array<{ id: string; zwift_id: string | null }>).map((row) => [row.zwift_id?.trim() ?? "", row.id]),
+  );
+  const profileIds: string[] = [];
+  const unknown: string[] = [];
+  for (const entrant of entrants) {
+    const profileId = byZwiftId.get(entrant.zwiftId);
+    if (profileId) profileIds.push(profileId);
+    else unknown.push(cleanRiderName(entrant.name));
+  }
+  return { profileIds, unknown };
 }

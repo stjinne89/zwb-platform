@@ -2,11 +2,11 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Shuffle } from "lucide-react";
+import { Download, Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { potsFor, type DrawCandidate } from "@/lib/team-draw/draw";
 import { cn } from "@/lib/utils";
-import { saveDrawSelection, startDraw } from "../_actions";
+import { fetchZwiftSignups, saveDrawSelection, startDraw } from "../_actions";
 
 const fmt = (zmap: number | null) => (zmap == null ? "–" : zmap.toFixed(2));
 
@@ -30,6 +30,7 @@ export function DrawSetup({
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const visible = useMemo(() => {
@@ -56,6 +57,27 @@ export function DrawSetup({
       const result = await save();
       if (!result.ok) setError(result.error);
       else setSaved(true);
+    });
+
+  const onSignups = () =>
+    startTransition(async () => {
+      setError(null);
+      setNotice(null);
+      const result = await fetchZwiftSignups(eventId);
+      if (!result.ok) return setError(result.error);
+      const known = new Set(candidates.map((c) => c.profileId));
+      const ids = result.profileIds.filter((id) => known.has(id));
+      const added = ids.filter((id) => !picked.has(id)).length;
+      setPicked((current) => new Set([...current, ...ids]));
+      if (added > 0) setSaved(false);
+      setNotice(
+        [
+          `${result.profileIds.length + result.unknown.length} aangemeld, ${added} nieuw`,
+          result.unknown.length ? `zonder profiel: ${result.unknown.join(", ")}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      );
     });
 
   const onDraw = () =>
@@ -92,6 +114,11 @@ export function DrawSetup({
             />
           </label>
         </div>
+        <Button type="button" variant="outline" onClick={onSignups} disabled={pending} className="w-full">
+          <Download />
+          Aanmeldingen van Zwift
+        </Button>
+        {notice && <p className="text-sm text-muted-foreground">{notice}</p>}
         <input
           type="search"
           value={query}

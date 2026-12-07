@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { drawTeams, potsFor, type DrawCandidate } from "@/lib/team-draw/draw";
-import { canRunDraw, loadDrawCandidates, loadTeamDraw } from "@/lib/team-draw/load";
+import { canRunDraw, loadDrawCandidates, loadTeamDraw, loadZwiftSignups, type ZwiftSignups } from "@/lib/team-draw/load";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -59,6 +59,21 @@ export async function saveDrawSelection(
   if (error) return { ok: false, error: error.message };
   refresh(eventId);
   return { ok: true };
+}
+
+/** De aanmeldingen in het Zwift-event; het scherm vinkt ze aan, opslaan blijft een eigen klik. */
+export async function fetchZwiftSignups(eventId: string): Promise<({ ok: true } & ZwiftSignups) | { ok: false; error: string }> {
+  const allowed = await guard(eventId);
+  if (!allowed.ok) return allowed;
+  const admin = createAdminClient();
+  const { data: event } = await admin.from("events").select("zwift_event_id").eq("id", eventId).maybeSingle();
+  const zwiftEventId = event?.zwift_event_id ? String(event.zwift_event_id) : null;
+  if (!zwiftEventId) return { ok: false, error: "Geen Zwift-event gekoppeld." };
+  try {
+    return { ok: true, ...(await loadZwiftSignups(admin, zwiftEventId)) };
+  } catch {
+    return { ok: false, error: "Zwift gaf de aanmeldingen niet." };
+  }
 }
 
 export async function startDraw(eventId: string): Promise<Result> {
