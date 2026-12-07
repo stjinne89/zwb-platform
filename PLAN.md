@@ -22,7 +22,9 @@ gaat stabiliteit voor nieuwe features.
    en de livestats voor deze wedstrijd"), op 2026-12-07 gepusht naar `main`
    (`4554484c`, eigenaar: "Ja, push"). Daarna loot de loting op het
    gemiddelde zMAP per team, met een invulveld voor wie geen zMAP heeft
-   (eigenaar: "ja bouwen"), lokaal gecommit, niet gepusht. **Open:** pushen,
+   (eigenaar: "ja bouwen"), en de avatar van elk lid in de show (eigenaar:
+   "Ik zou ook graag de avatar van elk lid integreren in de show"), lokaal
+   gecommit, niet gepusht. **Open:** pushen,
    Nicks zMAP invullen, vlak voor de race nog eens ophalen, de loting trekken
    en woensdag de live stand, de overlay en de mod nakijken. Zie de ronde met
    dezelfde naam.
@@ -13528,6 +13530,14 @@ in"), potten op zMAP, en "Iedereen scoort".
   verschil als een volledig vrije indeling (0,02 met 3,5 voor Nick).
   **Bewust niet:** een vrije indeling zonder potten; die breekt de show en
   levert hier niets eerlijkers op.
+- **Avatars in de show.** Elke kaart in de arena toont de avatar (56 px)
+  boven de naam, en de teamlijsten een kleine avatar met een ring in de
+  teamkleur. Foto of kopman via `memberAvatar`, zoals overal; wie de avatar op
+  zijn profiel verbergt, krijgt initialen, zoals op `/leden/[id]`
+  (`loadDrawAvatars`). Niet in de loting bewaard, dus een nieuwe foto staat
+  meteen in de show. De initialen zijn een `div`: de tegels maken een ronde
+  `span` recht. In de voorbeeldpagina bekeken; het kopman-plaatje van een
+  echt lid laadt lokaal (200, png).
 - **zMAP met de hand.** Wie geen zMAP heeft (ladder, ZwiftRacing,
   intervals.icu en WTRL leveren niets), krijgt in de pottenlijst een
   invulveld; zolang er een leeg is, start de loting niet. De waarde gaat met

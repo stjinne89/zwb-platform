@@ -26,6 +26,30 @@ function mean(riders: DrawRider[]) {
   return known.length ? known.reduce((sum, rider) => sum + (rider.zmap ?? 0), 0) / known.length : null;
 }
 
+function initials(name: string) {
+  const parts = name.replace(/[^\p{L}\s'-]/gu, " ").trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts.at(-1)![0] : "")).toUpperCase() || "?";
+}
+
+/** Foto of kopman; zonder (verborgen of onbekend) de initialen. */
+function Avatar({ url, name, size, ring }: { url: string | null | undefined; name: string; size: number; ring?: string }) {
+  const style = { width: size, height: size, boxShadow: ring ? `0 0 0 2px ${ring}` : undefined };
+  if (url) {
+    // eslint-disable-next-line @next/next/no-img-element -- foto's en kopmannen komen van verschillende bronnen
+    return <img src={url} alt="" className="shrink-0 rounded-full bg-white/10 object-cover" style={style} />;
+  }
+  // Een div: de tegels maken een ronde span recht (globals.css, pillen).
+  return (
+    <div
+      aria-hidden
+      className="inline-flex shrink-0 items-center justify-center rounded-full bg-white/10 font-semibold text-[#f3f2ea]/80"
+      style={{ ...style, fontSize: size * 0.38 }}
+    >
+      {initials(name)}
+    </div>
+  );
+}
+
 function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -35,6 +59,7 @@ export function DrawShow({
   teamA,
   teamB,
   riders,
+  avatars,
   startHidden,
   canReset,
 }: {
@@ -42,6 +67,8 @@ export function DrawShow({
   teamA: string;
   teamB: string;
   riders: DrawRider[];
+  /** Per profiel de avatar; null = initialen. */
+  avatars: Record<string, string | null>;
   startHidden: boolean;
   canReset: boolean;
 }) {
@@ -154,7 +181,7 @@ export function DrawShow({
         {done && phase === "idle" && revealed > 0 && <Confetti />}
 
         <div className="relative grid grid-cols-2 gap-3 sm:grid-cols-[1fr_minmax(15rem,1.1fr)_1fr] sm:gap-6">
-          <TeamColumn team="a" name={teamA} riders={shown} lastPot={lastPot} big={fullscreen} />
+          <TeamColumn team="a" name={teamA} riders={shown} avatars={avatars} lastPot={lastPot} big={fullscreen} />
 
           <div className="order-first col-span-2 flex min-h-56 flex-col items-center justify-center gap-4 sm:order-none sm:col-span-1">
             {current ? (
@@ -164,7 +191,7 @@ export function DrawShow({
                     Pot {current.pot} van {pots.length}
                   </div>
                 </div>
-                <div className="relative h-28 w-full max-w-xs">
+                <div className="relative h-40 w-full max-w-xs">
                   {current.riders.map((rider, index) => {
                     const side = phase === "idle" ? (current.riders.length === 1 ? 0 : index === 0 ? -1 : 1) : sideOf(index);
                     const landed = phase === "land";
@@ -185,6 +212,14 @@ export function DrawShow({
                             color: landed ? "#061c22" : undefined,
                           }}
                         >
+                          <div className="mb-2 flex justify-center">
+                            <Avatar
+                              url={avatars[rider.profileId]}
+                              name={rider.name}
+                              size={56}
+                              ring={landed ? "#061c22" : "rgb(255 255 255 / 0.25)"}
+                            />
+                          </div>
                           <div className="truncate text-base font-semibold leading-tight">{rider.name}</div>
                           <div className="mt-1 text-sm tabular-nums opacity-75">zMAP {fmt(rider.zmap)}</div>
                         </div>
@@ -215,7 +250,7 @@ export function DrawShow({
             )}
           </div>
 
-          <TeamColumn team="b" name={teamB} riders={shown} lastPot={lastPot} big={fullscreen} />
+          <TeamColumn team="b" name={teamB} riders={shown} avatars={avatars} lastPot={lastPot} big={fullscreen} />
         </div>
 
         <button
@@ -250,12 +285,14 @@ function TeamColumn({
   team,
   name,
   riders,
+  avatars,
   lastPot,
   big,
 }: {
   team: DrawTeam;
   name: string;
   riders: DrawRider[];
+  avatars: Record<string, string | null>;
   lastPot: number | null;
   big: boolean;
 }) {
@@ -276,13 +313,14 @@ function TeamColumn({
           <li
             key={rider.profileId}
             className={cn(
-              "flex items-baseline gap-2 rounded-sm bg-white/5 px-2 py-1.5",
+              "flex items-center gap-2 rounded-sm bg-white/5 px-2 py-1.5",
               team === "b" && "flex-row-reverse",
               rider.pot === lastPot &&
                 (team === "a" ? "animate-in fade-in slide-in-from-right-8" : "animate-in fade-in slide-in-from-left-8"),
               "duration-500",
             )}
           >
+            <Avatar url={avatars[rider.profileId]} name={rider.name} size={big ? 40 : 28} ring={TEAM_COLOR[team]} />
             <span className="min-w-0 flex-1 truncate">{rider.name}</span>
             <span className="tabular-nums text-[#f3f2ea]/60">{fmt(rider.zmap)}</span>
           </li>

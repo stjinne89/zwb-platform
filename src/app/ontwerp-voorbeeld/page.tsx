@@ -161,7 +161,7 @@ export default async function OntwerpVoorbeeldPage({
         ) : scherm === "loting" ? (
           <div className="mx-auto max-w-5xl space-y-4">
             <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Loting · Beautiful Bandits vs A Band of Beauty&apos;s</h1>
-            <DrawShow eventId="voorbeeld" teamA={LOTING_VOORBEELD.teamA} teamB={LOTING_VOORBEELD.teamB} riders={LOTING_VOORBEELD.riders} startHidden canReset />
+            <DrawShow eventId="voorbeeld" teamA={LOTING_VOORBEELD.teamA} teamB={LOTING_VOORBEELD.teamB} riders={LOTING_VOORBEELD.riders} avatars={LOTING_VOORBEELD.avatars} startHidden canReset />
           </div>
         ) : scherm === "loting-kiezen" ? (
           <div className="mx-auto max-w-5xl space-y-4">

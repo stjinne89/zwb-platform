@@ -30,4 +30,8 @@ export const LOTING_VOORBEELD = {
   teamB: "A Band of Beauty's",
   riders: drawTeams(candidates, random),
   candidates,
+  // De helft met een (standaard)kopman, de rest met initialen.
+  avatars: Object.fromEntries(
+    candidates.map((c, i) => [c.profileId, i % 2 === 0 ? `/live/kopman/00000000-0000-4000-8000-${String(i).padStart(12, "0")}` : null]),
+  ) as Record<string, string | null>,
 };

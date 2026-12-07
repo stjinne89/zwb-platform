@@ -6,6 +6,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUserAccess } from "@/lib/auth/permissions";
+import { memberAvatar } from "@/lib/avatar";
 import { withPuzzleZmap } from "@/app/(app)/teams/club-ladder/_lib/load";
 import type { LadderPuzzleRider } from "@/lib/club-ladder/puzzle";
 import { fetchEntrants, fetchZwiftEvent } from "@/lib/events/zwift-club";
@@ -68,6 +69,21 @@ export async function loadDrawCandidates(admin: Admin, profileIds?: string[]): P
       zmap: value == null ? null : Math.round(value * 100) / 100,
     };
   });
+}
+
+/**
+ * De avatar per renner voor de show: foto of kopman, zoals overal. Wie zijn
+ * avatar op het profiel verbergt, krijgt null (initialen), zoals op /leden/[id].
+ * Niet in de loting bewaard: een nieuwe foto staat zo meteen in de show.
+ */
+export async function loadDrawAvatars(admin: Admin, profileIds: string[]): Promise<Record<string, string | null>> {
+  if (profileIds.length === 0) return {};
+  const { data } = await admin.from("profiles").select("id, avatar_url, profile_visibility").in("id", profileIds);
+  const out: Record<string, string | null> = {};
+  for (const row of (data ?? []) as Array<{ id: string; avatar_url: string | null; profile_visibility: Record<string, boolean> | null }>) {
+    out[row.id] = row.profile_visibility?.avatar === false ? null : memberAvatar(row.id, row.avatar_url);
+  }
+  return out;
 }
 
 /** Loten mag beheer van events, wie het event maakte, en een (co-)captain. */
