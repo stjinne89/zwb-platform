@@ -16,9 +16,9 @@ gaat stabiliteit voor nieuwe features.
    aanmeldingen bij Zwift als selectie in de loting gezet (data, eigenaar:
    "kun je de loting vullen met de aangemelde renners op zwift?"), nog niet
    geloot. Daarna een knop "Aanmeldingen van Zwift" op het keuzescherm
-   (eigenaar: "Ja, bouw de knop"), lokaal gecommit, niet gepusht. **Open:**
-   de knop pushen, vlak voor de race nog eens ophalen, de loting trekken en
-   woensdag de live stand nakijken. Zie de ronde met
+   (eigenaar: "Ja, bouw de knop"), op 2026-12-07 gepusht naar `main`
+   (`284b9b59`, eigenaar: "Ja, push"). **Open:** vlak voor de race nog eens
+   ophalen, de loting trekken en woensdag de live stand nakijken. Zie de ronde met
    dezelfde naam.
 
 0. **Gebouwd — "Pas vandaag aan" kort in zoals Duur aanpassen
