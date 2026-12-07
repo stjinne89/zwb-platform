@@ -25,7 +25,8 @@ gaat stabiliteit voor nieuwe features.
    (eigenaar: "ja bouwen"), en de avatar van elk lid in de show (eigenaar:
    "Ik zou ook graag de avatar van elk lid integreren in de show") en de
    W/kg over 15 s, 1, 5 en 20 min per renner en team (eigenaar: "zodat er
-   meer te zien is"), lokaal gecommit, niet gepusht. **Open:** pushen,
+   meer te zien is"), op 2026-12-07 gepusht naar `main` (`5499af31`,
+   `7d68cbac`, `3131e6ca`; eigenaar: "Ja, push"). **Open:**
    Nicks zMAP invullen, vlak voor de race nog eens ophalen, de loting trekken
    en woensdag de live stand, de overlay en de mod nakijken. Zie de ronde met
    dezelfde naam.
