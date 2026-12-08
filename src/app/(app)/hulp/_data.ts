@@ -557,7 +557,7 @@ export const INTERVALS_RIDE_NOTES = [
   "Wat via intervals.icu niet kan: kudos en de kilometers per fiets in Mijn garage. Badges, weekstanden, {m:blokkenjacht}, cols en je trainingsschema werken wel. Segment- en coltijden meet {kort} zelf uit het spoor; die staan met GPS in het klassement.",
   "Heb je nu Strava gekoppeld? Op je profiel kun je overstappen. Je Strava-ritten blijven staan; nieuwe ritten komen via intervals.icu. Zo komt er een Strava-plek vrij voor een ander lid.",
   "Overstappen en Ritten via intervals.icu gaan alleen door als intervals.icu je ritten van de afgelopen twee maanden zelf heeft, en niet via Strava. Koppel daarom eerst je toestel rechtstreeks. Komen er later toch alleen ritten via Strava binnen, dan krijg je een melding.",
-  "Wil je Strava houden maar je ritten uit intervals.icu? Zet op je profiel bij Strava Ritten via intervals.icu aan. Strava blijft dan gekoppeld voor de {beter}-samenvatting in je beschrijving en de kilometers per fiets. Ritten die al van Strava kwamen, blijven staan. Zet je het weer uit, dan haalt Strava je ritten opnieuw op.",
+  "Wil je Strava houden maar je ritten uit intervals.icu? Zet op je profiel bij Strava Ritten via intervals.icu aan. Strava blijft dan gekoppeld voor de {beter}-samenvatting in je beschrijving en de kilometers per fiets. Ritten die al van Strava kwamen, blijven staan. Een fietsrit die intervals.icu alleen via Strava krijgt, zoals een rit van Whoop, haalt {kort} binnen het uur zelf bij Strava op. Zet je het weer uit, dan haalt Strava je ritten opnieuw op.",
 ];
 
 export const ADMIN_GUIDES = [

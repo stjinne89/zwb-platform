@@ -41,6 +41,12 @@ export const UNREADABLE_MIN_COUNT = 2;
 export const STRAVA_STUB_TYPE_KEY = "strava_sport_type";
 /** Waarde als Strava de activiteit niet (meer) kent; telt als rit. */
 export const STRAVA_STUB_TYPE_UNKNOWN = "unknown";
+/**
+ * Sleutel in `raw` van een lege rij: waarom ZWB de rit níét bij Strava ophaalde
+ * (dubbel, weggehaald, weg); zie lib/intervals/stub-rides.ts. Zo vraagt de sync
+ * het niet elk uur opnieuw.
+ */
+export const STRAVA_STUB_IMPORT_KEY = "strava_import";
 
 export type IntervalsActivityStub = {
   profile_id: string;

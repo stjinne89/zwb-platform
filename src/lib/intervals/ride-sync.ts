@@ -38,6 +38,7 @@ import {
   loadRidesViaIntervalsProfiles,
   ridesComeViaIntervals,
 } from "@/lib/intervals/ride-preference";
+import { STRAVA_STUB_RIDE_MARKER } from "@/lib/intervals/stub-rides";
 import { visitPushDue } from "@/lib/intervals/visit-reminder";
 import { sendNotificationToMembers } from "@/lib/push/send";
 import { runPostSyncForProfile } from "@/lib/strava/post-sync";
@@ -81,6 +82,8 @@ export type RideSyncResult = {
   duplicates: number;
   removed: number;
   tracks: number;
+  /** Fietsritten die intervals.icu via Strava kreeg en die ZWB bij Strava ophaalde. */
+  fromStrava?: number;
   error?: string;
 };
 
@@ -365,7 +368,29 @@ export async function syncIntervalsRidesForProfile(
     // training die niet verhuisde, komt zo alsnog vrij.
     removedIds.push(...replacedIds);
 
-    if (result.stored > 0 || result.removed > 0 || older.withTrack.length > 0) {
+    // Lege Strava-rijen: is het een rit of een wandeling? Alleen met een
+    // Strava-koppeling, voor het signaal "Ritten onleesbaar" (stub-types.ts).
+    // Is het een fietsrit die ZWB nog niet heeft, dan haalt stub-rides.ts hem
+    // bij Strava op. Vóór het nawerk, zodat die rit meteen meetelt.
+    try {
+      const { labelStravaStubs } = await import("@/lib/intervals/stub-types");
+      await labelStravaStubs(admin, profileId, now);
+    } catch {
+      // Niet kritiek: zonder soort telt de lege rij als rit, zoals voorheen.
+    }
+    try {
+      const { importStravaStubRides } = await import("@/lib/intervals/stub-rides");
+      result.fromStrava = (await importStravaStubRides(admin, profileId, now)).length;
+    } catch {
+      // Niet kritiek: de volgende run probeert het opnieuw.
+    }
+
+    if (
+      result.stored > 0 ||
+      result.removed > 0 ||
+      older.withTrack.length > 0 ||
+      (result.fromStrava ?? 0) > 0
+    ) {
       await runPostSyncForProfile(admin, profileId, null, {
         workoutCompletion: true,
         colsDetector: true,
@@ -382,15 +407,6 @@ export async function syncIntervalsRidesForProfile(
     // nieuwe rit, want Strava kan de rit later krijgen dan intervals.icu; zonder
     // open rit kost dit alleen een databasevraag.
     await writeStravaSummaries(admin, profileId);
-
-    // Lege Strava-rijen: is het een rit of een wandeling? Alleen met een
-    // Strava-koppeling, voor het signaal "Ritten onleesbaar" (stub-types.ts).
-    try {
-      const { labelStravaStubs } = await import("@/lib/intervals/stub-types");
-      await labelStravaStubs(admin, profileId, now);
-    } catch {
-      // Niet kritiek: zonder soort telt de lege rij als rit, zoals voorheen.
-    }
 
     await admin
       .from("intervals_connections")
@@ -521,6 +537,13 @@ export async function dropIntervalsRides(admin: Admin, profileId: string): Promi
     .delete()
     .eq("profile_id", profileId)
     .lte("id", INTERVALS_RIDE_ID_CEILING);
+  // Ook de ritten die stub-rides.ts bij Strava ophaalde: anders ziet de eerste
+  // Strava-sync een recente rit en haalt hij maar 30 dagen op.
+  await admin
+    .from("strava_activities")
+    .delete()
+    .eq("profile_id", profileId)
+    .not(`raw->>${STRAVA_STUB_RIDE_MARKER}`, "is", null);
   await admin
     .from("intervals_connections")
     .update({ rides_backfilled_at: null })

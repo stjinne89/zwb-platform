@@ -7,6 +7,12 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — Fietsritten die intervals.icu via Strava kreeg, bij Strava
+   ophalen (2026-12-08), geen migratie.** Eigenaar: "Ik heb 2 ritten
+   opgenomen met whoop in intervals gezet als fietsen maar die worden niet
+   opgepikt door de app?", daarna "Ja, voorstel 2" en "Ja, bouw het". Lokaal
+   gecommit, nog niet gepusht. Zie de ronde met dezelfde naam.
+
 0. **Bijgesteld — Pacingplan rekent met de profiel-FTP (2026-12-08), geen
    migratie.** Eigenaar na de vraag welke FTP de pacecalculator bij een lid
    gebruikte: "Ik dacht dat we hadden afgesproken dat profiel altijd voor
@@ -13563,6 +13569,70 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Gebouwd — Fietsritten die intervals.icu via Strava kreeg, bij Strava ophalen
+
+**2026-12-08.** Geen migratie. Lokaal gecommit op branch
+`claude/pacecalculator-ftp-settings-fb0ddb`, nog niet gepusht.
+
+**Aanleiding.** De eigenaar nam twee ritten op met Whoop (13:03 en 15:47) en
+zag ze niet in de app. Whoop zet ze op Strava, intervals.icu haalt ze daar,
+en intervals.icu geeft zulke activiteiten niet via de API vrij: ZWB kreeg twee
+lege rijen ("STRAVA activities are not available via the API"), door
+`stub-types.ts` wel herkend als `Ride`. Met "Ritten via intervals.icu" aan
+slaat de Strava-webhook ritten over, dus de rit viel tussen wal en schip.
+Voorgelegd: de keuze uitzetten (geen code) of de app de rit zelf bij Strava
+laten ophalen. Eigenaar koos het laatste.
+
+**Bereik op productie (alleen lezen, 2026-12-08).** Eén lid heeft zowel de
+keuze aan als een werkende Strava-koppeling (de eigenaar), en in 30 dagen
+zijn zijn twee Whoop-ritten de enige fietsritten die zo ontbraken.
+
+**Wat.**
+- `src/lib/intervals/stub-rides.ts` (nieuw). `planStubImports()` (puur) kiest
+  per lege rij met een fietssoort: al in `strava_activities` → niets; door het
+  lid weggehaald (0310) → `dismissed`; niet in de Strava-lijst → `gone`;
+  volgens de lijst geen fietsrit → `not_cycling`; overlapt met een rit die ZWB
+  al heeft, uit welke bron ook (`isDuplicateRecording`, met start, rijtijd en
+  afstand uit de Strava-lijst) → `duplicate`; anders ophalen, hooguit 5 per
+  run, de nieuwste eerst. Twee lege rijen van dezelfde rit gaan er één keer in.
+  `importStravaStubRides()` doet de lijst-call alleen als er na de
+  databasecontroles nog iets open is, haalt de rit op met de gewone
+  `ingestStravaActivity()` en zet `raw.zwb_stub_import_at` op de rit. Een reden
+  om niet op te halen komt als `raw.strava_import` op de lege rij, zodat ZWB
+  niet elk uur opnieuw vraagt. Stopt als het Strava-budget van de app krap
+  wordt, bij een rate limit of een ingetrokken token.
+- `lib/intervals/ride-sync.ts`: het opzoeken van het soort en deze stap staan
+  nu vóór het nawerk, zodat een opgehaalde rit meteen meetelt voor training,
+  belasting, cols en ZWBlokken. `RideSyncResult.fromStrava` telt ze.
+  `dropIntervalsRides()` haalt bij het uitzetten van de keuze ook deze ritten
+  weg: anders ziet de eerste Strava-sync een recente rit en haalt hij maar 30
+  dagen op in plaats van de hele intervals-periode.
+- `lib/intervals/activities.ts`: de upsert neemt naast het soort nu ook
+  `strava_import` mee naar de nieuwe `raw`.
+- `StravaActivitySummary` kreeg `moving_time` (zat al in het antwoord).
+- `/hulp`, Ritten via intervals.icu: één zin dat ZWB zo'n rit binnen het uur
+  zelf bij Strava ophaalt.
+
+**Bewust niet.**
+- Niet bij de Strava-webhook: dan weet ZWB nog niet of intervals.icu dezelfde
+  rit ook rechtstreeks van het toestel krijgt; een Zwift-rit zou dubbel
+  binnenkomen. Gevolg: zo'n rit verschijnt tot een uur later.
+- Leden zonder Strava-koppeling: niet op te vragen, blijft zoals het was.
+- Ouder dan 14 dagen: zelfde venster als het opzoeken van het soort; geen
+  inhaalslag.
+- De ZWBeter-samenvatting in de Strava-beschrijving: `writeZwbSummariesForUser`
+  kijkt bij deze leden alleen naar intervals-ritten, dus een rit die zo
+  binnenkomt krijgt er geen.
+- Geen privacytekst: het zijn dezelfde Strava-gegevens die ZWB van deze leden
+  al las vóór ze de keuze aanzetten.
+
+**Getest.** `tests/unit/intervals-stub-rides.test.ts` (15: de keuze per lege
+rij, de import met nep-Strava tegen `fakeDb`, budget en rate limit, en
+`dropIntervalsRides`), de volledige suite (5.448 tests), ESLint op de
+gewijzigde bestanden. `tsc` meldt alleen `uqr` (gedeelde `node_modules`).
+**Niet getest:** tegen het echte Strava en de twee ritten van 8 december; dat
+kan pas na de push.
+
 ### Bijgesteld — Pacingplan rekent met de profiel-FTP
 
 **2026-12-08, commit `f2810a43` ("Pacingplan: profiel-FTP gaat voor"), gepusht
@@ -14626,7 +14696,10 @@ de ontbrekende `uqr` in de gedeelde `node_modules`, los van deze ronde.
 >   lijst: `unknown`, zodat ZWB het niet elk uur opnieuw vraagt. Slaat over als
 >   het app-brede Strava-budget (`strava_api_usage`) bijna op is.
 > - `lib/intervals/activities.ts`: de upsert vervangt `raw` elke run; het
->   opgezochte soort gaat nu mee naar de nieuwe `raw`.
+>   opgezochte soort gaat nu mee naar de nieuwe `raw`. *(Sinds 2026-12-08 ook
+>   `strava_import`; en een lege rij met een fietssoort haalt ZWB nu zelf bij
+>   Strava op. Zie "Gebouwd — Fietsritten die intervals.icu via Strava kreeg,
+>   bij Strava ophalen".)*
 > - `fetchRecentStravaActivities` kreeg een optionele `perPage`.
 >
 > **Proefdraai op productie (alleen lezen, regel 1).** Van 12 leden met het

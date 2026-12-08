@@ -157,6 +157,7 @@ export type StravaActivitySummary = {
   id: number;
   start_date?: string | null;
   distance?: number | null;
+  moving_time?: number | null;
   sport_type?: string | null;
   type?: string | null;
 };

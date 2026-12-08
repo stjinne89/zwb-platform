@@ -1,6 +1,6 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { fetchIntervalsActivities, type IntervalsActivity } from "@/lib/intervals/client";
-import { STRAVA_STUB_TYPE_KEY } from "@/lib/training/unreadable-rides";
+import { STRAVA_STUB_IMPORT_KEY, STRAVA_STUB_TYPE_KEY } from "@/lib/training/unreadable-rides";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -59,9 +59,12 @@ export function toRow(profileId: string, activity: IntervalsActivity) {
 
 /**
  * Een lege Strava-rij krijgt bij een lid met Strava-koppeling het soort
- * activiteit van Strava zelf in `raw` (stub-types.ts). De upsert vervangt `raw`
- * elke run; zonder deze stap zou ZWB het soort elk uur opnieuw moeten vragen.
+ * activiteit van Strava zelf in `raw` (stub-types.ts), en soms de reden waarom
+ * ZWB de rit niet bij Strava ophaalde (stub-rides.ts). De upsert vervangt `raw`
+ * elke run; zonder deze stap zou ZWB dat elk uur opnieuw moeten vragen.
  */
+const KEPT_STUB_KEYS = [STRAVA_STUB_TYPE_KEY, STRAVA_STUB_IMPORT_KEY] as const;
+
 async function keepStravaStubTypes(
   admin: Admin,
   profileId: string,
@@ -73,7 +76,9 @@ async function keepStravaStubTypes(
   if (stubs.length === 0) return;
   const { data, error } = await admin
     .from("intervals_activities")
-    .select(`intervals_id, sport:raw->>${STRAVA_STUB_TYPE_KEY}`)
+    .select(
+      `intervals_id, sport:raw->>${STRAVA_STUB_TYPE_KEY}, skip:raw->>${STRAVA_STUB_IMPORT_KEY}`,
+    )
     .eq("profile_id", profileId)
     .in(
       "intervals_id",
@@ -83,14 +88,18 @@ async function keepStravaStubTypes(
   // Mislukt dit, dan vraagt de volgende run het soort gewoon opnieuw.
   if (error) return;
   const known = new Map(
-    ((data ?? []) as Array<{ intervals_id: string; sport: string | null }>).map((row) => [
-      row.intervals_id,
-      row.sport,
-    ]),
+    ((data ?? []) as Array<{ intervals_id: string; sport: string | null; skip: string | null }>).map(
+      (row) => [row.intervals_id, [row.sport, row.skip] as const],
+    ),
   );
   for (const row of stubs) {
-    const sport = known.get(row.intervals_id);
-    if (sport) row.raw = { ...row.raw, [STRAVA_STUB_TYPE_KEY]: sport };
+    const values = known.get(row.intervals_id);
+    if (!values) continue;
+    const kept: Record<string, string> = {};
+    KEPT_STUB_KEYS.forEach((key, index) => {
+      if (values[index]) kept[key] = values[index]!;
+    });
+    row.raw = { ...row.raw, ...kept };
   }
 }
 
