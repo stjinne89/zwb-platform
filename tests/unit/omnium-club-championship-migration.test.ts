@@ -42,6 +42,7 @@ beforeAll(async () => {
     "0174_omnium_manage_read_drafts.sql",
     "0388_club_championship.sql",
     "0389_club_championship_belofte.sql",
+    "0390_club_championship_provisional_pens.sql",
   ]) {
     await db.exec(await readFile(`supabase/migrations/${migration}`, "utf8"));
   }
@@ -211,6 +212,15 @@ describe("migratie 0388 clubkampioenschap", () => {
       await db.query("insert into omnium_development(season_id,zwift_id,league,zftp_wkg,zmap_wkg) values($1,'100','A',4.1,5.0)", [clubSeason]);
       await as("authenticated", member);
       expect(await count("select count(*) as n from omnium_development")).toBe(0);
+    });
+
+    it("laat leden de handmatige pen niet lezen (0390)", async () => {
+      await db.query("insert into omnium_provisional_pens(season_id,profile_id,league) values($1,$2,'A')", [clubSeason, member]);
+      await expect(
+        db.query("insert into omnium_provisional_pens(season_id,profile_id,league) values($1,$2,'')", [clubSeason, pending]),
+      ).rejects.toThrow();
+      await as("authenticated", member);
+      expect(await count("select count(*) as n from omnium_provisional_pens")).toBe(0);
     });
 
     it("bewaart uitgezette tussensprints per onderdeel", async () => {

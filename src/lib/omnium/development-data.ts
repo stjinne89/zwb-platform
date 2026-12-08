@@ -102,10 +102,10 @@ export async function wtrlValues(admin: Admin, zwiftIds: string[]): Promise<Map<
   if (!zwiftIds.length) return out;
   const { data, error } = await admin
     .from("wtrl_team_riders")
-    .select("zwift_id, zftp_wkg, zmap_wkg, wtrl_teams!inner(imported_at)")
+    .select("zwift_id, zftp_wkg, zmap_wkg, zftp_w, wtrl_teams!inner(imported_at)")
     .in("zwift_id", zwiftIds);
   if (error) throw new Error(error.message);
-  type Row = { zwift_id: string; zftp_wkg: number | string | null; zmap_wkg: number | string | null; wtrl_teams: { imported_at: string } | Array<{ imported_at: string }> };
+  type Row = { zwift_id: string; zftp_wkg: number | string | null; zmap_wkg: number | string | null; zftp_w: number | string | null; wtrl_teams: { imported_at: string } | Array<{ imported_at: string }> };
   const latest = new Map<string, string>();
   for (const row of (data ?? []) as Row[]) {
     if (row.zftp_wkg == null || row.zmap_wkg == null) continue;
@@ -113,7 +113,7 @@ export async function wtrlValues(admin: Admin, zwiftIds: string[]): Promise<Map<
     const at = team?.imported_at ?? "";
     if ((latest.get(row.zwift_id) ?? "") > at) continue;
     latest.set(row.zwift_id, at);
-    out.set(row.zwift_id, { zftpWkg: num(row.zftp_wkg), zmapWkg: num(row.zmap_wkg) });
+    out.set(row.zwift_id, { zftpWkg: num(row.zftp_wkg), zmapWkg: num(row.zmap_wkg), zftpW: num(row.zftp_w) });
   }
   return out;
 }

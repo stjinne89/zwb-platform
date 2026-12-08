@@ -16,12 +16,13 @@ gaat stabiliteit voor nieuwe features.
    twee trainingsverslagen van 20 en 26 oktober. Zie de ronde met dezelfde
    naam.
 
-0. **Gebouwd — Clubkampioenschap: voorlopige startlijst (2026-12-08), geen
-   migratie.** Eigenaar: "Ik zou het Beheer, voorlopige startlijst noemen en
-   een gelijkaardige lijst als de teamsindeling van de zrl". Lokaal gecommit,
-   niet gepusht; ingelogd nagekeken. 23 van de 58 leden hebben geen geslacht
-   in hun profiel en staan dus op hun categorie in een open pen. Zie de ronde
-   met dezelfde naam.
+0. **Gebouwd — Clubkampioenschap: voorlopige startlijst (2026-12-08),
+   migratie `0390`.** Eigenaar: "Ik zou het Beheer, voorlopige startlijst
+   noemen en een gelijkaardige lijst als de teamsindeling van de zrl", daarna
+   "Ik wil renners kunnen aanpassen in pen". Lokaal gecommit, niet gepusht;
+   ingelogd nagekeken. **0390 staat nog niet op productie**: tot dan laadt de
+   lijst wel, maar geeft het keuzevakje voor de pen een fout. Zie de ronde met
+   dezelfde naam.
 
 0. **Gebouwd — Clubkampioenschap ronde 2 en 3: Belofte, live
    stand en tussensprints (2026-12-08), migratie `0389`.** Eigenaar: "start
@@ -13579,7 +13580,10 @@ plek (9 van 10 bezet op 2026-12-08), terwijl de import hetzelfde terugbrengt.
 
 ### Gebouwd — Clubkampioenschap: voorlopige startlijst
 
-**2026-12-08, geen migratie.** Commit: zie
+**2026-12-08, migratie `0390_club_championship_provisional_pens.sql`.**
+0390 staat nog niet op productie; lokaal niet tegen Supabase getest (geen
+Docker of `config.toml`), wel afgespeeld op PGlite in
+`tests/unit/omnium-club-championship-migration.test.ts`. Commit: zie
 `git log -- src/lib/omnium/provisional-startlist.ts`. Lokaal gecommit, niet
 gepusht. Eigenaar wilde "de gehele ledenlijst bij de deelnemers" zien: of alle
 pens gevuld raken, hoeveel renners het worden en wie voor Belofte (Dev) in
@@ -13591,8 +13595,22 @@ aanmerking komt, al voordat er een datum en een startlijst zijn.
 - **Wie:** alle goedgekeurde leden met een Zwift-ID, zonder testaccounts (58
   op 2026-12-08).
 - **Pen** (`provisionalPen`): een vrouw (profiel) in Dames; anders de
-  Zwift-categorie, A+ en A in A, B in B, C/D/E in C. Zonder categorie een eigen
-  blok. Zodra het seizoen een startlijst heeft, geldt de pen van de inschrijving
+  hoogste van de Zwift-categorie en de categorie volgens de WTRL-tabel (open,
+  met wattvloer) uit de laatste WTRL-plak; A+ en A in A, B in B, C/D/E in C.
+  Zonder categorie een eigen blok. Eerst alleen Zwift; de eigenaar zag Bart bij
+  de B's en vroeg of de categorieën met WTRL kloppen. Op 2026-12-08 waren Zwift
+  en WTRL het eens bij alle leden met allebei, op twee na: Bart (Zwift B, WTRL A
+  met zMAP 5,11 tegen de grens 5,1) en een lid bij wie WTRL A toonde op de
+  vrouwentabel (zFTP 3,95), open B. Eigenaar koos "Hoogste van beide". Daarom
+  rekent de pagina de WTRL-categorie zelf uit de waarden met de open tabel, niet
+  met de categorie die WTRL toont: die volgt bij vrouwen de vrouwentabel. Een
+  kolom WTRL naast Zwift, oranje als ze verschillen.
+- **Pen met de hand** (0390, `omnium_provisional_pens`, per seizoen en
+  profiel): een keuzevakje per renner, "Auto (B)" of een pen van het seizoen.
+  Alleen beheer leest; schrijven via `setProvisionalPen` met de service-role
+  na `omnium.manage`. Het Dev-oordeel volgt de gekozen pen. Alleen vóór de
+  inschrijving: met een startlijst telt de pen van de inschrijving en is er
+  geen keuzevakje (eigenaar koos dit boven "ook voor de startlijst"). Zodra het seizoen een startlijst heeft, geldt de pen van de inschrijving
   en staan de anderen onder "Niet ingeschreven". Op 2026-12-08 volgens de
   database: A 10, B 22, C 13, Dames 8, 5 zonder categorie.
 - **Waarden:** dezelfde als de ZRL-teamindeling: ZRS, Zwift-categorie en
@@ -13608,17 +13626,21 @@ aanmerking komt, al voordat er een datum en een startlijst zijn.
   categorie, niet `categoryWomen`; de echte Belofte-check blijft
   `/beheer/omnium/development` na de inschrijving.
 - **Niet gebouwd:** sorteren op een andere kolom (de ZRL-lijst kan dat; hier
-  vast op zFTP, het is een overzicht) en met de hand pens verschuiven (de
-  inschrijving bepaalt de pen). Geen eigen ophaalknop of lus per lid bij Zwift:
+  vast op zFTP, het is een overzicht). Geslacht in het profiel zetten vanuit
+  beheer: dat is een gegeven van het lid zelf; wie in Dames hoort, zet beheer
+  met het keuzevakje in die pen. Geen eigen ophaalknop of lus per lid bij Zwift:
   de bestaande cache had 52 van de 58 categorieën al.
-- **Getest:** `tests/unit/omnium-provisional-startlist.test.ts` (4), volledige
-  suite groen (5420), lint schoon. `tsc` meldt alleen `uqr` in
+- **Getest:** `tests/unit/omnium-provisional-startlist.test.ts` (6) en een
+  PGlite-test voor 0390, volledige suite groen (5423), lint schoon. `tsc` meldt alleen `uqr` in
   `src/app/tv/_actions.ts`: dat pakket ontbreekt in de `node_modules` van deze
   worktree, niet door deze ronde. Op 2026-12-08 ingelogd nagekeken: de pagina
   en de tegel onder Beheer laden. De eerste keer gaf de dev-server een 500 op
   een verouderde module na de wijziging in `nav-config.ts`; na herladen weg.
   Na één bezoek stond er al een renner meer in een pen (de refresh na het
-  antwoord werkt). Stand toen: A 10, B 22, C 13, Dames 8, 14 Dev.
+  antwoord werkt). Stand toen: A 10, B 22, C 13, Dames 8, 14 Dev. Na de
+  regel "hoogste van beide" en nog een bezoek: alle 58 in een pen, A 11, B 23,
+  C 16, Dames 8, 15 Dev; Bart in A. Het keuzevakje is in de browser nog niet
+  geprobeerd: dat vraagt 0390 op productie.
 - **Let op:** 23 van de 58 leden hebben geen geslacht in hun profiel. Zij
   staan op hun Zwift-categorie in een open pen, ook als ze in Dames horen. Met
   de echte startlijst telt de inschrijving.

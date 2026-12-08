@@ -48,7 +48,7 @@ export type DevRow = DevValues & {
   frozenAt: string | null;
 };
 
-export type WtrlValues = { zftpWkg: number | null; zmapWkg: number | null };
+export type WtrlValues = { zftpWkg: number | null; zmapWkg: number | null; zftpW?: number | null };
 
 /**
  * De waarden voor het oordeel, in volgorde: een correctie van beheer blijft

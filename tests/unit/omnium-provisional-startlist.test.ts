@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  highestCategory,
   NO_CATEGORY,
   NOT_ENTERED,
   provisionalPen,
@@ -18,6 +19,8 @@ const member = (id: string, extra: Partial<ProvisionalMember> = {}): Provisional
   zwiftId: id,
   sex: "man",
   zwiftCategory: null,
+  wtrlCategory: null,
+  override: null,
   development: null,
   ...extra,
 });
@@ -62,6 +65,34 @@ describe("voorlopige startlijst", () => {
     expect(blocks[3].riders.map((r) => r.devStatus)).toEqual(["ok", "over"]);
   });
 
+  it("neemt de hoogste van Zwift en WTRL", () => {
+    expect(highestCategory("B", "A")).toBe("A");
+    expect(highestCategory("A+", "A")).toBe("A+");
+    expect(highestCategory(null, "c")).toBe("C");
+    expect(highestCategory(null, undefined)).toBeNull();
+    expect(provisionalPen({ sex: "man", zwiftCategory: "B", wtrlCategory: "A" })).toBe("A");
+    expect(provisionalPen({ sex: null, zwiftCategory: null, wtrlCategory: "B" })).toBe("B");
+    expect(provisionalPen({ sex: "vrouw", zwiftCategory: "B", wtrlCategory: "A" })).toBe("Dames");
+  });
+
+  it("volgt vóór de inschrijving de handmatige pen, met Dev voor die pen", () => {
+    const blocks = provisionalStartlist(
+      [
+        member("1", { zwiftCategory: "B", override: "Dames" }),
+        member("2", { zwiftCategory: "B", override: "Z" }), // geen pen van het seizoen
+        member("3", { zwiftCategory: "C", wtrl: { zftpWkg: 3.2, zmapWkg: 3.9 }, override: "B" }),
+      ],
+      CLUB_CHAMPIONSHIP_LEAGUES,
+      null,
+    );
+    const pen = (name: string) => blocks.find((b) => b.name === name)!.riders;
+    expect(pen("Dames").map((r) => [r.zwiftId, r.autoPen, r.override])).toEqual([["1", "B", "Dames"]]);
+    expect(pen("B").map((r) => [r.zwiftId, r.override, r.devStatus])).toEqual([
+      ["3", "B", "ok"],
+      ["2", null, null],
+    ]);
+  });
+
   it("neemt een vastgelegd oordeel over de schatting", () => {
     const known: DevRow = {
       zwiftId: "1", league: "B", zftpWkg: 3.9, zmapWkg: 4.8, zwiftCategory: null, source: "board",
@@ -81,6 +112,11 @@ describe("voorlopige startlijst", () => {
       CLUB_CHAMPIONSHIP_LEAGUES,
       new Map([["1", "A"]]),
     );
+    // Na de inschrijving telt een handmatige pen niet meer.
+    expect(
+      provisionalStartlist([member("1", { zwiftCategory: "B", override: "C" })], CLUB_CHAMPIONSHIP_LEAGUES, new Map([["1", "B"]]))
+        .find((b) => b.name === "B")?.riders[0].override,
+    ).toBeNull();
     expect(blocks.find((b) => b.name === "A")?.riders.map((r) => r.zwiftId)).toEqual(["1"]);
     expect(blocks.find((b) => b.name === NOT_ENTERED)?.riders.map((r) => r.zwiftId)).toEqual(["2"]);
   });

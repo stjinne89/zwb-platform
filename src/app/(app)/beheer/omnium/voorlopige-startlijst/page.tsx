@@ -16,13 +16,16 @@ import {
 } from "@/lib/omnium/provisional-startlist";
 import { loadRiderMetrics, refreshRiderMetrics } from "@/lib/race-briefing/metrics";
 import { bestPower, zValueSourceLabel, type LimitStatus, type ZValue } from "@/lib/teams/zrl-ranking";
+import { wtrlCategory } from "@/lib/teams/wtrl-roster";
 import { cn } from "@/lib/utils";
+import { PenSelect } from "./pen-select";
 
 // Voorlopige startlijst van het clubkampioenschap (2026-12-08): alle leden met
 // een Zwift-ID over de pens, met wie voor Belofte in aanmerking komt. Opgezet
 // als de ZRL-teamindeling. Categorie, ZRS en vermogen uit de cache
 // zwift_rider_metrics; wat ontbreekt of ouder is dan een dag haalt de pagina na
-// het antwoord op (zoals de Club Ladder).
+// het antwoord op (zoals de Club Ladder). WTRL: de categorie volgens de
+// WTRL-tabel uit de laatste plak. Beheer kan de pen met de hand kiezen (0390).
 
 export const dynamic = "force-dynamic";
 
@@ -78,7 +81,7 @@ export default async function VoorlopigeStartlijstPage({ searchParams }: { searc
 
   const zwiftIds = members.map((row) => row.zwift_id);
   const numericIds = zwiftIds.map(Number);
-  const [metrics, intervalsResult, wtrl, development, entrants] = await Promise.all([
+  const [metrics, intervalsResult, wtrl, development, entrants, overrideResult] = await Promise.all([
     loadRiderMetrics(numericIds),
     members.length
       ? admin
@@ -89,7 +92,13 @@ export default async function VoorlopigeStartlijstPage({ searchParams }: { searc
     wtrlValues(admin, zwiftIds),
     season ? loadDevelopment(admin, season.id as string) : Promise.resolve([] as DevRow[]),
     season ? seasonEntrants(admin, season.id as string) : Promise.resolve(new Map<string, { league: string | null }>()),
+    season
+      ? admin.from("omnium_provisional_pens").select("profile_id, league").eq("season_id", season.id as string)
+      : Promise.resolve({ data: [] }),
   ]);
+  const overrideOf = new Map(
+    ((overrideResult.data ?? []) as Array<{ profile_id: string; league: string }>).map((row) => [row.profile_id, row.league]),
+  );
   after(() => refreshRiderMetrics(numericIds, metrics, { budgetMs: METRICS_REFRESH_BUDGET_MS }));
 
   const intervalsOf = new Map(
@@ -108,17 +117,22 @@ export default async function VoorlopigeStartlijstPage({ searchParams }: { searc
   const input: ProvisionalMember[] = members.map((member) => {
     const metric = metrics.get(Number(member.zwift_id));
     const best = bestPower(metric?.power ?? null, intervalsOf.get(member.id));
+    const wtrlRow = wtrl.get(member.zwift_id) ?? null;
     return {
       key: member.id,
       name: member.display_name ?? "Onbekend",
       profileId: member.id,
       power: best?.power ?? null,
       powerSource: best?.source,
-      wtrl: wtrl.get(member.zwift_id) ?? null,
+      wtrl: wtrlRow,
       zrs: metric?.racingScore ?? null,
       zwiftId: member.zwift_id,
       sex: member.sex,
       zwiftCategory: metric?.zwiftCategory ?? null,
+      wtrlCategory: wtrlRow
+        ? wtrlCategory({ zftpW: wtrlRow.zftpW ?? null, zftpWkg: wtrlRow.zftpWkg, zmapWkg: wtrlRow.zmapWkg }, false)
+        : null,
+      override: overrideOf.get(member.id) ?? null,
       development: devOf.get(member.zwift_id) ?? null,
     };
   });
@@ -126,6 +140,7 @@ export default async function VoorlopigeStartlijstPage({ searchParams }: { searc
   const blocks = provisionalStartlist(input, leagues, startlist);
   const inPens = blocks.filter((block) => block.pen);
   const total = inPens.reduce((sum, block) => sum + block.riders.length, 0);
+  const editable = season != null && startlist == null;
   const devTotal = inPens.reduce((sum, block) => sum + block.riders.filter((r) => r.devStatus === "ok").length, 0);
 
   return (
@@ -166,7 +181,8 @@ export default async function VoorlopigeStartlijstPage({ searchParams }: { searc
           <thead className="text-muted-foreground">
             <tr className="border-b">
               <th className="py-1 pr-2 text-left font-medium">Renner</th>
-              <th className="px-[3px] py-1 text-center font-medium sm:px-2">Cat</th>
+              <th className="px-[3px] py-1 text-center font-medium sm:px-2">Zwift</th>
+              <th className="px-[3px] py-1 text-center font-medium sm:px-2">WTRL</th>
               <th className="px-[3px] py-1 text-right font-medium sm:px-2">ZRS</th>
               <th className="px-[3px] py-1 text-right font-medium sm:px-2">zFTP</th>
               <th className="px-[3px] py-1 text-right font-medium sm:px-2">zMAP</th>
@@ -178,7 +194,7 @@ export default async function VoorlopigeStartlijstPage({ searchParams }: { searc
             return (
               <tbody key={block.name}>
                 <tr className="border-t-2 border-foreground/40">
-                  <th colSpan={6} className="py-1.5 text-left">
+                  <th colSpan={7} className="py-1.5 text-left">
                     <span className="font-semibold">{block.pen ? `Pen ${block.name}` : block.name}</span>
                     <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">{block.riders.length}</span>
                     {block.pen && dev > 0 && (
@@ -190,7 +206,7 @@ export default async function VoorlopigeStartlijstPage({ searchParams }: { searc
                 </tr>
                 {block.riders.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="py-1 text-muted-foreground">
+                    <td colSpan={7} className="py-1 text-muted-foreground">
                       -
                     </td>
                   </tr>
@@ -201,11 +217,31 @@ export default async function VoorlopigeStartlijstPage({ searchParams }: { searc
                       {block.pen && (
                         <span className="mr-1 inline-block w-4 text-right text-muted-foreground sm:mr-1.5 sm:w-5">{index + 1}</span>
                       )}
+                      {editable && season && rider.profileId && (
+                        <PenSelect
+                          seasonId={season.id as string}
+                          profileId={rider.profileId}
+                          name={rider.name}
+                          leagues={leagues}
+                          autoPen={rider.autoPen}
+                          override={rider.override}
+                        />
+                      )}
                       <MemberLink id={rider.profileId} className="font-medium">
                         {rider.name}
                       </MemberLink>
                     </td>
                     <td className="px-[3px] py-1 text-center sm:px-2">{rider.zwiftCategory ?? "-"}</td>
+                    <td
+                      className={cn(
+                        "px-[3px] py-1 text-center italic sm:px-2",
+                        rider.wtrlCategory && rider.zwiftCategory && rider.wtrlCategory !== rider.zwiftCategory.replace("+", "")
+                          ? "font-semibold text-amber-700 dark:text-amber-400"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {rider.wtrlCategory ?? "-"}
+                    </td>
                     <td className="px-[3px] py-1 text-right sm:px-2">{rider.zrs != null ? Math.round(rider.zrs) : "-"}</td>
                     <ZCell value={rider.zftp} />
                     <ZCell value={rider.zmap} />
