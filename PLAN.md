@@ -11,8 +11,10 @@ gaat stabiliteit voor nieuwe features.
    migratie.** Eigenaar na de Race of Truth: een ranglijst van alle A, B en
    ladies "qua tussentijden en eindtijd omdat we allemaal een rit reden over
    hetzelfde parcours", daarna "op de algemene event pagina van vanavond deze
-   ranglijst met een sorteerfunctie op elke kolom" en "Ja, bouwen". Lokaal
-   gecommit, nog niet gepusht. Zie de ronde met dezelfde naam.
+   ranglijst met een sorteerfunctie op elke kolom" en "Ja, bouwen". Daarbij
+   bijgesteld: een ZRL-groep zonder finisher houdt het bevriezen niet meer
+   open ("Ja, aanpassen"). Lokaal gecommit, nog niet gepusht. Zie de ronde met
+   dezelfde naam.
 
 0. **Gebouwd — Pacingplan als persoonlijk racebriefje (2026-12-08), geen
    migratie.** Eigenaar: "Kun je voor de de RoT het pacingplan in een
@@ -13637,6 +13639,20 @@ goedgekeurd met "Ja, bouwen".
 - Een cache: per bezoek aan een raceweek een paar snapshots lezen (tientallen
   tot honderden kB elk). Wordt dat traag, dan `unstable_cache` per raceweek.
 
+**Bijgesteld: een groep zonder finisher houdt het bevriezen niet meer open.**
+Na de race waren A1, B1 en B Dev door de cron vastgezet, maar de Zwift-data van
+Zwiftladies B (event 5840929) niet: groep E had 4 inschrijvers, één begon en
+stapte uit, dus geen uitslag. `raceSettled` wachtte daardoor voor altijd, ook
+via de knop Uitslag vastzetten (die zette alleen de teamuitslag vast). Eigenaar:
+"Ja, aanpassen". `nobodyRode` heet nu `nobodyFinished`: een groep zonder
+uitslag telt niet mee als de race 90 minuten voorbij is en er al een kwartier
+geen passage van zijn renners kwam (of geen enkele). Tijdens de race verandert
+niets. Daarna Zwiftladies B vastgezet door de live stand te openen op de lokale
+dev-server (productiedatabase, nieuwe regel): frozen_at 21:07 UTC, 839
+passages. Op productie geldt de regel pas na een push. Test bijgewerkt in
+`tests/unit/zrl-race-snapshot.test.ts` (uitgestapt na de race: klaar; nog
+rijdend na 90 minuten: niet).
+
 **Gezien bij het bouwen.** Zwiftladies C (`70a25d85`) hangt aan Zwift-event
 5840952, maar geen van de teamleden staat in dat event (inschrijving of
 uitslag); de koppeling klopt waarschijnlijk niet (zie de afspraak over
@@ -13656,8 +13672,9 @@ twee tabellen (32,6 en 20,1 km), sorteren op een tussentijd oplopend en terug,
 # blijft de plek op eindtijd, op de telefoon (375 px) horizontaal scrollen.
 Daarbij de markering van de eigen rij sterker gemaakt (`bg-primary/15`, naam
 vet): `bg-primary/5` viel in het donkere thema weg.
-**Niet getest:** de raceweek met alle teams vastgezet (A1, B1, B Dev en
-Zwiftladies B stonden nog niet in `zrl_race_snapshots`).
+Na het vastzetten van alle teams: 27 renners op de 32,6 km (A1, A2, B1, B2,
+B3, B Dev, Zwiftladies B), dezelfde tijden als de handmatige ranglijst, en 5
+op de 20,1 km (ZRL C).
 
 ### Gebouwd — Pacingplan als persoonlijk racebriefje
 
@@ -19034,6 +19051,9 @@ Gecontroleerd: de 220 bestaande indelingen staan op `manual`. Niet lokaal getest
     dat wel bevroren werd, had E geen inschrijvers. Nu telt een groep zonder
     uitslag en zonder passages niet mee als de race 90 minuten voorbij is
     (`RACE_OVER_AFTER_MS`). Reed er wel iemand, dan wacht het op de uitslag.
+    *(Bijgesteld 2026-12-08: ook een groep waarin wel gereden is maar niemand
+    finishte, telt na 90 minuten en een kwartier zonder passage niet meer mee;
+    zie de ronde Onderlinge tijden op de ZRL-raceweek.)*
     In ronde 1 week 6 ontbrak de data van C en B2 ook al, waarschijnlijk
     om dezelfde reden.
   - *De freeze-cron gaf het op.* Hij sloeg een event over zodra de teamuitslag

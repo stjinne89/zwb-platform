@@ -89,8 +89,13 @@ describe("bevriezen van de Zwift-data", () => {
     // Tijdens de race kan de uitslag nog komen.
     expect(raceSettled(withNoShow(60 * MIN))).toBe(false);
     expect(raceSettled(withNoShow(2 * 60 * MIN))).toBe(true);
-    // Reed hij wel, dan wachten we op zijn uitslag.
-    expect(raceSettled(withNoShow(2 * 60 * MIN, 20 * MIN))).toBe(false);
+    // Reed hij wel, dan wachten we tijdens de race op zijn uitslag.
+    expect(raceSettled(withNoShow(60 * MIN, 20 * MIN))).toBe(false);
+    // Stapte hij uit, dan komt die uitslag nooit: na de race en een kwartier stilte
+    // is de groep klaar (Zwiftladies B, 2026-12-08).
+    expect(raceSettled(withNoShow(2 * 60 * MIN, 20 * MIN))).toBe(true);
+    // Rijdt hij na de 90 minuten nog over een segment, dan wachten we nog even.
+    expect(raceSettled(withNoShow(2 * 60 * MIN, 110 * MIN))).toBe(false);
   });
 
   it("laat doorfietsen na de finish de stand niet openhouden", () => {

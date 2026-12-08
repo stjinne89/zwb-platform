@@ -170,21 +170,27 @@ export function subgroupSettled(subgroup: RaceSubgroup, passages: Passage[], now
 }
 
 /**
- * Ingeschreven maar niemand reed: geen uitslag, geen passage, en de race is al
- * voorbij. Zo'n groep hield het hele event open; op 2026-11-24 bleven B1, B2 en
- * C daardoor onbevroren (B1: groep E met één inschrijver, geen uitslag).
+ * Niemand finishte: geen uitslag, de race is al voorbij en er kwam al een
+ * kwartier geen passage meer van de renners van deze groep (of geen enkele).
+ * Zo'n groep hield het hele event open. Op 2026-11-24 bleven B1, B2 en C
+ * onbevroren door een groep E waarin niemand reed; op 2026-12-08 Zwiftladies B
+ * door een groep E waarin één renner begon en uitstapte. Zijn uitslag komt nooit.
  */
-function nobodyRode(subgroup: RaceSubgroup, passages: Passage[], now: number): boolean {
+function nobodyFinished(subgroup: RaceSubgroup, passages: Passage[], now: number): boolean {
   if (!subgroup.resultsOk || subgroup.results.length > 0) return false;
   if (now - subgroup.startAt <= RACE_OVER_AFTER_MS) return false;
   const riderIds = new Set(subgroup.entrants.map((e) => Number(e.zwiftId)));
-  return !passages.some((p) => riderIds.has(p.athleteId) && p.ts >= subgroup.startAt);
+  let lastPassage = -Infinity;
+  for (const p of passages) {
+    if (riderIds.has(p.athleteId) && p.ts >= subgroup.startAt) lastPassage = Math.max(lastPassage, p.ts);
+  }
+  return now - lastPassage > QUIET_BEFORE_FINAL_MS;
 }
 
 /** Alle Zwift-data compleet en elke bezette subgroep klaar: dan mag het event bevroren worden. */
 export function raceSettled(data: RaceData): boolean {
   const ridden = data.subgroups.filter(
-    (s) => s.entrants.length > 0 && !nobodyRode(s, data.passages, data.fetchedAt),
+    (s) => s.entrants.length > 0 && !nobodyFinished(s, data.passages, data.fetchedAt),
   );
   return (
     data.segmentsOk &&
