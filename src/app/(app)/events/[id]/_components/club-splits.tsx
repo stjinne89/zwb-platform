@@ -96,10 +96,10 @@ function ClubSplitTable({ table, meId }: { table: ClubSplitView; meId: string | 
             {rows.map((row: ClubSplitRow) => (
               <tr
                 key={row.zwiftId}
-                className={cn("border-b align-top last:border-0", row.profileId === meId && "bg-primary/5")}
+                className={cn("border-b align-top last:border-0", row.profileId === meId && "bg-primary/15")}
               >
                 <td className="px-2 py-1.5 text-right text-muted-foreground">{position.get(row.zwiftId)}</td>
-                <td className="max-w-44 truncate px-2 py-1.5">
+                <td className={cn("max-w-44 truncate px-2 py-1.5", row.profileId === meId && "font-semibold")}>
                   <MemberLink id={row.profileId}>{row.name}</MemberLink>
                 </td>
                 <td className="whitespace-nowrap px-2 py-1.5 text-muted-foreground">{row.team ?? "–"}</td>

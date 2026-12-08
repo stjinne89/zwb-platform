@@ -13651,8 +13651,13 @@ opmaak). De lader eenmalig tegen de echte snapshots van 2026-12-08 gedraaid
 `tsc` (alleen `uqr`), ESLint op de gewijzigde bestanden en de volledige suite
 (5.467; `admin-areas.test.ts` liep daarin één keer in een time-out van 5 s en
 slaagt los). De /hulp-alinea zegt `{kort}`, niet ZWB (`club-texts-render`).
-**Niet getest:** de pagina in de browser met inlog (lokaal zonder account
-ingelogd; de dev-server stuurt naar /login).
+In de browser (lokale dev-server, ingelogd als de eigenaar, productiedata):
+twee tabellen (32,6 en 20,1 km), sorteren op een tussentijd oplopend en terug,
+# blijft de plek op eindtijd, op de telefoon (375 px) horizontaal scrollen.
+Daarbij de markering van de eigen rij sterker gemaakt (`bg-primary/15`, naam
+vet): `bg-primary/5` viel in het donkere thema weg.
+**Niet getest:** de raceweek met alle teams vastgezet (A1, B1, B Dev en
+Zwiftladies B stonden nog niet in `zrl_race_snapshots`).
 
 ### Gebouwd — Pacingplan als persoonlijk racebriefje
 
