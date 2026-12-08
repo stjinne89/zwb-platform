@@ -22,8 +22,9 @@ gaat stabiliteit voor nieuwe features.
    van de zrl", daarna "Ik wil renners kunnen aanpassen in pen", "harde dev
    grenzen", "sorteren op kolom" en "Ook rosternamen". Lokaal gecommit, niet
    gepusht; ingelogd nagekeken. 0390 staat sinds 2026-12-08 op productie
-   (versie `20261208091736`, eigenaar: "Ja, toepassen"). **0391 staat nog niet
-   op productie**: tot dan laadt de lijst, maar geeft het keuzevakje een fout.
+   (versie `20261208091736`), 0391 sinds 2026-12-08 (versie `20261208092916`),
+   allebei eigenaar: "Ja, toepassen"; het keuzevakje werkt, ook bij
+   rosternamen.
    Privacytekst aangepast (rosternamen bij de Belofte): voorgelegd, nog niet
    live. Zie de ronde met dezelfde naam.
 
@@ -13584,8 +13585,10 @@ plek (9 van 10 bezet op 2026-12-08), terwijl de import hetzelfde terugbrengt.
 ### Gebouwd — Clubkampioenschap: voorlopige startlijst
 
 **2026-12-08, migraties `0390_club_championship_provisional_pens.sql` en
-`0391_club_championship_provisional_pens_zwift_id.sql`.** 0391 staat nog niet
-op productie. **0390 staat op productie** sinds 2026-12-08 (versie `20261208091736`, via de
+`0391_club_championship_provisional_pens_zwift_id.sql`.** **0391 staat op
+productie** sinds 2026-12-08 (versie `20261208092916`, eigenaar: "Ja,
+toepassen"); nagekeken met SQL: sleutel (season_id, zwift_id), RLS aan, één
+policy, tabel leeg. **0390 staat op productie** sinds 2026-12-08 (versie `20261208091736`, via de
 connector; eigenaar: "Ja, toepassen"). Nagekeken met SQL: RLS aan, één
 leespolicy voor `authenticated` op `omnium.manage`. Lokaal niet tegen Supabase
 getest (geen Docker of `config.toml`), wel afgespeeld op PGlite in
@@ -13665,7 +13668,10 @@ aanmerking komt, al voordat er een datum en een startlijst zijn.
   Met de harde grens: 21 Dev (A 2, B 10, C 5, Dames 4), geen ~ meer;
   sorteren op ZRS en omgekeerd in de browser geprobeerd.
   Met de rosternamen: 87 renners, A 11, B 33, C 35, Dames 8, 20 zonder
-  categorie (nog niet in de cache; die vult zich per bezoek), 32 Dev.
+  categorie (nog niet in de cache; die vult zich per bezoek), 32 Dev. Na 0391
+  en een paar bezoeken: 103 van de 107 in een pen (A 11, B 35, C 49, Dames 8),
+  34 Dev. Keuzevakje geprobeerd bij een rosternaam: naar Dames (Dames 9, rij
+  per Zwift-ID in de tabel) en terug naar Auto (tabel weer leeg).
 - **Let op:** 23 van de 58 leden en alle rosternamen hebben geen geslacht.
   Zij staan op hun categorie in een open pen, ook als ze in Dames horen; beheer
   zet ze met het keuzevakje goed. Met de echte startlijst telt de inschrijving.
