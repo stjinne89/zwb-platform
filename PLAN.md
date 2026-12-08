@@ -21,8 +21,13 @@ gaat stabiliteit voor nieuwe features.
    ronde 2 en 3", na het voorstel "Ja, bouwen". 0389 staat sinds 2026-12-08 op
    productie (versie `20261208000835`, eigenaar: "Ja, toepassen").
    Op 2026-12-08 gepusht naar `main` (t/m `0c91d512`, eigenaar: "push").
-   **Open:** een testrit met een paar leden voor de live stand en de
-   tussensprints. Zie de ronde met dezelfde naam.
+   Op 2026-12-08 in het seizoen "Clubkampioenschap 2026" een concepteditie
+   "Clubkampioenschap" met scratch en puntenrace gezet (data, via SQL zoals
+   `syncEditionParts`; eigenaar: "alvast klaar zetten zonder datum"). De datum
+   (zondag 31 januari 2027, 20:00) is een plaatshouder: een editie vraagt een
+   datum. Niet gepubliceerd, dus niet zichtbaar voor leden en niet in de
+   kalender. **Open:** de echte datum, een testrit met een paar leden voor de
+   live stand en de tussensprints. Zie de ronde met dezelfde naam.
 
 0. **Gebouwd — Clubkampioenschap ronde 1: klassen en
    ledenpagina (2026-12-08), migratie `0388`.** Eigenaar: "Ja start met ronde
