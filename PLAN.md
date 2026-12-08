@@ -121,10 +121,11 @@ gaat stabiliteit voor nieuwe features.
    een verwachte uitslag op de racepagina, ook vóór de loting en na de loting
    met de stand per team om te zien of de loting eerlijk uitpakt (eigenaar:
    "ja bouwen en laat vooralsnog dan de uitslag zien zonder teams en check
-   daarmee of een loting fair is"); lokaal gecommit, nog niet gepusht.
+   daarmee of een loting fair is"); op 2026-12-08 gepusht naar `main`
+   (`9cd6bc4e`, eigenaar: "Ja, push").
    Stand op 2026-12-08: tien renners in de selectie, allemaal met zMAP, nog
    niet geloot.
-   **Open:** de verwachte uitslag pushen, vlak voor de race nog eens ophalen, de loting trekken,
+   **Open:** vlak voor de race nog eens ophalen, de loting trekken en de verwachte stand nakijken,
    het voorprogramma met `?t=300` in OBS bekijken,
    en woensdag de live stand, de overlay en de mod nakijken. Zie de ronde met
    dezelfde naam.
@@ -14451,7 +14452,8 @@ in"), potten op zMAP, en "Iedereen scoort".
   van 54 punten. **Bewust niet:** de loting zelf op verwachte punten laten
   sturen; die blijft op het gemiddelde zMAP, de stand is een controle.
   In de voorbeeldpagina (`?scherm=loting`) op desktop en telefoon bekeken;
-  de echte racepagina achter de login niet.
+  de echte racepagina achter de login niet. Op 2026-12-08 gepusht naar `main`
+  (`9cd6bc4e`).
   **Bewust niet:** een schakelaar per stream; vELO in de verwachting (die
   wordt in het racebriefje vóór de start vastgelegd, hier is hij niet nodig
   om de volgorde te tonen); de uitdagersregel bij gelijke stand.
