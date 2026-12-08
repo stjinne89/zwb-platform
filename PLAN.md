@@ -9,14 +9,16 @@ gaat stabiliteit voor nieuwe features.
 
 0. **Bijgesteld — Tijdrit tot een uur niet onder de FTP (2026-12-08), geen
    migratie.** Eigenaar bij het nieuwe plan van een lid voor de Race of Truth:
-   "Waarom zet ie m niet gewoon op mn ftp?", daarna "Ja, werk uit". Lokaal
-   gecommit, nog niet gepusht. Zie de ronde met dezelfde naam.
+   "Waarom zet ie m niet gewoon op mn ftp?", daarna "Ja, werk uit". Op
+   2026-12-08 gepusht naar `main` (`7f6642eb`, eigenaar: "Ja, push"). Zie de
+   ronde met dezelfde naam.
 
 0. **Gebouwd — Fietsritten die intervals.icu via Strava kreeg, bij Strava
    ophalen (2026-12-08), geen migratie.** Eigenaar: "Ik heb 2 ritten
    opgenomen met whoop in intervals gezet als fietsen maar die worden niet
-   opgepikt door de app?", daarna "Ja, voorstel 2" en "Ja, bouw het". Lokaal
-   gecommit, nog niet gepusht. Zie de ronde met dezelfde naam.
+   opgepikt door de app?", daarna "Ja, voorstel 2" en "Ja, bouw het". Op
+   2026-12-08 gepusht naar `main` (`52e333e4`, eigenaar: "Ja, push"). Zie de
+   ronde met dezelfde naam.
 
 0. **Bijgesteld — Pacingplan rekent met de profiel-FTP (2026-12-08), geen
    migratie.** Eigenaar na de vraag welke FTP de pacecalculator bij een lid
@@ -13576,8 +13578,8 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Bijgesteld — Tijdrit tot een uur niet onder de FTP
 
-**2026-12-08.** Geen migratie. Lokaal gecommit op branch
-`claude/pacecalculator-ftp-settings-fb0ddb`, nog niet gepusht.
+**2026-12-08, commit `7f6642eb` ("Pacingplan: tijdrit tot een uur niet onder de
+FTP"), gepusht naar `main` op 2026-12-08 (eigenaar: "Ja, push").** Geen migratie.
 
 **Aanleiding.** Na "Pacingplan rekent met de profiel-FTP" maakte het lid van
 die ronde een nieuw plan voor de Race of Truth: CP 278 W (FTP 270 plus 3 %
@@ -13619,8 +13621,9 @@ ESLint op de gewijzigde bestanden. `tsc` meldt alleen `uqr`.
 
 ### Gebouwd — Fietsritten die intervals.icu via Strava kreeg, bij Strava ophalen
 
-**2026-12-08.** Geen migratie. Lokaal gecommit op branch
-`claude/pacecalculator-ftp-settings-fb0ddb`, nog niet gepusht.
+**2026-12-08, commit `52e333e4` ("Fietsritten die intervals.icu via Strava
+kreeg, bij Strava ophalen"), gepusht naar `main` op 2026-12-08 (eigenaar: "Ja,
+push").** Geen migratie.
 
 **Aanleiding.** De eigenaar nam twee ritten op met Whoop (13:03 en 15:47) en
 zag ze niet in de app. Whoop zet ze op Strava, intervals.icu haalt ze daar,
