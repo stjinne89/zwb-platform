@@ -10,8 +10,8 @@ gaat stabiliteit voor nieuwe features.
 0. **Bijgesteld — Pacingplan rekent met de profiel-FTP (2026-12-08), geen
    migratie.** Eigenaar na de vraag welke FTP de pacecalculator bij een lid
    gebruikte: "Ik dacht dat we hadden afgesproken dat profiel altijd voor
-   ging?", daarna "Profiel altijd voor". Lokaal gecommit, nog niet gepusht.
-   Zie de ronde met dezelfde naam.
+   ging?", daarna "Profiel altijd voor". Op 2026-12-08 gepusht naar `main`
+   (`f2810a43`, eigenaar: "Ja, push"). Zie de ronde met dezelfde naam.
 
 0. **Hersteld — ZRL verwachte uitslag telt FAL en FTS (2026-12-08), geen
    migratie.** Eigenaar bij de Race of Truth van vanavond: "Het aantal punten
@@ -13565,8 +13565,8 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Bijgesteld — Pacingplan rekent met de profiel-FTP
 
-**2026-12-08.** Geen migratie. Lokaal gecommit op branch
-`claude/pacecalculator-ftp-settings-fb0ddb`, nog niet gepusht.
+**2026-12-08, commit `f2810a43` ("Pacingplan: profiel-FTP gaat voor"), gepusht
+naar `main` op 2026-12-08 (eigenaar: "Ja, push").** Geen migratie.
 
 **Aanleiding.** De eigenaar vroeg welke FTP de pacecalculator bij een lid
 gebruikte. Dat bleek 243 W: zijn FTP-test van 16 oktober, via
