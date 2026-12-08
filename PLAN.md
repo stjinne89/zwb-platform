@@ -20,9 +20,9 @@ gaat stabiliteit voor nieuwe features.
    migratie `0390`.** Eigenaar: "Ik zou het Beheer, voorlopige startlijst
    noemen en een gelijkaardige lijst als de teamsindeling van de zrl", daarna
    "Ik wil renners kunnen aanpassen in pen". Lokaal gecommit, niet gepusht;
-   ingelogd nagekeken. **0390 staat nog niet op productie**: tot dan laadt de
-   lijst wel, maar geeft het keuzevakje voor de pen een fout. Zie de ronde met
-   dezelfde naam.
+   ingelogd nagekeken. 0390 staat sinds 2026-12-08 op productie (versie
+   `20261208091736`, eigenaar: "Ja, toepassen"); het keuzevakje werkt. Zie de
+   ronde met dezelfde naam.
 
 0. **Gebouwd — Clubkampioenschap ronde 2 en 3: Belofte, live
    stand en tussensprints (2026-12-08), migratie `0389`.** Eigenaar: "start
@@ -13581,8 +13581,10 @@ plek (9 van 10 bezet op 2026-12-08), terwijl de import hetzelfde terugbrengt.
 ### Gebouwd — Clubkampioenschap: voorlopige startlijst
 
 **2026-12-08, migratie `0390_club_championship_provisional_pens.sql`.**
-0390 staat nog niet op productie; lokaal niet tegen Supabase getest (geen
-Docker of `config.toml`), wel afgespeeld op PGlite in
+**0390 staat op productie** sinds 2026-12-08 (versie `20261208091736`, via de
+connector; eigenaar: "Ja, toepassen"). Nagekeken met SQL: RLS aan, één
+leespolicy voor `authenticated` op `omnium.manage`. Lokaal niet tegen Supabase
+getest (geen Docker of `config.toml`), wel afgespeeld op PGlite in
 `tests/unit/omnium-club-championship-migration.test.ts`. Commit: zie
 `git log -- src/lib/omnium/provisional-startlist.ts`. Lokaal gecommit, niet
 gepusht. Eigenaar wilde "de gehele ledenlijst bij de deelnemers" zien: of alle
@@ -13639,8 +13641,9 @@ aanmerking komt, al voordat er een datum en een startlijst zijn.
   Na één bezoek stond er al een renner meer in een pen (de refresh na het
   antwoord werkt). Stand toen: A 10, B 22, C 13, Dames 8, 14 Dev. Na de
   regel "hoogste van beide" en nog een bezoek: alle 58 in een pen, A 11, B 23,
-  C 16, Dames 8, 15 Dev; Bart in A. Het keuzevakje is in de browser nog niet
-  geprobeerd: dat vraagt 0390 op productie.
+  C 16, Dames 8, 15 Dev; Bart in A. Na 0390 het keuzevakje geprobeerd op de
+  eigen regel van de eigenaar: naar A (A 12, B 22, rij in de tabel) en terug
+  naar Auto (rij weg, A 11, B 23). Er staan dus nog geen handmatige pennen.
 - **Let op:** 23 van de 58 leden hebben geen geslacht in hun profiel. Zij
   staan op hun Zwift-categorie in een open pen, ook als ze in Dames horen. Met
   de echte startlijst telt de inschrijving.
