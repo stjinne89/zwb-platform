@@ -7,6 +7,7 @@ import {
   buildBaselinePlan,
   drawBeforeFinalePct,
   fillRaceAccents,
+  FTP_FLOOR_MAX_SECONDS,
   RACE_FILL_DRAW_PCT,
 } from "@/lib/pacing/baseline";
 import type { GeneratedPacingPlan } from "@/lib/pacing/ai";
@@ -540,5 +541,61 @@ describe("verouderd door de opzet", () => {
   it("een .gpx-route heeft geen opzet", () => {
     expect(rideContextFor(null, null, 70)).toBeNull();
     expect(withRideStaleness(fresh, assumptions, null).stale).toBe(false);
+  });
+});
+
+describe("tijdrit met CP uit de FTP", () => {
+  const FTP_MODEL: CpModel = { cpWatts: 278, wPrimeJoules: 22_000, source: "ftp", weightKg: 83 };
+  const tt = () =>
+    resolveRidePhysics({
+      setup: { ...defaultSetup(STANDARD), format: "tt" },
+      constraints: STANDARD,
+      parts: [],
+      weightKg: FTP_MODEL.weightKg,
+      heightCm: null,
+    });
+  const avg = (model: CpModel, ftpWatts: number | null, ride: RidePhysics, r = route()) => {
+    const result = buildBaselinePlan({ route: r, model, ride, ftpWatts });
+    return evaluatePlan(result.plan, r, model, { ride });
+  };
+
+  it("zet het gemiddelde minstens op de FTP", () => {
+    const flat = route({ climb: false });
+    const without = avg(FTP_MODEL, null, tt(), flat);
+    expect(without.avgWatts).toBeLessThan(265);
+    const floored = avg(FTP_MODEL, 270, tt(), flat);
+    expect(floored.avgWatts).toBeGreaterThanOrEqual(268);
+    expect(floored.avgWatts).toBeLessThan(FTP_MODEL.cpWatts);
+    expect(floored.feasible).toBe(true);
+  });
+
+  it("laat een CP uit intervals.icu of de curve met rust", () => {
+    const model: CpModel = { ...FTP_MODEL, source: "intervals" };
+    expect(avg(model, 270, tt()).avgWatts).toBeCloseTo(avg(model, null, tt()).avgWatts, 6);
+  });
+
+  it("laat een wedstrijd met rust", () => {
+    const race = resolveRidePhysics({
+      setup: defaultSetup(STANDARD),
+      constraints: STANDARD,
+      parts: [],
+      weightKg: FTP_MODEL.weightKg,
+      heightCm: null,
+    });
+    expect(avg(FTP_MODEL, 270, race).avgWatts).toBeCloseTo(avg(FTP_MODEL, null, race).avgWatts, 6);
+  });
+
+  it("geldt niet voor een tijdrit langer dan een uur", () => {
+    const long = pacingRouteFromZwift({
+      profile: profile(false),
+      accents: [],
+      leadInKm: 0,
+      leadInElevationM: 0,
+      lapKm: 12,
+      laps: 8,
+    });
+    const without = avg(FTP_MODEL, null, tt(), long);
+    expect(without.totalSeconds).toBeGreaterThan(FTP_FLOOR_MAX_SECONDS);
+    expect(avg(FTP_MODEL, 270, tt(), long).avgWatts).toBeCloseTo(without.avgWatts, 6);
   });
 });

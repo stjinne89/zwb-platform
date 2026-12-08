@@ -7,6 +7,11 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Bijgesteld — Tijdrit tot een uur niet onder de FTP (2026-12-08), geen
+   migratie.** Eigenaar bij het nieuwe plan van een lid voor de Race of Truth:
+   "Waarom zet ie m niet gewoon op mn ftp?", daarna "Ja, werk uit". Lokaal
+   gecommit, nog niet gepusht. Zie de ronde met dezelfde naam.
+
 0. **Gebouwd — Fietsritten die intervals.icu via Strava kreeg, bij Strava
    ophalen (2026-12-08), geen migratie.** Eigenaar: "Ik heb 2 ritten
    opgenomen met whoop in intervals gezet als fietsen maar die worden niet
@@ -13568,6 +13573,49 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Bijgesteld — Tijdrit tot een uur niet onder de FTP
+
+**2026-12-08.** Geen migratie. Lokaal gecommit op branch
+`claude/pacecalculator-ftp-settings-fb0ddb`, nog niet gepusht.
+
+**Aanleiding.** Na "Pacingplan rekent met de profiel-FTP" maakte het lid van
+die ronde een nieuw plan voor de Race of Truth: CP 278 W (FTP 270 plus 3 %
+doeldag), gemiddeld 259 W (3,12 W/kg) over 34 minuten, reserve 0 %. Eigenaar:
+"Waarom zet ie m niet gewoon op mn ftp? Die is nog onder de race cat
+boundaries." Oorzaak: het basisvoorstel neemt per duur een deel van CP
+(`DURATION_ANCHORS`: 0,98 bij 20 minuten, 0,90 bij een uur), voor 34 minuten
+0,94. De AI nam dat vrijwel over. Die tabel veronderstelt een CP boven het
+uurvermogen (intervals.icu of de curve, 2 tot 20 minuten); komt CP uit de FTP,
+dan trekt hij er een tweede keer van af. Een tijdrit vult de reserve daarna
+niet op (`fillRaceAccents` geldt alleen voor `race`), vandaar 0 %.
+
+**Wat.** `buildBaselinePlan()` krijgt `ftpWatts`. Bij `format` tt, CP-bron
+`ftp` en een doorgerekende duur tot `FTP_FLOOR_MAX_SECONDS` (een uur) schaalt
+het de basisintensiteit op tot het tijdgewogen gemiddelde minstens de FTP is
+(twee correcties). De FTP zonder doeldag-opslag, zoals gevraagd.
+`rebalancePlan` schaalt daarna nog terug als de reserve het niet houdt.
+`draft.ts` en beide aanroepen in `store.ts` geven `rider.ftpWatts` mee.
+
+**Bewust niet.**
+- De tabel zelf ophogen bij CP uit FTP (delen door 0,90): gaf voor dit lid
+  ~290 W over 34 minuten, ruim boven zijn beste 20 minuten in 90 dagen (272 W).
+- Ook voor wedstrijden: daar vult `fillRaceAccents` al tot 80 % van W′.
+- Een ondergrens na de AI: de AI krijgt het hogere basisvoorstel en moet het
+  verbeteren, niet vervangen. Zakt de AI er toch onder, dan blijft dat staan.
+- De grens van de divisie (zFTP/zMAP) zit niet in het pacingplan; dit lid zit
+  met 3,25 W/kg onder de 3,36 van ZRL C.
+- `goal-target-time.ts` (snelst haalbare plan) krijgt geen FTP mee: dat
+  schaalt het plan toch naar de snelste tijd.
+- Bestaande AI-plannen veranderen niet; een nieuw plan (of een ongewijzigd
+  basisvoorstel, dat `store.ts` opnieuw opbouwt) krijgt de ondergrens.
+
+**Getest.** 4 tests in `tests/unit/pacing-zwift.test.ts` (ondergrens op een
+vlakke tijdrit, niet bij CP uit intervals.icu, niet bij een wedstrijd, niet
+boven een uur), de volledige suite (5.452; één PGlite-test in
+`admin-areas.test.ts` liep onder volle belasting in een time-out en slaagt los),
+ESLint op de gewijzigde bestanden. `tsc` meldt alleen `uqr`.
+**Niet getest:** het plan op de echte route van de Race of Truth.
 
 ### Gebouwd — Fietsritten die intervals.icu via Strava kreeg, bij Strava ophalen
 

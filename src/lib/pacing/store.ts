@@ -211,6 +211,7 @@ export async function ensureBaselinePlan(
     curve: input.rider.curve,
     durability: input.rider.durability,
     ride: input.ride?.physics ?? null,
+    ftpWatts: input.rider.ftpWatts,
   });
 
   await savePlan(admin, {
@@ -291,6 +292,7 @@ export async function recomputePlan(
       curve: input.rider.curve,
       durability: input.rider.durability,
       ride,
+      ftpWatts: input.rider.ftpWatts,
     });
 
   // Een basisvoorstel waar het lid niets aan veranderde en geen doeltijd op zette,

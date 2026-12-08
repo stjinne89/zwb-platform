@@ -291,6 +291,7 @@ export async function buildPacingContext(
     curve: rider.curve,
     durability: rider.durability,
     ride: options.ride?.physics ?? null,
+    ftpWatts: rider.ftpWatts,
   });
 
   // Met een doeltijd krijgt het model een basisvoorstel dat die tijd al haalt

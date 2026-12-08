@@ -268,7 +268,24 @@ export type BaselineInput = {
   ride?: RidePhysics | null;
   /** Buiten in een groep; zie EvaluateOptions.cdaFactor. */
   cdaFactor?: number;
+  /** De FTP van het lid; zie FTP_FLOOR_MAX_SECONDS. */
+  ftpWatts?: number | null;
 };
+
+/**
+ * Bij een tijdrit tot zo lang zakt het gemiddelde van het voorstel niet onder
+ * de FTP, als CP uit die FTP komt.
+ *
+ * DURATION_ANCHORS gaan ervan uit dat CP boven het uurvermogen ligt, zoals bij
+ * een CP uit intervals.icu of uit de vermogenscurve (2 tot 20 minuten). Komt CP
+ * uit de FTP, dan is CP al ongeveer het uurvermogen en trekt de tabel er nog
+ * eens 2 tot 10 % af. Bij een lid op de Race of Truth van 2026-12-08 werd het
+ * zo 259 W over 34 minuten bij FTP 270 W, met de reserve onaangeroerd. Een
+ * tijdrit tot een uur gaat dus minstens op FTP (besluit eigenaar 2026-12-08).
+ * Bewust niet: de tabel zelf ophogen bij CP uit FTP; dat gaf voor dat lid
+ * ~290 W, ruim boven zijn beste 20 minuten.
+ */
+export const FTP_FLOOR_MAX_SECONDS = 3600;
 
 /**
  * Bouwt een voorstel en rekent het meteen door. De basisintensiteit hangt van
@@ -333,7 +350,18 @@ export function buildBaselinePlan(input: BaselineInput): RebalanceResult {
     cdaFactor: input.cdaFactor,
   };
   const probe = evaluatePlan(draft(1), route, model, options);
-  const fraction = durationIntensityFraction(probe.totalSeconds);
+  let fraction = durationIntensityFraction(probe.totalSeconds);
+
+  // Tijdrit met CP uit de FTP: het gemiddelde niet onder de FTP. Twee keer
+  // bijstellen, want sneller rijden verschuift de tijd per stuk.
+  const ftp = input.ftpWatts && input.ftpWatts > 0 ? input.ftpWatts : null;
+  if (ftp && input.ride?.format === "tt" && model.source === "ftp") {
+    for (let step = 0; step < 2; step++) {
+      const current = evaluatePlan(draft(fraction), route, model, options);
+      if (current.totalSeconds > FTP_FLOOR_MAX_SECONDS || current.avgWatts >= ftp) break;
+      fraction *= ftp / Math.max(1, current.avgWatts);
+    }
+  }
 
   const balanced = rebalancePlan(draft(fraction), route, model, input.curve, options);
   return input.ride?.format === "race"
