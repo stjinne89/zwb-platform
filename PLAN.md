@@ -9,10 +9,10 @@ gaat stabiliteit voor nieuwe features.
 
 0. **Gebouwd, niet gepusht — Clubkampioenschap ronde 2 en 3: Belofte, live
    stand en tussensprints (2026-12-08), migratie `0389`.** Eigenaar: "start
-   ronde 2 en 3", na het voorstel "Ja, bouwen". 0389 is nog **niet** op
-   productie toegepast; dat moet vóór de push. **Open:** 0389 toepassen (na
-   akkoord), in de browser nakijken, pushen, een testrit met een paar leden
-   voor de live stand en de tussensprints. Zie de ronde met dezelfde naam.
+   ronde 2 en 3", na het voorstel "Ja, bouwen". 0389 staat sinds 2026-12-08 op
+   productie (versie `20261208000835`, eigenaar: "Ja, toepassen").
+   **Open:** pushen, een testrit met een paar leden voor de live stand en de
+   tussensprints. Zie de ronde met dezelfde naam.
 
 0. **Gebouwd — Clubkampioenschap ronde 1: klassen en
    ledenpagina (2026-12-08), migratie `0388`.** Eigenaar: "Ja start met ronde
@@ -13514,11 +13514,19 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ### Gebouwd — Clubkampioenschap ronde 2 en 3: Belofte, live stand en tussensprints
 
 **2026-12-08, migratie `0389_club_championship_belofte.sql`.** Commit: zie
-`git log -- src/lib/omnium/development.ts`. Niet gepusht. **0389 is nog niet op
-productie toegepast** en niet tegen Supabase getest (geen Docker of
-`config.toml`); `tests/unit/omnium-club-championship-migration.test.ts` speelt
-hem af op PGlite. Niet in de browser bekeken: de app draait tegen productie, en
-daar ontbreken tabel en kolommen tot 0389 er staat. De live stand en de
+`git log -- src/lib/omnium/development.ts`. Niet gepusht. **0389 staat op
+productie** sinds 2026-12-08 (versie `20261208000835`, via de connector;
+eigenaar: "Ja, toepassen"). Nagekeken met SQL: RLS aan op
+`omnium_development` met één policy, `omnium_belofte_eligible` bestaat en is
+niet uitvoerbaar voor `anon`, geen enkel onderdeel heeft uitgezette
+doorkomsten. Lokaal niet tegen Supabase getest (geen Docker of `config.toml`);
+`tests/unit/omnium-club-championship-migration.test.ts` speelt hem af op
+PGlite. In de browser als beheerder: `/beheer/omnium/development` (het seizoen
+"Clubkampioenschap 2026" dat de eigenaar intussen aanmaakte, "Nog niets
+opgehaald"), `/beheer/omnium/prijzen` (keuze Winnaar/Belofte) en
+`/clubkampioenschap` (nog geen editie) laden zonder fouten. Bijwerken,
+vastzetten, de segmentkeuze en de live stand zijn niet in de browser
+geprobeerd: daar is een editie met een Zwift-event voor nodig. De live stand en de
 automatische tussensprints zijn alleen met nagemaakte Zwift-data getest; of ze
 kloppen, blijkt pas op een echt event (testrit met een paar leden).
 
