@@ -16,14 +16,16 @@ gaat stabiliteit voor nieuwe features.
    twee trainingsverslagen van 20 en 26 oktober. Zie de ronde met dezelfde
    naam.
 
-0. **Gebouwd — Clubkampioenschap: voorlopige startlijst (2026-12-08),
-   migratie `0390`.** Eigenaar: "Ik zou het Beheer, voorlopige startlijst
-   noemen en een gelijkaardige lijst als de teamsindeling van de zrl", daarna
-   "Ik wil renners kunnen aanpassen in pen", en "harde dev grenzen" en
-   "sorteren op kolom". Lokaal gecommit, niet gepusht;
-   ingelogd nagekeken. 0390 staat sinds 2026-12-08 op productie (versie
-   `20261208091736`, eigenaar: "Ja, toepassen"); het keuzevakje werkt. Zie de
-   ronde met dezelfde naam.
+0. **Gebouwd — Clubkampioenschap: voorlopige startlijst en rosternamen
+   (2026-12-08), migraties `0390` en `0391`.** Eigenaar: "Ik zou het Beheer,
+   voorlopige startlijst noemen en een gelijkaardige lijst als de teamsindeling
+   van de zrl", daarna "Ik wil renners kunnen aanpassen in pen", "harde dev
+   grenzen", "sorteren op kolom" en "Ook rosternamen". Lokaal gecommit, niet
+   gepusht; ingelogd nagekeken. 0390 staat sinds 2026-12-08 op productie
+   (versie `20261208091736`, eigenaar: "Ja, toepassen"). **0391 staat nog niet
+   op productie**: tot dan laadt de lijst, maar geeft het keuzevakje een fout.
+   Privacytekst aangepast (rosternamen bij de Belofte): voorgelegd, nog niet
+   live. Zie de ronde met dezelfde naam.
 
 0. **Gebouwd — Clubkampioenschap ronde 2 en 3: Belofte, live
    stand en tussensprints (2026-12-08), migratie `0389`.** Eigenaar: "start
@@ -13581,8 +13583,9 @@ plek (9 van 10 bezet op 2026-12-08), terwijl de import hetzelfde terugbrengt.
 
 ### Gebouwd — Clubkampioenschap: voorlopige startlijst
 
-**2026-12-08, migratie `0390_club_championship_provisional_pens.sql`.**
-**0390 staat op productie** sinds 2026-12-08 (versie `20261208091736`, via de
+**2026-12-08, migraties `0390_club_championship_provisional_pens.sql` en
+`0391_club_championship_provisional_pens_zwift_id.sql`.** 0391 staat nog niet
+op productie. **0390 staat op productie** sinds 2026-12-08 (versie `20261208091736`, via de
 connector; eigenaar: "Ja, toepassen"). Nagekeken met SQL: RLS aan, één
 leespolicy voor `authenticated` op `omnium.manage`. Lokaal niet tegen Supabase
 getest (geen Docker of `config.toml`), wel afgespeeld op PGlite in
@@ -13596,7 +13599,12 @@ aanmerking komt, al voordat er een datum en een startlijst zijn.
   startlijst" onder Beheer › Online racen en een link op `/beheer/omnium`.
   Recht `omnium.manage`; pad onder de module `clubkampioenschap`.
 - **Wie:** alle goedgekeurde leden met een Zwift-ID, zonder testaccounts (58
-  op 2026-12-08).
+  op 2026-12-08), en de rosternamen zonder account met een Zwift-ID die niet al
+  bij een lid hoort, één keer per Zwift-ID (49: 37 in het clubrooster zonder
+  team, 12 op een ZRL-roster; samen 87). Eigenaar: "Ook rosternamen".
+  Rosternamen hebben geen profiel, dus geen geslacht, geen intervals.icu en
+  geen profiellink ("· geen account", zoals in de ZRL-lijst). Bij de vraag
+  noemde ik eerst 12: die telling keek alleen naar rosternamen met een team.
 - **Pen** (`provisionalPen`): een vrouw (profiel) in Dames; anders de
   hoogste van de Zwift-categorie en de categorie volgens de WTRL-tabel (open,
   met wattvloer) uit de laatste WTRL-plak; A+ en A in A, B in B, C/D/E in C.
@@ -13608,8 +13616,10 @@ aanmerking komt, al voordat er een datum en een startlijst zijn.
   rekent de pagina de WTRL-categorie zelf uit de waarden met de open tabel, niet
   met de categorie die WTRL toont: die volgt bij vrouwen de vrouwentabel. Een
   kolom WTRL naast Zwift, oranje als ze verschillen.
-- **Pen met de hand** (0390, `omnium_provisional_pens`, per seizoen en
-  profiel): een keuzevakje per renner, "Auto (B)" of een pen van het seizoen.
+- **Pen met de hand** (0390, `omnium_provisional_pens`; eerst per seizoen en
+  profiel, sinds 0391 per seizoen en Zwift-ID omdat rosternamen geen profiel
+  hebben; bestaande keuzes gaan mee via de Zwift-ID van het profiel; de tabel
+  was leeg): een keuzevakje per renner, "Auto (B)" of een pen van het seizoen.
   Alleen beheer leest; schrijven via `setProvisionalPen` met de service-role
   na `omnium.manage`. Het Dev-oordeel volgt de gekozen pen. Alleen vóór de
   inschrijving: met een startlijst telt de pen van de inschrijving en is er
@@ -13654,9 +13664,20 @@ aanmerking komt, al voordat er een datum en een startlijst zijn.
   naar Auto (rij weg, A 11, B 23). Er staan dus nog geen handmatige pennen.
   Met de harde grens: 21 Dev (A 2, B 10, C 5, Dames 4), geen ~ meer;
   sorteren op ZRS en omgekeerd in de browser geprobeerd.
-- **Let op:** 23 van de 58 leden hebben geen geslacht in hun profiel. Zij
-  staan op hun Zwift-categorie in een open pen, ook als ze in Dames horen. Met
-  de echte startlijst telt de inschrijving.
+  Met de rosternamen: 87 renners, A 11, B 33, C 35, Dames 8, 20 zonder
+  categorie (nog niet in de cache; die vult zich per bezoek), 32 Dev.
+- **Let op:** 23 van de 58 leden en alle rosternamen hebben geen geslacht.
+  Zij staan op hun categorie in een open pen, ook als ze in Dames horen; beheer
+  zet ze met het keuzevakje goed. Met de echte startlijst telt de inschrijving.
+- **Rosternamen doen mee aan het kampioenschap** (eigenaar: "Ook
+  rosternamen"): `championshipZwiftIds` (was `memberZwiftIds`) in
+  `src/lib/omnium/zwift-entrants.ts` neemt naast goedgekeurde leden de
+  rosternamen zonder account. Zo komen ze op de startlijst, in de stand en bij
+  de prijzen; wie op geen van beide lijsten staat, blijft gast. Hulptekst en
+  privacyverklaring (alinea Belofte: naam uit het rooster, Zwift-ID, pen en
+  uitslag in de stand voor leden, zFTP en zMAP uit WTRL) aangepast.
+  `tests/unit/omnium-championship-zwift-ids.test.ts`. Niet in de browser met een
+  echte startlijst getest: er is nog geen editie met een Zwift-event.
 
 ### Gebouwd — Clubkampioenschap ronde 2 en 3: Belofte, live stand en tussensprints
 
@@ -13826,8 +13847,9 @@ zMAP).
 - **Pennen kiest beheer zelf.** Bij het Omnium raadt de koppeling de league uit
   het label van de Zwift-subgroep; bij het kampioenschap niet, want de
   damespen kan in Zwift ook "A" heten (`mapSubgroups(..., { guess: false })`).
-- **Alleen leden.** De startlijst neemt alleen goedgekeurde leden met dat
-  Zwift-ID in hun profiel (`memberZwiftIds`); wie niet op de startlijst staat,
+- **Alleen leden** (sinds 2026-12-08 ook rosternamen zonder account, zie
+  "voorlopige startlijst"). De startlijst neemt goedgekeurde leden met dat
+  Zwift-ID in hun profiel (`championshipZwiftIds`); wie niet op de startlijst staat,
   valt als gast weg vóór het rangschikken. Zonder startlijst weigert de import
   bij het kampioenschap (bij het Omnium telt dan iedereen, zoals afgesproken).
 - **Leesrechten (0388).** Seizoenen, edities, onderdelen, inschrijvingen,

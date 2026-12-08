@@ -15,7 +15,7 @@ import { wtrlCategory } from "@/lib/teams/wtrl-roster";
 import { StartlistTable } from "./startlist-table";
 
 // Voorlopige startlijst van het clubkampioenschap (2026-12-08): alle leden met
-// een Zwift-ID over de pens, met wie voor Belofte in aanmerking komt. Opgezet
+// een Zwift-ID en de rosternamen zonder account over de pens, met wie voor Belofte in aanmerking komt. Opgezet
 // als de ZRL-teamindeling. Categorie, ZRS en vermogen uit de cache
 // zwift_rider_metrics; wat ontbreekt of ouder is dan een dag haalt de pagina na
 // het antwoord op (zoals de Club Ladder). WTRL: de categorie volgens de
@@ -57,7 +57,23 @@ export default async function VoorlopigeStartlijstPage({ searchParams }: { searc
     .map((row) => ({ ...row, zwift_id: row.zwift_id?.trim() ?? "" }))
     .filter((row) => /^\d+$/.test(row.zwift_id));
 
-  const zwiftIds = members.map((row) => row.zwift_id);
+  // Rosternamen zonder account doen ook mee (eigenaar: "Ook rosternamen"), één
+  // keer per Zwift-ID en niet als die Zwift-ID al bij een lid hoort.
+  const { data: rosterRows } = await admin
+    .from("roster_entries")
+    .select("id, name, zwift_id")
+    .is("claimed_by", null)
+    .not("zwift_id", "is", null)
+    .order("name");
+  const memberIds = new Set(members.map((row) => row.zwift_id));
+  const roster = new Map<string, { id: string; name: string; zwift_id: string }>();
+  for (const row of (rosterRows ?? []) as Array<{ id: string; name: string; zwift_id: string | null }>) {
+    const zwiftId = row.zwift_id?.trim() ?? "";
+    if (!/^\d+$/.test(zwiftId) || memberIds.has(zwiftId) || roster.has(zwiftId)) continue;
+    roster.set(zwiftId, { id: row.id, name: row.name, zwift_id: zwiftId });
+  }
+
+  const zwiftIds = [...members.map((row) => row.zwift_id), ...roster.keys()];
   const numericIds = zwiftIds.map(Number);
   const [metrics, intervalsResult, wtrl, development, entrants, overrideResult] = await Promise.all([
     loadRiderMetrics(numericIds),
@@ -71,11 +87,11 @@ export default async function VoorlopigeStartlijstPage({ searchParams }: { searc
     season ? loadDevelopment(admin, season.id as string) : Promise.resolve([] as DevRow[]),
     season ? seasonEntrants(admin, season.id as string) : Promise.resolve(new Map<string, { league: string | null }>()),
     season
-      ? admin.from("omnium_provisional_pens").select("profile_id, league").eq("season_id", season.id as string)
+      ? admin.from("omnium_provisional_pens").select("zwift_id, league").eq("season_id", season.id as string)
       : Promise.resolve({ data: [] }),
   ]);
   const overrideOf = new Map(
-    ((overrideResult.data ?? []) as Array<{ profile_id: string; league: string }>).map((row) => [row.profile_id, row.league]),
+    ((overrideResult.data ?? []) as Array<{ zwift_id: string; league: string }>).map((row) => [row.zwift_id, row.league]),
   );
   after(() => refreshRiderMetrics(numericIds, metrics, { budgetMs: METRICS_REFRESH_BUDGET_MS }));
 
@@ -92,28 +108,33 @@ export default async function VoorlopigeStartlijstPage({ searchParams }: { searc
   );
   const devOf = new Map(development.map((row) => [row.zwiftId, row]));
 
-  const input: ProvisionalMember[] = members.map((member) => {
-    const metric = metrics.get(Number(member.zwift_id));
-    const best = bestPower(metric?.power ?? null, intervalsOf.get(member.id));
-    const wtrlRow = wtrl.get(member.zwift_id) ?? null;
+  const rider = (base: { key: string; name: string; profileId: string | null; zwiftId: string; sex: string | null }): ProvisionalMember => {
+    const metric = metrics.get(Number(base.zwiftId));
+    const best = bestPower(metric?.power ?? null, base.profileId ? intervalsOf.get(base.profileId) : null);
+    const wtrlRow = wtrl.get(base.zwiftId) ?? null;
     return {
-      key: member.id,
-      name: member.display_name ?? "Onbekend",
-      profileId: member.id,
+      ...base,
       power: best?.power ?? null,
       powerSource: best?.source,
       wtrl: wtrlRow,
       zrs: metric?.racingScore ?? null,
-      zwiftId: member.zwift_id,
-      sex: member.sex,
       zwiftCategory: metric?.zwiftCategory ?? null,
       wtrlCategory: wtrlRow
         ? wtrlCategory({ zftpW: wtrlRow.zftpW ?? null, zftpWkg: wtrlRow.zftpWkg, zmapWkg: wtrlRow.zmapWkg }, false)
         : null,
-      override: overrideOf.get(member.id) ?? null,
-      development: devOf.get(member.zwift_id) ?? null,
+      override: overrideOf.get(base.zwiftId) ?? null,
+      development: devOf.get(base.zwiftId) ?? null,
     };
-  });
+  };
+  const input: ProvisionalMember[] = [
+    ...members.map((member) =>
+      rider({ key: member.id, name: member.display_name ?? "Onbekend", profileId: member.id, zwiftId: member.zwift_id, sex: member.sex }),
+    ),
+    // Rosternamen: geen profiel, dus geen geslacht en geen intervals.icu.
+    ...[...roster.values()].map((entry) =>
+      rider({ key: entry.id, name: entry.name, profileId: null, zwiftId: entry.zwift_id, sex: null }),
+    ),
+  ];
   const startlist = entrants.size ? new Map([...entrants].map(([id, entry]) => [id, entry.league])) : null;
   const blocks = provisionalStartlist(input, leagues, startlist);
   const inPens = blocks.filter((block) => block.pen);

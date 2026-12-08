@@ -5,6 +5,8 @@
 // komt (eigenaar: "wie er in aanmerking komen voor de devs"). Zelfde schatting
 // van zFTP en zMAP als de ZRL-teamindeling (`estimateZ`).
 //
+// Leden en rosternamen zonder account (eigenaar: "Ook rosternamen").
+//
 // Pen: een vrouw in Dames; anders de hoogste van de Zwift-categorie en de
 // categorie volgens de WTRL-tabel uit de laatste WTRL-plak (eigenaar: "Hoogste
 // van beide"; Zwift gaf Bart B, WTRL A). A+ en A in A, D en E in C. Beheer kan
@@ -36,7 +38,7 @@ export type ProvisionalMember = RankingRider & {
   zwiftCategory: string | null;
   /** Categorie volgens de WTRL-tabel (open) uit de laatste WTRL-plak. */
   wtrlCategory: string | null;
-  /** Met de hand gekozen pen (0390). */
+  /** Met de hand gekozen pen (0390; per Zwift-ID sinds 0391). */
   override: string | null;
   /** Rij uit omnium_development, als die er is. */
   development: DevRow | null;

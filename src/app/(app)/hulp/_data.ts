@@ -317,7 +317,7 @@ export const GUIDES = [
     title: "{m:clubkampioenschap}",
     bullets: [
       "Eén avond met twee races: een korte scratch en een langere puntenrace. Je rijdt in een van vier pennen: A, B of C volgens je pacing category in Zwift, of de damespen. Je schrijft je in bij het Zwift-event zelf.",
-      "Alleen leden tellen mee. Zet je Zwift-ID in je profiel, anders kom je niet op de startlijst. Gasten mogen meerijden; ze vallen uit de uitslag voordat de punten verdeeld worden, dus ze schuiven niemand op.",
+      "Leden en de renners uit het clubroster tellen mee. Zet als lid je Zwift-ID in je profiel, anders kom je niet op de startlijst. Gasten mogen meerijden; ze vallen uit de uitslag voordat de punten verdeeld worden, dus ze schuiven niemand op.",
       "Scratch: de winnaar van je pen krijgt 40 punten, daarna telkens 2 minder; elke finisher krijgt minstens 1 punt. Puntenrace: per tussensprint 10 tot 1 punt voor de eerste tien, op de finish 20 tot 1 voor de eerste twintig. Rijd je alleen de puntenrace, dan tellen die punten niet.",
       "Je eindstand is de som van beide races. Bij een gelijke stand beslist de puntenrace, daarna wie vaker won en dan de beste klasseringen.",
       "Tussensprints: net als bij de ZRL telt elke doorkomst van een segment op de route, sprint of KOM, ook bij elke ronde opnieuw. Beheer kan doorkomsten uitzetten. Wie eerst over de streep komt in jouw pen, krijgt de punten; na je eigen finish telt niets meer.",

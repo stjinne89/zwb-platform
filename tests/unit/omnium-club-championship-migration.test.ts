@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 // Migratie 0388: het clubkampioenschap in de Omnium-tabellen, alleen voor leden.
 
 let db: PGlite;
+let converted: Array<{ zwift_id: string; league: string }> = [];
 const member = "00000000-0000-0000-0000-000000000001";
 const pending = "00000000-0000-0000-0000-000000000002";
 const omniumSeason = "10000000-0000-0000-0000-000000000001";
@@ -26,7 +27,7 @@ beforeAll(async () => {
     "create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;",
     "create function public.touch_updated_at() returns trigger language plpgsql as $$ begin new.updated_at = now(); return new; end $$;",
     "create function public.current_user_has_permission(p text) returns boolean language sql stable as $$ select false $$;",
-    "create table public.profiles(id uuid primary key, is_approved boolean default true);",
+    "create table public.profiles(id uuid primary key, is_approved boolean default true, zwift_id text);",
     "create table public.events(id uuid primary key default gen_random_uuid(), type text not null, title text, start_at timestamptz, end_at timestamptz, created_by uuid references profiles(id));",
     "create table public.club_modules(module_key text primary key, enabled boolean not null default true, label text);",
     "grant usage on schema public,auth to anon,authenticated,service_role;",
@@ -46,6 +47,16 @@ beforeAll(async () => {
   ]) {
     await db.exec(await readFile(`supabase/migrations/${migration}`, "utf8"));
   }
+  // 0391 zet een handmatige pen om van profiel naar Zwift-ID.
+  await db.query("insert into profiles(id,zwift_id) values($1,' 4242 '),($2,null)", [member, pending]);
+  await db.query("insert into omnium_seasons(id,slug,name,kind) values($1,'oud','Oud','clubkampioenschap')", [clubSeason]);
+  await db.query(
+    "insert into omnium_provisional_pens(season_id,profile_id,league) values($1,$2,'Dames'),($1,$3,'A')",
+    [clubSeason, member, pending],
+  );
+  await db.exec(await readFile("supabase/migrations/0391_club_championship_provisional_pens_zwift_id.sql", "utf8"));
+  converted = (await db.query<{ zwift_id: string; league: string }>("select zwift_id, league from omnium_provisional_pens")).rows;
+  await db.exec("truncate omnium_provisional_pens, omnium_seasons, profiles cascade;");
   await db.exec("grant select on all tables in schema public to anon,authenticated; revoke all on omnium_kit_codes from anon,authenticated;");
 }, 30_000);
 
@@ -214,10 +225,17 @@ describe("migratie 0388 clubkampioenschap", () => {
       expect(await count("select count(*) as n from omnium_development")).toBe(0);
     });
 
-    it("laat leden de handmatige pen niet lezen (0390)", async () => {
-      await db.query("insert into omnium_provisional_pens(season_id,profile_id,league) values($1,$2,'A')", [clubSeason, member]);
+    it("zet een handmatige pen om naar de Zwift-ID (0391)", () => {
+      expect(converted).toEqual([{ zwift_id: "4242", league: "Dames" }]);
+    });
+
+    it("laat leden de handmatige pen niet lezen (0390, 0391)", async () => {
+      await db.query("insert into omnium_provisional_pens(season_id,zwift_id,league) values($1,'100','A')", [clubSeason]);
       await expect(
-        db.query("insert into omnium_provisional_pens(season_id,profile_id,league) values($1,$2,'')", [clubSeason, pending]),
+        db.query("insert into omnium_provisional_pens(season_id,zwift_id,league) values($1,'200','')", [clubSeason]),
+      ).rejects.toThrow();
+      await expect(
+        db.query("insert into omnium_provisional_pens(season_id,zwift_id,league) values($1,'abc','A')", [clubSeason]),
       ).rejects.toThrow();
       await as("authenticated", member);
       expect(await count("select count(*) as n from omnium_provisional_pens")).toBe(0);

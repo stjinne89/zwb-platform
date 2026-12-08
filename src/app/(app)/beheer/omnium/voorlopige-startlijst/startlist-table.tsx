@@ -121,10 +121,10 @@ export function StartlistTable({
                   {block.pen && (
                     <span className="mr-1 inline-block w-4 text-right text-muted-foreground sm:mr-1.5 sm:w-5">{index + 1}</span>
                   )}
-                  {editable && seasonId && rider.profileId && (
+                  {editable && seasonId && (
                     <PenSelect
                       seasonId={seasonId}
-                      profileId={rider.profileId}
+                      zwiftId={rider.zwiftId}
                       name={rider.name}
                       leagues={leagues}
                       autoPen={rider.autoPen}
@@ -134,6 +134,7 @@ export function StartlistTable({
                   <MemberLink id={rider.profileId} className="font-medium">
                     {rider.name}
                   </MemberLink>
+                  {!rider.profileId && <span className="ml-1 hidden text-muted-foreground sm:inline">· geen account</span>}
                 </td>
                 <td className="px-[3px] py-1 text-center sm:px-2">{rider.zwiftCategory ?? "-"}</td>
                 <td

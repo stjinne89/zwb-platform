@@ -6,18 +6,21 @@ import { seasonOfEdition, subgroupOptions } from "./season-of";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
-/** Zwift-ID's van goedgekeurde leden: bij het clubkampioenschap tellen alleen zij. */
-export async function memberZwiftIds(admin: Admin): Promise<Set<string>> {
-  const { data, error } = await admin
-    .from("profiles")
-    .select("zwift_id")
-    .eq("is_approved", true)
-    .eq("is_test", false)
-    .not("zwift_id", "is", null);
-  if (error) throw new Error(error.message);
+/**
+ * Zwift-ID's die bij het clubkampioenschap meetellen: goedgekeurde leden en
+ * de rosternamen zonder account (eigenaar, 2026-12-08: "Ook rosternamen").
+ * Testaccounts niet.
+ */
+export async function championshipZwiftIds(admin: Admin): Promise<Set<string>> {
+  const [profiles, roster] = await Promise.all([
+    admin.from("profiles").select("zwift_id").eq("is_approved", true).eq("is_test", false).not("zwift_id", "is", null),
+    admin.from("roster_entries").select("zwift_id").is("claimed_by", null).not("zwift_id", "is", null),
+  ]);
+  if (profiles.error) throw new Error(profiles.error.message);
+  if (roster.error) throw new Error(roster.error.message);
   return new Set(
-    ((data ?? []) as Array<{ zwift_id: string | null }>)
-      .map((row) => row.zwift_id?.trim() ?? "")
+    [...(profiles.data ?? []), ...(roster.data ?? [])]
+      .map((row) => (row as { zwift_id: string | null }).zwift_id?.trim() ?? "")
       .filter((id) => /^\d+$/.test(id)),
   );
 }
@@ -28,7 +31,8 @@ export async function syncOmniumEntrants(admin: Admin, editionId: string) {
   const leagueMapSchema = leagueMapSchemaFor(options.leagues);
   // Clubkampioenschap: gasten mogen meerijden, maar staan niet op de startlijst.
   // Daardoor vallen ze bij de uitslag als gast weg vóór het rangschikken.
-  const members = season?.kind === "clubkampioenschap" ? await memberZwiftIds(admin) : null;
+  // Leden en rosternamen zonder account tellen wel.
+  const members = season?.kind === "clubkampioenschap" ? await championshipZwiftIds(admin) : null;
   const { data: parts, error } = await admin.from("omnium_edition_events")
     .select("id, title, zwift_event_id, subgroup_leagues, starts_at")
     .eq("edition_id", editionId).neq("discipline", "recon").order("order_index");

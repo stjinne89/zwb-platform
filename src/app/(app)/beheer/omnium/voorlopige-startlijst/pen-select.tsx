@@ -4,17 +4,17 @@ import { useOptimistic, useState, useTransition } from "react";
 import { cn } from "@/lib/utils";
 import { setProvisionalPen } from "./_actions";
 
-/** Pen van een lid met de hand kiezen (0390); "Auto" volgt profiel en categorie. */
+/** Pen van een renner met de hand kiezen (0390/0391); "Auto" volgt profiel en categorie. */
 export function PenSelect({
   seasonId,
-  profileId,
+  zwiftId,
   name,
   leagues,
   autoPen,
   override,
 }: {
   seasonId: string;
-  profileId: string;
+  zwiftId: string;
   name: string;
   leagues: readonly string[];
   autoPen: string | null;
@@ -28,7 +28,7 @@ export function PenSelect({
     setError(null);
     startTransition(async () => {
       setValue(next);
-      const res = await setProvisionalPen(seasonId, profileId, next || null);
+      const res = await setProvisionalPen(seasonId, zwiftId, next || null);
       if (!res.ok) setError(res.error);
     });
   }

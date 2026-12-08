@@ -184,7 +184,10 @@ export default function PrivacyPage() {
             opgave, en bij de damespen je Zwift-categorie, die we via je
             Zwift-ID uit je Zwift-profiel lezen. Alleen het bestuur ziet de
             waarden; andere leden zien alleen of je development bent. De waarden
-            liggen vast op de peildatum en horen bij dat seizoen.
+            liggen vast op de peildatum en horen bij dat seizoen. Renners uit het
+            clubroster zonder account doen ook mee: hun naam uit het rooster,
+            Zwift-ID, pen en uitslag staan in de stand voor leden, en voor de
+            Belofte gebruiken we hun zFTP en zMAP uit WTRL.
           </li>
           <li>
             <strong>TTT-plannen:</strong> een ploegleider kan een plan delen met
