@@ -7,6 +7,15 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Onderzocht — Femkes Strava-ritten: geen back-up, terug via
+   activities.csv (2026-12-08), geen code, geen migratie.** Femke verloor haar
+   Strava-ritten al op 2 november met de oude overstapknop, niet dit weekend;
+   de back-ups (zeven dagen) zijn te jong. Eigenaar koos "Strava-export
+   importeren". Op 2026-12-08 gepusht naar `main` (eigenaar: "push").
+   **Open:** nakijken dat haar import binnen is, en daarna de
+   twee trainingsverslagen van 20 en 26 oktober. Zie de ronde met dezelfde
+   naam.
+
 0. **Gebouwd — Clubkampioenschap ronde 2 en 3: Belofte, live
    stand en tussensprints (2026-12-08), migratie `0389`.** Eigenaar: "start
    ronde 2 en 3", na het voorstel "Ja, bouwen". 0389 staat sinds 2026-12-08 op
@@ -13519,6 +13528,42 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Onderzocht — Femkes Strava-ritten: geen back-up, terug via activities.csv
+
+**2026-12-08.** Op 2026-12-08 gepusht naar `main` (eigenaar: "push"). Geen
+code, geen migratie, niets in productie gewijzigd. Vraag
+van de eigenaar: Femke was "dit weekend" haar Strava-koppeling en historie
+kwijt; staat die nog in een back-up?
+
+**Wat de data laat zien.**
+
+- Haar laatste Strava-webhooks zijn van 1 november. Op 2 november om 10:04 UTC
+  zette de overstap `rides_backfilled_at` in `intervals_connections`, en 30
+  seconden later kwam Strava's `authorized: false` binnen met "Geen actieve
+  koppeling voor deze atleet." Dat is het patroon van **Overstappen naar
+  intervals.icu**, die tot 3 december de Strava-ritten wiste (zie "Bijgesteld
+  — Overstappen naar intervals.icu bewaart de Strava-ritten"). Daarna geen
+  enkel Strava-event meer: ze heeft niet opnieuw gekoppeld.
+- In de API-logs (bewaard vanaf 1 december) staat dit weekend geen
+  ontkoppeling of wisactie. Ze heeft het waarschijnlijk pas nu gemerkt.
+- Over: 51 ritten via intervals.icu vanaf 20 oktober, 2.294 ZWBlokken, 362
+  Zwift-blokken, 9 cols en 28 segmenttijden. Twee trainingsverslagen (20 en 26
+  oktober) wijzen nog naar een gewiste Strava-rit.
+
+**Waarom geen back-up.** Dagelijkse back-ups gaan zeven dagen terug (zie de
+ronde van Karen); de oudste is van rond 1 december, een maand na het wissen.
+
+**Gekozen route (eigenaar: "Strava-export importeren").** Femke vraagt haar
+Strava-archief op en uploadt `activities.csv` met **Importeer ritten**,
+eventueel daarna de bestanden uit de map `activities` voor spoor en vermogen.
+De import gebruikt het Strava-id als rit-id en slaat ritten over die al via
+intervals.icu binnen zijn (`import-merge.ts`). Daardoor blijven de twee
+verslagen van oktober waarschijnlijk naar een ontbrekende rit wijzen; die
+zetten we na de import met de hand om naar de rit die er dan staat.
+
+**Bewust niet gekozen.** Strava opnieuw koppelen: dat kost de laatste vrije
+plek (9 van 10 bezet op 2026-12-08), terwijl de import hetzelfde terugbrengt.
 
 ### Gebouwd — Clubkampioenschap ronde 2 en 3: Belofte, live stand en tussensprints
 
