@@ -11,6 +11,7 @@
 // finish beter dan de ZRS (Spearman 0,72 en 0,70 tegen 0,63, vier pennen); de
 // ZRS erbij maakte het niet beter (docs/zwiftracing-events-onderzoek-2026-11-12.md).
 
+import { expectedFts } from "@/lib/zrl-analysis/expectation";
 import { FULL_TEAM_STARTERS, PODIUM_POINTS } from "@/lib/zrl-live/scoring";
 import type { BriefingFormat } from "./rules";
 
@@ -82,7 +83,7 @@ export type ProjectedTeam = {
   team: string;
   own: boolean;
   starters: number;
-  /** Verwachte punten uit de finish (FIN en podium); null bij een ploegentijdrit. */
+  /** Verwachte punten (FAL, FTS, FIN en podium; scratch alleen FIN en podium); null bij een ploegentijdrit. */
   points: number | null;
   riders: Array<{ zwiftId: number; name: string; place: number }>;
   /** Ploegentijdrit: gecombineerde kracht (zie tttStrength); anders null. */
@@ -119,8 +120,28 @@ export type Projection = {
   teams: ProjectedTeam[];
 };
 
-export function projectField(riders: FieldRider[], format: BriefingFormat): Projection {
+/**
+ * Punten op plek `place` (1 = eerste) van `n` starters. Puntenrace en Race of
+ * Truth: elk segment van de route in de verwachte volgorde, zoals de meetlat
+ * van ZWBeter racen (zrl-analysis/expectation.ts): FAL per passage, FTS per
+ * segment over alle passages samen, plus FIN en podium. Tot 2026-12-08 telde
+ * de verwachting alleen FIN en podium, terwijl de FAL in een puntenrace ruim
+ * tien keer zoveel oplevert. Scratch: alleen FIN en podium.
+ */
+function expectedRiderPoints(place: number, n: number, format: BriefingFormat, segmentPasses: Map<string, number>): number {
+  const fin = Math.max(n - place + 1, 0);
+  let points = fin + (PODIUM_POINTS[place - 1] ?? 0);
+  if (format === "points" || format === "rot") {
+    for (const passes of segmentPasses.values()) points += passes * fin + expectedFts(place, passes);
+  }
+  return points;
+}
+
+/** `route`: de segmenten in routevolgorde, een segment dat twee keer voorkomt twee keer (routeSegments). */
+export function projectField(riders: FieldRider[], format: BriefingFormat, route: Array<{ segmentId: string }> = []): Projection {
   const basis = projectionBasis(riders);
+  const segmentPasses = new Map<string, number>();
+  for (const { segmentId } of route) segmentPasses.set(segmentId, (segmentPasses.get(segmentId) ?? 0) + 1);
   const order = [...riders].sort((a, b) => {
     const ra = ratingOf(a, basis);
     const rb = ratingOf(b, basis);
@@ -137,7 +158,7 @@ export function projectField(riders: FieldRider[], format: BriefingFormat): Proj
     team.own ||= rider.own;
     team.starters += 1;
     team.riders.push({ zwiftId: rider.zwiftId, name: rider.name, place: index + 1 });
-    if (team.points !== null && basis !== null) team.points += n - index + (PODIUM_POINTS[index] ?? 0);
+    if (team.points !== null && basis !== null) team.points += expectedRiderPoints(index + 1, n, format, segmentPasses);
     byTeam.set(rider.team, team);
   });
   if (format === "ttt") {

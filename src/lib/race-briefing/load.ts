@@ -30,6 +30,7 @@ import {
 } from "@/lib/pacing/zwift-setup";
 import { MAX_PER_RACE } from "@/lib/teams/zrl-season";
 import { FULL_TEAM_STARTERS } from "@/lib/zrl-live/scoring";
+import { routeSegments } from "@/lib/zwift/route-segments";
 import { loadZwiftRacingEvent } from "@/lib/zwiftracing/event-cache";
 import { loadVelo1 } from "@/lib/zwiftracing/velo1";
 import { loadRiderMetrics, refreshRiderMetrics, type RiderMetrics } from "./metrics";
@@ -536,7 +537,9 @@ async function loadZrlField(event: EventRow & { team_id: string }, options: { re
       history: history.places.get(e.athleteId) ?? history.labels.map(() => null),
     };
   });
-  const projection = view ? projectField(field, format) : null;
+  // De segmenten van de route: in een puntenrace en Race of Truth tellen FAL en FTS mee.
+  const route = view?.routeId ? (routeSegments(view.routeId, view.laps) ?? []) : [];
+  const projection = view ? projectField(field, format, route) : null;
   const placeOf = new Map(projection?.order.map((r, i) => [r.zwiftId, i + 1]) ?? []);
   // Een ploegentijdrit heeft geen plek per renner; de ploegen staan op hun gecombineerde kracht.
   const expectedPlace = (id: number) => (!ttt && projection?.basis ? placeOf.get(id) ?? null : null);

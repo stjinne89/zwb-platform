@@ -58,7 +58,7 @@ export function expectedOrder(ids: number[], scores: Map<number, number | null |
  * van de `laps` passages van een segment in die volgorde wordt gereden: de
  * sterkste renner pakt dan de snelste `laps` tijden, enzovoort.
  */
-function expectedFts(place: number, laps: number): number {
+export function expectedFts(place: number, laps: number): number {
   let points = 0;
   for (let i = (place - 1) * laps; i < place * laps; i += 1) points += FTS_POINTS[i] ?? 0;
   return points;

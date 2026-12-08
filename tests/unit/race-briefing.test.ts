@@ -148,6 +148,21 @@ describe("verwachting van het veld", () => {
     expect(projection.teams[0].team).toBe("zwb");
   });
 
+  it("telt in een puntenrace en Race of Truth ook FAL en FTS per segment", () => {
+    // Sprint twee keer op de route, klim één keer.
+    const route = [{ segmentId: "sprint" }, { segmentId: "klim" }, { segmentId: "sprint" }];
+    for (const format of ["points", "rot"] as const) {
+      const zwb = projectField(riders, format, route).teams.find((t) => t.team === "zwb");
+      // 9 starters, plekken 1, 4, 5, 8. FIN 9+6+5+2, podium 10+4+2, FAL drie
+      // passages maal FIN. FTS: sprint met twee passages (plek 1: 15+12, plek 4:
+      // 4+3, plek 5: 2+1), klim met één (plek 1: 15, 4: 8, 5: 6, 8: 3).
+      const fin = 9 + 6 + 5 + 2;
+      expect(zwb?.points).toBe(fin + (10 + 4 + 2) + 3 * fin + (27 + 7 + 3) + (15 + 8 + 6 + 3));
+    }
+    // Scratch telt de segmenten niet.
+    expect(projectField(riders, "scratch", route).teams.find((t) => t.team === "zwb")?.points).toBe(9 + 6 + 5 + 2 + 10 + 4 + 2);
+  });
+
   it("geeft geen verwachting zonder waarden voor het grootste deel van het veld", () => {
     const projection = projectField(riders.map((r) => ({ ...r, racingScore: r.zwiftId < 4 ? 500 : null })), "scratch");
     expect(projection.basis).toBeNull();

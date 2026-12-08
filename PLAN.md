@@ -7,6 +7,11 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Hersteld — ZRL verwachte uitslag telt FAL en FTS (2026-12-08), geen
+   migratie.** Eigenaar bij de Race of Truth van vanavond: "Het aantal punten
+   lijkt in de verwachte uitslag niet correct?", daarna "Ook puntenraces".
+   Lokaal gecommit, nog niet gepusht. Zie de ronde met dezelfde naam.
+
 0. **Onderzocht — Femkes Strava-ritten: geen back-up, terug via
    activities.csv (2026-12-08), geen code, geen migratie.** Femke verloor haar
    Strava-ritten al op 2 november met de oude overstapknop, niet dit weekend;
@@ -13545,6 +13550,52 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Hersteld — ZRL verwachte uitslag telt FAL en FTS
+
+**2026-12-08.** Geen migratie. Lokaal gecommit op branch
+`claude/race-of-truth-rules-check-7f0929`, nog niet gepusht.
+
+**Aanleiding.** Eerst liet de eigenaar de regels van de Race of Truth van
+vanavond (R2 W4) nakijken: alle acht Zwift-events van onze teams kloppen met
+de schedule van WTRL (geen slipstream, geen tijdritfiets, geen remmen, geen
+flagging, veer en aerohelm elk 50 %, XP in het startvak, No Sleep Till
+Brooklyn voor A/B en Spinfinity voor C/D), elk team hangt aan de juiste
+subgroep, en de segmenten van `route-segments.json` zijn de FAL/FTS-segmenten
+van WTRL. Toen: "Het aantal punten lijkt in de verwachte uitslag niet
+correct?"
+
+**Wat er mis was.** `projectField` (`race-briefing/field.ts`) telde voor elk
+format alleen FIN en podium. In race 3 van Aqua B2 (puntenrace) haalde de
+winnaar 2580 FAL, 62 FTS en 270 FIN: de finish was nog geen tiende. In de
+Race of Truth van vanavond (vier segmenten, 60 starters) stond B2 op 74
+verwacht, met FAL en FTS zo'n 370.
+
+**Nu.** Bij een puntenrace en een Race of Truth telt de verwachting elk
+segment van de route (`routeSegments` met route en ronden van de subgroep) in
+de verwachte volgorde: FAL per passage (aantal starters min plek plus één),
+FTS per segment over alle passages samen, plus FIN en podium. Dat is de
+meetlat van ZWBeter racen (`zrl-analysis/expectation.ts`, `expectedFts` is
+daar nu geëxporteerd). Scratch blijft FIN en podium; de ploegentijdrit blijft
+zonder punten. De volgorde van de ploegen verandert weinig, want FAL groeit
+mee met FIN; alleen FTS en podium schuiven dicht bij elkaar staande ploegen.
+De racepagina en het voorprogramma van de stream lezen allebei `projectField`
+via `loadZrlExpectedResult`. Hulp (`/hulp`, racebriefing) zegt hoe de punten
+geteld worden.
+
+**Bewust niet.** Een model van wie welke sprint rijdt. In een puntenrace
+kiest bijna iedereen segmenten (eigenaar koos toch "Ook puntenraces"): het
+getal is een meetlat als iedereen alles in de verwachte volgorde rijdt, geen
+voorspelling.
+
+**Niet meer waar.** In de ronde van de racebriefing stond "Verwachte punten
+per ploeg met FIN en podium (bij een puntenrace alleen de finish)"; daar
+inline gecorrigeerd.
+
+**Gecontroleerd.** Vitest: nieuw geval in `race-briefing.test.ts` (puntenrace
+en Race of Truth met een segment dat twee keer voorkomt, scratch zonder
+segmenten); `tsc` en ESLint schoon op de gewijzigde bestanden. Niet in de
+draaiende app bekeken: dat kan pas na de push.
 
 ### Onderzocht — Femkes Strava-ritten: geen back-up, terug via activities.csv
 
@@ -40166,7 +40217,9 @@ een plan van de captain (geen AI-tekst).
   `powerup_percent` (nummering uit de community, niet van Zwift).
 - **Veld** (`field.ts`): verwachte volgorde op vELO als die er voor 70 % van
   het veld is, anders op ZRS, anders geen. Verwachte punten per ploeg met FIN en
-  podium (bij een puntenrace alleen de finish), ploegen gesorteerd zoals WTRL.
+  podium, ploegen gesorteerd zoals WTRL. *Sinds 2026-12-08 bij een puntenrace en
+  Race of Truth ook FAL en FTS per segment (ronde "Hersteld — ZRL verwachte
+  uitslag telt FAL en FTS").*
   Wie te volgen: winnaars van eerder deze ronde en de sterksten. Rolvoorstel:
   kopman (twee hoogste), tempo (beste 5 min, zMAP of ZwiftRacing), positie (3 %
   of meer onder de mediaan van de ploeg). Namen zonder teamtags en rangnummers.
