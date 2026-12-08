@@ -11,8 +11,8 @@ gaat stabiliteit voor nieuwe features.
    migratie.** Eigenaar: "Kun je voor de de RoT het pacingplan in een
    persoonlijke racebriefing gieten?", koos een tab per renner op de
    racebriefing, daarna "Niet per kilometer maar neem de segmenten over van de
-   planner" en "Ja, bouw het". Lokaal gecommit, nog niet gepusht. Zie de ronde
-   met dezelfde naam.
+   planner" en "Ja, bouw het". Op 2026-12-08 gepusht naar `main` (`521afea1`,
+   eigenaar: "Yes, push"). Zie de ronde met dezelfde naam.
 
 0. **Bijgesteld — Tijdrit tot een uur niet onder de FTP (2026-12-08), geen
    migratie.** Eigenaar bij het nieuwe plan van een lid voor de Race of Truth:
@@ -13585,7 +13585,9 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Gebouwd — Pacingplan als persoonlijk racebriefje
 
-**2026-12-08, lokaal gecommit, nog niet gepusht.** Geen migratie.
+**2026-12-08, commit `521afea1` ("Racebriefing: tab Mijn plan met het eigen
+pacingplan"), gepusht naar `main` op 2026-12-08 (eigenaar: "Yes, push").** Geen
+migratie.
 
 **Aanleiding.** Eigenaar voor de Race of Truth: "Kun je voor de de RoT het
 pacingplan in een persoonlijke racebriefing gieten?" Gekozen: op de
