@@ -71,6 +71,8 @@ import { srcMonthKey } from "@/lib/src/month";
 import { subEventLabel } from "@/lib/events/sub-events";
 import { zwifterBikesLinks } from "@/lib/events/zwifterbikes";
 import { loadZrlTeamResults, type ZrlTeamResult } from "@/lib/zrl-live/team-result";
+import { loadClubSplits } from "@/lib/zrl-live/club-splits-load";
+import { ClubSplits } from "./_components/club-splits";
 import { isPoiType, type EventPoi } from "./_components/poi";
 import type { EventZone } from "./_components/zone";
 import {
@@ -554,6 +556,22 @@ export default async function EventDetailPage({
   }
   for (const list of lineupByTeam.values()) list.sort((a, b) => a.name.localeCompare(b.name, "nl"));
   const ownLineup = event.team_id ? lineupByTeam.get(event.team_id) ?? [] : [];
+
+  // Gereden raceweek: de tijden van alle ZWB'ers per route naast elkaar (wens
+  // eigenaar, 2026-12-08), uit de bevroren Zwift-data. Alleen voor leden.
+  const lineupTeams = new Map<string, string[]>();
+  for (const [teamId, riders] of lineupByTeam) {
+    for (const rider of riders) {
+      if (rider.profileId) lineupTeams.set(rider.profileId, [...(lineupTeams.get(rider.profileId) ?? []), teamId]);
+    }
+  }
+  const clubSplits =
+    isParentEvent && event.type === "zrl" && user
+      ? await loadClubSplits(
+          subEvents.map((sub) => ({ teamId: sub.teamId, name: sub.name, zwiftEventId: sub.zwiftEventId })),
+          lineupTeams,
+        )
+      : [];
   // Ladderrace: ZWB tegen de tegenstander, vermogen per duur (migr. 0302).
   // Alles of indoor voor onze intervals.icu-curve, zoals de kijker koos (2026-11-19).
   const powerScope = event.type === "ladder" ? await readPowerScope() : "all";
@@ -1894,6 +1912,8 @@ export default async function EventDetailPage({
           </ul>
         </section>
       )}
+
+      {clubSplits.length > 0 && <ClubSplits tables={clubSplits} meId={user?.id ?? null} />}
 
       {isLadderRace && (
         <section className="space-y-3">

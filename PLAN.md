@@ -7,6 +7,13 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — Onderlinge tijden op de ZRL-raceweek (2026-12-08), geen
+   migratie.** Eigenaar na de Race of Truth: een ranglijst van alle A, B en
+   ladies "qua tussentijden en eindtijd omdat we allemaal een rit reden over
+   hetzelfde parcours", daarna "op de algemene event pagina van vanavond deze
+   ranglijst met een sorteerfunctie op elke kolom" en "Ja, bouwen". Lokaal
+   gecommit, nog niet gepusht. Zie de ronde met dezelfde naam.
+
 0. **Gebouwd — Pacingplan als persoonlijk racebriefje (2026-12-08), geen
    migratie.** Eigenaar: "Kun je voor de de RoT het pacingplan in een
    persoonlijke racebriefing gieten?", koos een tab per renner op de
@@ -13582,6 +13589,70 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Gebouwd — Onderlinge tijden op de ZRL-raceweek
+
+**2026-12-08, lokaal gecommit, nog niet gepusht.** Geen migratie.
+
+**Aanleiding.** Na de Race of Truth van ronde 2, week 4 (No Sleep Till
+Brooklyn, 32,6 km) wilde de eigenaar alle ZWB'ers van A, B en de ladies op één
+ranglijst met tussentijden en eindtijd: de teams rijden in verschillende
+Zwift-events en divisies, maar over dezelfde route zijn de tijden te
+vergelijken. Eerst eenmalig uitgerekend (Zwift-uitslag en segmentpassages
+read-only opgehaald, niets weggeschreven), daarna: "op de algemene event pagina
+van vanavond deze ranglijst met een sorteerfunctie op elke kolom". Voorstel
+goedgekeurd met "Ja, bouwen".
+
+**Wat.**
+- Op de raceweek (hoofdevent met teamraces, type `zrl`) een blok **Onderlinge
+  tijden** onder Teams, alleen voor ingelogde leden. Per route (en aantal
+  ronden) één tabel met #, Renner (`MemberLink`), Team, een kolom per segment
+  van de route (tijd vanaf de eigen start, met de achterstand op de snelste
+  ZWB'er op dat punt) en Finish. Elke kolomkop sorteert; nog een klik draait om;
+  # blijft de plek op eindtijd. Eigen rij gemarkeerd.
+- `src/lib/zrl-live/club-splits.ts` (`clubSplitTables`, puur): uit de bevroren
+  Zwift-data (`zrl_race_snapshots`, 0197) per finisher met ZWB-profiel de
+  passages van de segmenten uit `routeSegments`; start = `finishedAt` min
+  `durationMs`, passages tussen start en finish + 10 s (inrijden over hetzelfde
+  segment telt niet). Bij meer ronden de k-de passage. Een segment op de finish
+  (vanavond de Brooklyn Bridge KOM, gelijk aan de eindtijd) vervalt als kolom.
+  Team = het ZWB-team van het Zwift-event; reden er twee in hetzelfde event (A2
+  en B2 vanavond), dan de opstelling van de raceweek, dan het
+  teamlidmaatschap, dan de categorie (A2 in groep A).
+- `club-splits-view.ts`: sorteren en opmaak, los van de routetabel zodat de
+  browser die niet laadt. `club-splits-load.ts`: leest snapshots, profielen
+  (`is_approved`, niet `is_test`) en bij een gedeeld event de teamleden, met de
+  admin-client (snapshots hebben geen policies); een fout geeft een leeg blok,
+  nooit een kapotte pagina. Een tabel met minder dan twee ZWB'ers vervalt.
+- /hulp (Teams en wedstrijden) kreeg een alinea.
+
+**Bewust niet.**
+- Vermogen, gewicht of W/kg: de vraag was tijden; die staan in de
+  ZRL-analyse.
+- Sectortijden tussen de meetpunten en vergelijking met eerdere weken: niet
+  gevraagd.
+- Zelf Zwift aanroepen vanaf de pagina: het blok leest alleen wat de
+  freeze-cron (`/api/zrl/freeze`) bewaarde, dus het verschijnt ongeveer 90
+  minuten na de start en vult zich aan per bevroren event.
+- Een cache: per bezoek aan een raceweek een paar snapshots lezen (tientallen
+  tot honderden kB elk). Wordt dat traag, dan `unstable_cache` per raceweek.
+
+**Gezien bij het bouwen.** Zwiftladies C (`70a25d85`) hangt aan Zwift-event
+5840952, maar geen van de teamleden staat in dat event (inschrijving of
+uitslag); de koppeling klopt waarschijnlijk niet (zie de afspraak over
+ZRL-koppelingen na een herindeling). Daardoor ontbreken de ladies C ook in
+deze tabel. Niet aangepast.
+
+**Getest.** 6 tests in `tests/unit/zrl-club-splits.test.ts` (één ranglijst over
+events heen, finishsegment weg, andere club eruit, per route, team bij een
+gedeeld event, ontbrekende passage, sorteren met lege waarden onderaan,
+opmaak). De lader eenmalig tegen de echte snapshots van 2026-12-08 gedraaid
+(tijdelijke test, verwijderd): dezelfde tijden als de handmatige ranglijst.
+`tsc` (alleen `uqr`), ESLint op de gewijzigde bestanden en de volledige suite
+(5.467; `admin-areas.test.ts` liep daarin één keer in een time-out van 5 s en
+slaagt los). De /hulp-alinea zegt `{kort}`, niet ZWB (`club-texts-render`).
+**Niet getest:** de pagina in de browser met inlog (lokaal zonder account
+ingelogd; de dev-server stuurt naar /login).
 
 ### Gebouwd — Pacingplan als persoonlijk racebriefje
 
