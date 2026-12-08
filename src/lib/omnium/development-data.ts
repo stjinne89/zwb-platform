@@ -68,7 +68,7 @@ export async function loadDevelopment(admin: Admin, seasonId: string): Promise<D
 }
 
 /** De ingeschreven leden van het seizoen met hun pen; een latere editie wint. */
-async function seasonEntrants(admin: Admin, seasonId: string): Promise<Map<string, { league: string | null; name: string }>> {
+export async function seasonEntrants(admin: Admin, seasonId: string): Promise<Map<string, { league: string | null; name: string }>> {
   const { data: parts, error: partsError } = await admin
     .from("omnium_edition_events")
     .select("id, omnium_editions!inner(season_id)")
@@ -97,7 +97,7 @@ async function seasonEntrants(admin: Admin, seasonId: string): Promise<Map<strin
 }
 
 /** Meest recente WTRL-import per Zwift-ID, alleen met zFTP én zMAP. */
-async function wtrlValues(admin: Admin, zwiftIds: string[]): Promise<Map<string, WtrlValues>> {
+export async function wtrlValues(admin: Admin, zwiftIds: string[]): Promise<Map<string, WtrlValues>> {
   const out = new Map<string, WtrlValues>();
   if (!zwiftIds.length) return out;
   const { data, error } = await admin

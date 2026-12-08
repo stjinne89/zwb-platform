@@ -102,7 +102,10 @@ export default async function OmniumBeheerPage({
           <div className="flex gap-4">
             <Link href={`/beheer/omnium/prijzen?seizoen=${active.slug}`} className="underline">Prijzen</Link>
             {active.kind === "clubkampioenschap" && (
-              <Link href={`/beheer/omnium/development?seizoen=${active.slug}`} className="underline">Development</Link>
+              <>
+                <Link href={`/beheer/omnium/voorlopige-startlijst?seizoen=${active.slug}`} className="underline">Voorlopige startlijst</Link>
+                <Link href={`/beheer/omnium/development?seizoen=${active.slug}`} className="underline">Development</Link>
+              </>
             )}
             <Link href="/beheer/omnium/renners" className="underline">Renners samenvoegen</Link>
           </div>

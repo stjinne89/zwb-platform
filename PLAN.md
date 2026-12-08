@@ -16,6 +16,12 @@ gaat stabiliteit voor nieuwe features.
    twee trainingsverslagen van 20 en 26 oktober. Zie de ronde met dezelfde
    naam.
 
+0. **Gebouwd — Clubkampioenschap: voorlopige startlijst (2026-12-08), geen
+   migratie.** Eigenaar: "Ik zou het Beheer, voorlopige startlijst noemen en
+   een gelijkaardige lijst als de teamsindeling van de zrl". Lokaal gecommit,
+   niet gepusht; de browsercheck ingelogd staat nog open. Zie de ronde met
+   dezelfde naam.
+
 0. **Gebouwd — Clubkampioenschap ronde 2 en 3: Belofte, live
    stand en tussensprints (2026-12-08), migratie `0389`.** Eigenaar: "start
    ronde 2 en 3", na het voorstel "Ja, bouwen". 0389 staat sinds 2026-12-08 op
@@ -13569,6 +13575,45 @@ zetten we na de import met de hand om naar de rit die er dan staat.
 
 **Bewust niet gekozen.** Strava opnieuw koppelen: dat kost de laatste vrije
 plek (9 van 10 bezet op 2026-12-08), terwijl de import hetzelfde terugbrengt.
+
+### Gebouwd — Clubkampioenschap: voorlopige startlijst
+
+**2026-12-08, geen migratie.** Commit: zie
+`git log -- src/lib/omnium/provisional-startlist.ts`. Lokaal gecommit, niet
+gepusht. Eigenaar wilde "de gehele ledenlijst bij de deelnemers" zien: of alle
+pens gevuld raken, hoeveel renners het worden en wie voor Belofte (Dev) in
+aanmerking komt, al voordat er een datum en een startlijst zijn.
+
+- **Pagina** `/beheer/omnium/voorlopige-startlijst`, tegel "Voorlopige
+  startlijst" onder Beheer › Online racen en een link op `/beheer/omnium`.
+  Recht `omnium.manage`; pad onder de module `clubkampioenschap`.
+- **Wie:** alle goedgekeurde leden met een Zwift-ID, zonder testaccounts (58
+  op 2026-12-08).
+- **Pen** (`provisionalPen`): een vrouw (profiel) in Dames; anders de
+  Zwift-categorie, A+ en A in A, B in B, C/D/E in C. Zonder categorie een eigen
+  blok. Zodra het seizoen een startlijst heeft, geldt de pen van de inschrijving
+  en staan de anderen onder "Niet ingeschreven". Op 2026-12-08 volgens de
+  database: A 10, B 22, C 13, Dames 8, 5 zonder categorie.
+- **Waarden:** dezelfde als de ZRL-teamindeling: ZRS, Zwift-categorie en
+  vermogen uit de cache `zwift_rider_metrics`, beste W/kg van ZwiftRacing en
+  intervals.icu (`bestPower`), zFTP/zMAP via `estimateZ`, zonder vermogen de
+  laatste WTRL-plak. Wat ontbreekt of ouder is dan een dag haalt de pagina na
+  het antwoord op (`refreshRiderMetrics` in `after`, 20 s), zoals de Club
+  Ladder; de rest volgt bij het volgende bezoek.
+- **Dev:** een oordeel in `omnium_development` (WTRL, eigen opgave, beheer) gaat
+  voor als de pen klopt; anders de schatting tegen het WTRL Dev-plafond van de
+  pen, met "krap" binnen de foutmarge van de schatting (zoals de ZRL-lijst).
+  Dames: Zwift-categorie C of lager. Let op: de cache kent alleen de open
+  categorie, niet `categoryWomen`; de echte Belofte-check blijft
+  `/beheer/omnium/development` na de inschrijving.
+- **Niet gebouwd:** sorteren op een andere kolom (de ZRL-lijst kan dat; hier
+  vast op zFTP, het is een overzicht) en met de hand pens verschuiven (de
+  inschrijving bepaalt de pen). Geen eigen ophaalknop of lus per lid bij Zwift:
+  de bestaande cache had 52 van de 58 categorieën al.
+- **Getest:** `tests/unit/omnium-provisional-startlist.test.ts` (4), volledige
+  suite groen (5420), lint schoon. `tsc` meldt alleen `uqr` in
+  `src/app/tv/_actions.ts`: dat pakket ontbreekt in de `node_modules` van deze
+  worktree, niet door deze ronde. Ingelogd in de browser nog niet bekeken.
 
 ### Gebouwd — Clubkampioenschap ronde 2 en 3: Belofte, live stand en tussensprints
 

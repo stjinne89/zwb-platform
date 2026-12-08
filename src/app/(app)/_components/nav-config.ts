@@ -214,7 +214,7 @@ export const BEHEER_CATEGORIES: BeheerCategory[] = [
   {
     label: "Online racen",
     tone: "kalender",
-    items: [adminLink("zrl"), adminLink("frr"), adminLink("src"), adminLink("omnium")],
+    items: [adminLink("zrl"), adminLink("frr"), adminLink("src"), adminLink("omnium"), adminLink("voorlopigeStartlijst")],
   },
   {
     label: "Kalender",

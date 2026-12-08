@@ -50,6 +50,13 @@ export const ADMIN_AREAS = {
     permission: "calendar.sources",
   },
   omnium: { href: "/beheer/omnium", label: "Omnium", permission: "omnium.manage" },
+  // Alle leden over de pens van het clubkampioenschap, met wie Dev is
+  // (2026-12-08). Beheer van het Omnium, dus hetzelfde recht.
+  voorlopigeStartlijst: {
+    href: "/beheer/omnium/voorlopige-startlijst",
+    label: "Voorlopige startlijst",
+    permission: "omnium.manage",
+  },
   zwbgame: { href: "/zwbgame/beheer", label: "ZWBgame", permission: "zwbgame.manage", module: "managerspel" },
   // Zelfde recht als ZWBgame: allebei clubspel; een eigen recht zou de
   // check-constraint van community_role_permissions (0206) vragen.
