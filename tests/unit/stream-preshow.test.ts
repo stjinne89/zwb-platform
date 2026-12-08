@@ -10,6 +10,7 @@ import {
   preshowForecast,
   preshowFrame,
   preshowSegments,
+  preshowTeamRows,
 } from "@/lib/youtube-live/preshow";
 
 // Het voorprogramma van de stream (eigenaar 2026-12-08).
@@ -99,5 +100,20 @@ describe("clockLabel", () => {
   it("toont minuten en seconden", () => {
     expect(clockLabel(245_000)).toBe("4:05");
     expect(clockLabel(-5)).toBe("0:00");
+  });
+});
+
+describe("ZRL", () => {
+  it("toont ons team, de top 5 en de ploegen", () => {
+    expect(preshowSegments({ riders: 5, top: true, teams: true }).map((s) => s.part)).toEqual(["riders", "top", "teams"]);
+    expect(preshowSegments({ riders: 5, top: false, teams: true }).map((s) => s.part)).toEqual(["riders", "teams"]);
+  });
+
+  it("zet de eigen ploeg erbij als die buiten de eerste tien valt", () => {
+    const teams = Array.from({ length: 14 }, (_, i) => ({ place: i + 1, own: i === 12 }));
+    const rows = preshowTeamRows(teams);
+    expect(rows).toHaveLength(10);
+    expect(rows.at(-1)).toEqual({ place: 13, own: true });
+    expect(preshowTeamRows(teams.map((t) => ({ ...t, own: t.place === 3 })))).toHaveLength(10);
   });
 });

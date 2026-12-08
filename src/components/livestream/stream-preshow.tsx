@@ -8,13 +8,16 @@ import {
   clockLabel,
   drawFrame,
   preshowFrame,
-  preshowSegments,
+  segmentsFor,
+  type LadderPreshow,
   type Preshow,
   type PreshowRider,
+  type ZrlPreshow,
 } from "@/lib/youtube-live/preshow";
 
 // Het voorprogramma over de hele overlay (1920×1080, het kader zoomt mee):
 // thumbnail, loting, renners en verwachte uitslag, op de klok (preshow.ts).
+// Bij de ZRL ons team, de verwachte top 5 en de verwachte uitslag van de ploegen.
 // Een herlaadbeurt van de overlay houdt dit onderdeel staan; de klok loopt door.
 
 const TEAM_COLOR: Record<DrawTeam, string> = { a: "#3aa6b4", b: "#d9a54a" };
@@ -74,11 +77,14 @@ export function StreamPreshow({ preshow, clockOffsetMs = 0 }: { preshow: Preshow
     return () => window.clearInterval(id);
   }, [offset]);
 
-  const pots = useMemo(() => (preshow.draw ? drawPots(preshow.riders.map((r) => ({ ...r, profileId: r.key, zwiftId: "", pot: r.pot ?? 1 }))) : []), [preshow]);
-  const segments = useMemo(
-    () => preshowSegments({ pots: pots.length, riders: preshow.riders.length, forecast: preshow.forecast !== null }),
-    [pots.length, preshow.riders.length, preshow.forecast],
+  const pots = useMemo(
+    () =>
+      preshow.kind === "ladder" && preshow.draw
+        ? drawPots(preshow.riders.map((r) => ({ ...r, profileId: r.key, zwiftId: "", pot: r.pot ?? 1 })))
+        : [],
+    [preshow],
   );
+  const segments = useMemo(() => segmentsFor(preshow, pots.length), [preshow, pots.length]);
   if (now === null) return null;
   const frame = preshowFrame(preshow.startAt, now, segments);
   if (!frame) return null;
@@ -97,9 +103,11 @@ export function StreamPreshow({ preshow, clockOffsetMs = 0 }: { preshow: Preshow
             }}
           />
           <div key={frame.part} className="animate-in fade-in absolute inset-0 duration-700">
-            {frame.part === "draw" && <DrawPart preshow={preshow} pots={pots} at={frame.at} />}
+            {frame.part === "draw" && preshow.kind === "ladder" && <DrawPart preshow={preshow} pots={pots} at={frame.at} />}
             {frame.part === "riders" && <RidersPart preshow={preshow} at={frame.at} />}
-            {frame.part === "forecast" && <ForecastPart preshow={preshow} />}
+            {frame.part === "forecast" && preshow.kind === "ladder" && <ForecastPart preshow={preshow} />}
+            {frame.part === "top" && preshow.kind === "zrl" && <TopPart preshow={preshow} />}
+            {frame.part === "teams" && preshow.kind === "zrl" && <TeamsPart preshow={preshow} />}
           </div>
           <div
             className="absolute right-12 top-10 flex items-baseline gap-3 uppercase tracking-[0.2em]"
@@ -146,6 +154,13 @@ function Heading({ kicker, children }: { kicker: string; children?: React.ReactN
 }
 
 function TeamTitle({ preshow }: { preshow: Preshow }) {
+  if (preshow.kind === "zrl") {
+    return (
+      <div className="mt-1 font-light" style={{ fontSize: 44, lineHeight: 1.15, color: TEAM_COLOR.a }}>
+        {preshow.team}
+      </div>
+    );
+  }
   return (
     <div className="mt-1 font-light" style={{ fontSize: 44, lineHeight: 1.15 }}>
       <span style={{ color: TEAM_COLOR.a }}>{preshow.teamA}</span>
@@ -162,7 +177,7 @@ function mean(values: Array<number | null | undefined>) {
   return known.length ? known.reduce((sum, v) => sum + v, 0) / known.length : null;
 }
 
-function DrawPart({ preshow, pots, at }: { preshow: Preshow; pots: ReturnType<typeof drawPots>; at: number }) {
+function DrawPart({ preshow, pots, at }: { preshow: LadderPreshow; pots: ReturnType<typeof drawPots>; at: number }) {
   const byKey = new Map(preshow.riders.map((rider) => [rider.key, rider]));
   const frame = drawFrame(
     at,
@@ -300,7 +315,7 @@ function RidersPart({ preshow, at }: { preshow: Preshow; at: number }) {
   const rider = index >= 0 ? preshow.riders[index] : null;
   return (
     <>
-      <Heading kicker="The riders">
+      <Heading kicker={preshow.kind === "zrl" ? "Our team" : "The riders"}>
         <TeamTitle preshow={preshow} />
       </Heading>
       {rider ? (
@@ -309,7 +324,7 @@ function RidersPart({ preshow, at }: { preshow: Preshow; at: number }) {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-4 uppercase tracking-[0.2em]" style={{ fontSize: 28, color: TEAM_COLOR[rider.team] }}>
               <span className="inline-block h-4 w-16" style={{ background: TEAM_COLOR[rider.team] }} />
-              {rider.team === "a" ? preshow.teamA : preshow.teamB}
+              {preshow.kind === "zrl" ? preshow.team : rider.team === "a" ? preshow.teamA : preshow.teamB}
             </div>
             <div className="mt-3 truncate font-semibold" style={{ fontSize: 104, lineHeight: 1.05 }}>
               {rider.name}
@@ -339,7 +354,9 @@ function RidersPart({ preshow, at }: { preshow: Preshow; at: number }) {
               {preshow.riders.length} riders
             </div>
             <div className="mt-4 uppercase tracking-[0.25em]" style={{ fontSize: 28, color: `${INK}99` }}>
-              {preshow.riders.filter((r) => r.team === "a").length} vs {preshow.riders.filter((r) => r.team === "b").length}
+              {preshow.kind === "zrl"
+                ? preshow.team
+                : `${preshow.riders.filter((r) => r.team === "a").length} vs ${preshow.riders.filter((r) => r.team === "b").length}`}
             </div>
           </div>
         </div>
@@ -357,7 +374,7 @@ function RidersPart({ preshow, at }: { preshow: Preshow; at: number }) {
   );
 }
 
-function ForecastPart({ preshow }: { preshow: Preshow }) {
+function ForecastPart({ preshow }: { preshow: LadderPreshow }) {
   const forecast = preshow.forecast;
   if (!forecast) return null;
   const byKey = new Map(preshow.riders.map((rider) => [rider.key, rider]));
@@ -401,6 +418,103 @@ function ForecastPart({ preshow }: { preshow: Preshow }) {
       <div className="absolute bottom-12 left-16 uppercase tracking-[0.15em]" style={{ fontSize: 20, color: `${INK}80` }}>
         Based on best power for this course
       </div>
+    </>
+  );
+}
+
+const BASIS_NOTE: Record<"velo" | "zrs", string> = {
+  velo: "Based on ZwiftRacing rating",
+  zrs: "Based on Zwift Racing Score",
+};
+
+function TopPart({ preshow }: { preshow: ZrlPreshow }) {
+  return (
+    <>
+      <Heading kicker="Expected top 5">
+        <TeamTitle preshow={preshow} />
+      </Heading>
+      <ol className="absolute inset-x-16 top-[230px] space-y-4">
+        {preshow.top.map((rider, i) => (
+          <li
+            key={rider.key}
+            className="animate-in fade-in slide-in-from-bottom-4 fill-mode-backwards flex items-center gap-8 px-8 py-4 duration-500"
+            style={{
+              animationDelay: `${i * 180}ms`,
+              background: rider.own ? `${TEAM_COLOR.a}33` : "rgb(255 255 255 / 0.06)",
+              boxShadow: rider.own ? `inset 6px 0 0 ${TEAM_COLOR.a}` : undefined,
+            }}
+          >
+            <span className="w-16 text-right font-light tabular-nums" style={{ fontSize: 64, lineHeight: 1, color: `${INK}99` }}>
+              {rider.place}
+            </span>
+            <Face rider={rider} size={88} ring={rider.own ? TEAM_COLOR.a : "rgb(255 255 255 / 0.25)"} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold" style={{ fontSize: 48, lineHeight: 1.1 }}>
+                {rider.name}
+              </span>
+              {rider.team && (
+                <span className="block truncate uppercase tracking-[0.15em]" style={{ fontSize: 22, color: rider.own ? TEAM_COLOR.a : `${INK}99` }}>
+                  {rider.team}
+                </span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {preshow.basis && (
+        <div className="absolute bottom-12 left-16 uppercase tracking-[0.15em]" style={{ fontSize: 20, color: `${INK}80` }}>
+          {BASIS_NOTE[preshow.basis]}
+        </div>
+      )}
+    </>
+  );
+}
+
+function TeamsPart({ preshow }: { preshow: ZrlPreshow }) {
+  const half = Math.ceil(preshow.teams.length / 2);
+  const columns = preshow.teams.length > 6 ? [preshow.teams.slice(0, half), preshow.teams.slice(half)] : [preshow.teams];
+  const note = preshow.ttt ? "Based on 20-min W/kg of the strongest four" : preshow.basis ? BASIS_NOTE[preshow.basis] : null;
+  return (
+    <>
+      <Heading kicker="Expected result">
+        <TeamTitle preshow={preshow} />
+      </Heading>
+      <div className="absolute inset-x-16 top-[230px] flex gap-16">
+        {columns.map((rows, c) => (
+          <ol key={c} className="flex-1 space-y-3">
+            {rows.map((team, i) => (
+              <li
+                key={team.key}
+                className="animate-in fade-in slide-in-from-bottom-4 fill-mode-backwards flex items-center gap-5 px-5 py-3 duration-500"
+                style={{
+                  animationDelay: `${(c * half + i) * 120}ms`,
+                  fontSize: 34,
+                  background: team.own ? `${TEAM_COLOR.a}33` : "rgb(255 255 255 / 0.06)",
+                  boxShadow: team.own ? `inset 6px 0 0 ${TEAM_COLOR.a}` : undefined,
+                }}
+              >
+                <span className="w-12 text-right font-light tabular-nums" style={{ color: `${INK}99` }}>
+                  {team.place}
+                </span>
+                <span className="min-w-0 flex-1 truncate" style={{ color: team.own ? TEAM_COLOR.a : undefined, fontWeight: team.own ? 600 : undefined }}>
+                  {team.name}
+                </span>
+                <span className="tabular-nums" style={{ fontSize: 22, color: `${INK}80` }}>
+                  {team.starters} riders
+                </span>
+                <span className="w-28 text-right font-semibold tabular-nums">
+                  {preshow.ttt ? (team.strength != null ? team.strength.toFixed(2) : "–") : (team.points ?? "–")}
+                </span>
+              </li>
+            ))}
+          </ol>
+        ))}
+      </div>
+      {note && (
+        <div className="absolute bottom-12 left-16 uppercase tracking-[0.15em]" style={{ fontSize: 20, color: `${INK}80` }}>
+          {note}
+        </div>
+      )}
     </>
   );
 }

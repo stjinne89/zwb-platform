@@ -1,6 +1,9 @@
 // Het voorprogramma van een stream bij een ladderrace of onderlinge wedstrijd
 // (eigenaar 2026-12-08). Puur: geen I/O; preshow-load.ts laadt.
 //
+// Bij de ZRL (later dezelfde dag) ons team, de verwachte top 5 en de
+// verwachte uitslag van de ploegen.
+//
 // Eerst de thumbnail met de aftelklok. Vanaf vijf minuten voor de start een
 // reeks die in een lus herhaalt tot één minuut voor de start (eigenaar: "tot 1
 // minuut voor de start blijft herhalen in een loop"): de loting (als die er
@@ -31,19 +34,69 @@ export type PreshowForecast = {
   winner: DrawTeam | null;
 };
 
-export type Preshow = {
+type PreshowBase = {
   startAt: number;
+  /** "Friendly", "Club Ladder" of "ZRL". */
+  label: string;
+  thumbnail: string;
+};
+
+export type LadderPreshow = PreshowBase & {
+  kind: "ladder";
   teamA: string;
   teamB: string;
-  /** "Friendly" of "Club Ladder". */
-  label: string;
   /** Speel de loting af: alleen bij een onderlinge wedstrijd met geloot teams. */
   draw: boolean;
   /** In potvolgorde bij een loting, anders per team op sterkte. */
   riders: PreshowRider[];
   forecast: PreshowForecast | null;
-  thumbnail: string;
 };
+
+/** Een renner in de verwachte top 5 van een ZRL-race. */
+export type PreshowTopRider = { key: string; name: string; team: string | null; own: boolean; place: number; avatar: string | null };
+
+/** Een ploeg in de verwachte uitslag van een ZRL-race. */
+export type PreshowTeamRow = {
+  key: string;
+  name: string;
+  own: boolean;
+  place: number;
+  starters: number;
+  /** Puntenrace en scratch: verwachte punten. */
+  points: number | null;
+  /** Ploegentijdrit: gemiddeld 20-min-W/kg van de sterkste vier. */
+  strength: number | null;
+};
+
+/**
+ * ZRL (eigenaar 2026-12-08): "het eigen team word gepresenteerd, de verwachte
+ * top 5 en de verwachte uitslag". De verwachting is die van de racepagina
+ * (race-briefing/field.ts, `projectField`).
+ */
+export type ZrlPreshow = PreshowBase & {
+  kind: "zrl";
+  team: string;
+  /** Onze renners, de sterkste eerst. */
+  riders: PreshowRider[];
+  ttt: boolean;
+  /** Waar de verwachting op rust: ZwiftRacing of de Zwift Racing Score. */
+  basis: "velo" | "zrs" | null;
+  /** Leeg bij een ploegentijdrit. */
+  top: PreshowTopRider[];
+  teams: PreshowTeamRow[];
+};
+
+export type Preshow = LadderPreshow | ZrlPreshow;
+
+/** Zoveel ploegen in de verwachte uitslag; de eigen ploeg staat er altijd bij. */
+export const PRESHOW_TEAMS = 10;
+
+/** De ploegen voor het scherm: de eerste tien, en de eigen ploeg erachter als die lager staat. */
+export function preshowTeamRows<T extends { own: boolean; place: number }>(teams: T[], max = PRESHOW_TEAMS): T[] {
+  const head = teams.slice(0, max);
+  const own = teams.find((team) => team.own);
+  return own && !head.includes(own) ? [...head.slice(0, max - 1), own] : head;
+}
 
 /** Vanaf hier de reeks, tot UNTIL_MS voor de start. */
 export const PRESHOW_LOOP_MS = 5 * 60 * 1000;
@@ -58,6 +111,8 @@ export const DRAW_FINAL_MS = 8000;
 export const RIDERS_INTRO_MS = 3500;
 export const RIDER_MS = 6500;
 export const FORECAST_MS = 15000;
+export const TOP_MS = 12000;
+export const TEAMS_MS = 15000;
 
 /** Steeds trager wisselen, zoals de show op de lotingpagina; samen ruim twee seconden. */
 const SHUFFLE_STEPS = [110, 110, 120, 130, 150, 170, 200, 240, 290, 350, 430];
@@ -66,15 +121,25 @@ const SHUFFLE_END = SHUFFLE_STEPS.reduce((sum, step) => sum + step, 0);
 export const POT_LAND_MS = SHUFFLE_END + 250;
 export const POT_SETTLE_MS = POT_LAND_MS + 1400;
 
-export type PreshowPart = "draw" | "riders" | "forecast";
+export type PreshowPart = "draw" | "riders" | "top" | "forecast" | "teams";
 export type PreshowSegment = { part: PreshowPart; ms: number };
 
-export function preshowSegments(input: { pots: number; riders: number; forecast: boolean }): PreshowSegment[] {
+export function preshowSegments(input: { pots?: number; riders: number; forecast?: boolean; top?: boolean; teams?: boolean }): PreshowSegment[] {
   const segments: PreshowSegment[] = [];
-  if (input.pots > 0) segments.push({ part: "draw", ms: DRAW_INTRO_MS + input.pots * DRAW_POT_MS + DRAW_FINAL_MS });
+  if (input.pots) segments.push({ part: "draw", ms: DRAW_INTRO_MS + input.pots * DRAW_POT_MS + DRAW_FINAL_MS });
   if (input.riders > 0) segments.push({ part: "riders", ms: RIDERS_INTRO_MS + input.riders * RIDER_MS });
+  if (input.top) segments.push({ part: "top", ms: TOP_MS });
   if (input.forecast) segments.push({ part: "forecast", ms: FORECAST_MS });
+  if (input.teams) segments.push({ part: "teams", ms: TEAMS_MS });
   return segments;
+}
+
+/** De delen van een voorprogramma. */
+export function segmentsFor(preshow: Preshow, pots: number): PreshowSegment[] {
+  if (preshow.kind === "zrl") {
+    return preshowSegments({ riders: preshow.riders.length, top: preshow.top.length > 0, teams: preshow.teams.length > 0 });
+  }
+  return preshowSegments({ pots, riders: preshow.riders.length, forecast: preshow.forecast !== null });
 }
 
 export type PreshowFrame =

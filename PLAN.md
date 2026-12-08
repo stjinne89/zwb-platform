@@ -45,7 +45,9 @@ gaat stabiliteit voor nieuwe features.
    `7d68cbac`, `3131e6ca`; eigenaar: "Ja, push"). Op 2026-12-08 een
    voorprogramma in de stream-overlay (thumbnail, loting, renners met W/kg
    over 15 s tot 20 min, verwachte uitslag, in een lus tot een minuut voor de
-   start; eigenaar: "Ja bouwen"), lokaal gecommit, nog niet gepusht.
+   start; eigenaar: "Ja bouwen"), en dezelfde dag ook bij de ZRL (ons team,
+   verwachte top 5 en verwachte uitslag; eigenaar: "Ja, bouwen"); lokaal
+   gecommit, nog niet gepusht.
    **Open:** het voorprogramma pushen,
    Nicks zMAP invullen, vlak voor de race nog eens ophalen, de loting trekken,
    het voorprogramma met `?t=300` in OBS bekijken,
@@ -13856,6 +13858,26 @@ in"), potten op zMAP, en "Iedereen scoort".
   met verzonnen namen. De privacyverklaring noemt het voorprogramma nu bij de
   live ladderstand (eigenaar akkoord met het voorstel van 2026-12-08: foto en
   W/kg openbaar op YouTube; geen nieuwe versie, alleen tekst).
+  **ZRL (later dezelfde dag).** Eigenaar: "Ik zou dit dan ook voor de ZRL
+  willen waarbij het eigen team word gepresenteerd, de verwachte top 5 en de
+  verwachte uitslag"; bij het voorstel: "Ja, bouwen". Bij een ZRL-stream in
+  de lus: ons team (elke renner met foto, zMAP van WTRL uit
+  `wtrl_team_riders` en W/kg over 15 s tot 20 min), de verwachte top 5 van
+  de startgroep (onze renners uitgelicht en met foto, anderen met
+  initialen), en de verwachte uitslag van de ploegen (eerste tien, de eigen
+  ploeg erbij als die lager staat). De verwachting is die van de racepagina
+  (`loadZrlExpectedResult`, `projectField`): rating van ZwiftRacing of
+  anders ZRS, en de WTRL-regel dat ploegen met vier of meer starters voor
+  gaan; bij een ploegentijdrit geen top 5 en de ploegen op 20-min-W/kg van
+  de sterkste vier. Omdat die verwachting startlijst, ZwiftRacing en de
+  ronde ophaalt, staat het voorprogramma een minuut in `unstable_cache`. De
+  eigen ploeg heet in de database vaak alleen "A2"; in het voorprogramma
+  "ZWB A2" (korte clubnaam ervoor, `withClubName`). Privacyverklaring:
+  een zin bij de racebriefing (ZRL). **Nagekeken:** lokaal met `?t=` op de
+  echte overlay van de ZRL-stream van 8 december (A2, met de aanmeldingen
+  van een dag ervoor: twee eigen renners) en in de voorbeeldpagina
+  (`?scherm=voorprogramma&soort=zrl`); niet in OBS en niet tijdens een
+  echte race.
   **Bewust niet:** een schakelaar per stream; vELO in de verwachting (die
   wordt in het racebriefje vóór de start vastgelegd, hier is hij niet nodig
   om de volgorde te tonen); de uitdagersregel bij gelijke stand.

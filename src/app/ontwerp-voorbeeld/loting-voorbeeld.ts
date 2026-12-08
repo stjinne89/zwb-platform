@@ -1,5 +1,5 @@
 import { drawTeams, friendlyPoints, type DrawCandidate, type DrawPower } from "@/lib/team-draw/draw";
-import { preshowForecast, type Preshow, type PreshowRider } from "@/lib/youtube-live/preshow";
+import { preshowForecast, type Preshow, type PreshowRider, type ZrlPreshow } from "@/lib/youtube-live/preshow";
 
 // Voorbeeldloting voor /ontwerp-voorbeeld?scherm=loting; verzonnen namen.
 const NAMES: Array<[string, number | null]> = [
@@ -59,6 +59,7 @@ export function voorprogrammaVoorbeeld(startAt: number): Preshow {
     }));
   const ratings = new Map(riders.map((rider) => [rider.key, rider.zmap]));
   return {
+    kind: "ladder",
     startAt,
     teamA: LOTING_VOORBEELD.teamA,
     teamB: LOTING_VOORBEELD.teamB,
@@ -67,5 +68,45 @@ export function voorprogrammaVoorbeeld(startAt: number): Preshow {
     riders,
     forecast: preshowForecast(riders, ratings, friendlyPoints(riders.length)),
     thumbnail: "/og-default.png",
+  };
+}
+
+/** Het voorprogramma bij een ZRL-puntenrace (?scherm=voorprogramma&soort=zrl); verzonnen ploegen. */
+export function zrlVoorprogrammaVoorbeeld(startAt: number): ZrlPreshow {
+  const own = LOTING_VOORBEELD.riders.slice(0, 5);
+  const ploegen = ["Voorbeeld Racing", "Polder Pirates", "Team Tegenwind", "ZWB Beasts", "Kasseien CC", "Dijkrijders", "Velo Vlakland", "Heuvelhoppers", "Waaier United", "Bonk Brigade", "Late Attack"];
+  return {
+    kind: "zrl",
+    startAt,
+    label: "ZRL",
+    thumbnail: "/og-default.png",
+    team: "ZWB Beasts",
+    riders: own.map((rider) => ({
+      key: rider.profileId,
+      name: rider.name,
+      team: "a",
+      zmap: rider.zmap,
+      avatar: LOTING_VOORBEELD.avatars[rider.profileId] ?? null,
+      power: LOTING_VOORBEELD.power[rider.profileId] ?? null,
+      pot: null,
+    })),
+    ttt: false,
+    basis: "velo",
+    top: [
+      { key: "t1", name: "Marco Lindqvist", team: "Polder Pirates", own: false, place: 1, avatar: null },
+      { key: own[0].profileId, name: own[0].name, team: "ZWB Beasts", own: true, place: 2, avatar: LOTING_VOORBEELD.avatars[own[0].profileId] ?? null },
+      { key: "t3", name: "Sophie Laurent", team: "Team Tegenwind", own: false, place: 3, avatar: null },
+      { key: "t4", name: "Jonas Becker", team: "Voorbeeld Racing", own: false, place: 4, avatar: null },
+      { key: own[1].profileId, name: own[1].name, team: "ZWB Beasts", own: true, place: 5, avatar: LOTING_VOORBEELD.avatars[own[1].profileId] ?? null },
+    ],
+    teams: ploegen.slice(0, 10).map((name, i) => ({
+      key: name,
+      name,
+      own: name === "ZWB Beasts",
+      place: i + 1,
+      starters: i < 8 ? 5 : 4,
+      points: 412 - i * 31,
+      strength: null,
+    })),
   };
 }

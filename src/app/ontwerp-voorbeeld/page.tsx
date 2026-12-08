@@ -23,7 +23,7 @@ import { DsSections } from "../(app)/ds/[eventId]/_components/ds-sections";
 import { PageHeader } from "@/components/app-ui";
 import { DS_VOORBEELD } from "./ds-voorbeeld";
 import { LADDER_LIVE_VOORBEELD } from "./ladder-live-voorbeeld";
-import { LOTING_VOORBEELD, voorprogrammaVoorbeeld } from "./loting-voorbeeld";
+import { LOTING_VOORBEELD, voorprogrammaVoorbeeld, zrlVoorprogrammaVoorbeeld } from "./loting-voorbeeld";
 import { StreamPreshow } from "@/components/livestream/stream-preshow";
 import { DrawShow } from "../(app)/events/[id]/loting/_components/draw-show";
 import { DrawSetup } from "../(app)/events/[id]/loting/_components/draw-setup";
@@ -108,17 +108,21 @@ const UPCOMING: AgendaRow[] = [
 export default async function OntwerpVoorbeeldPage({
   searchParams,
 }: {
-  searchParams: Promise<{ scherm?: string; t?: string }>;
+  searchParams: Promise<{ scherm?: string; t?: string; soort?: string }>;
 }) {
   if (process.env.NODE_ENV === "production") notFound();
-  const { scherm, t } = await searchParams;
+  const { scherm, t, soort } = await searchParams;
 
-  // Het voorprogramma van de stream op 1920×1080, alsof de start over ?t= seconden is.
+  // Het voorprogramma van de stream op 1920×1080, alsof de start over ?t= seconden is; ?soort=zrl voor de ZRL.
   if (scherm === "voorprogramma") {
     const seconds = Number(t ?? 300);
+    const start = Date.parse("2026-12-09T19:00:00Z");
     return (
       <div className="relative bg-black" style={{ width: 1920, height: 1080 }}>
-        <StreamPreshow preshow={voorprogrammaVoorbeeld(Date.parse("2026-12-09T19:00:00Z"))} clockOffsetMs={Date.parse("2026-12-09T19:00:00Z") - seconds * 1000 - new Date().getTime()} />
+        <StreamPreshow
+          preshow={soort === "zrl" ? zrlVoorprogrammaVoorbeeld(start) : voorprogrammaVoorbeeld(start)}
+          clockOffsetMs={start - seconds * 1000 - new Date().getTime()}
+        />
       </div>
     );
   }

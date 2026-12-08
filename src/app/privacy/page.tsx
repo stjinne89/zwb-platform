@@ -381,6 +381,13 @@ export default function PrivacyPage() {
             renners van andere teams tonen we niet. We bewaren deze gegevens
             hooguit 90 dagen. Ingelogde leden zien ze in de briefing, en het
             briefje kan als plaatje worden gedeeld.
+            Streamt een lid een ZRL-race, dan toont de overlay tot een minuut
+            voor de start een voorprogramma dat de kijkers dus ook zien: per
+            renner van het eigen team naam, avatar (niet als je die op je
+            profiel verbergt), zMAP van WTRL en beste W/kg over 15 seconden en
+            1, 2, 5 en 20 minuten; de verwachte top 5 van de startgroep met naam
+            en ploeg (foto alleen van eigen renners); en de verwachte uitslag
+            van de ploegen.
           </li>
           <li>
             <strong>Sunday Race Club (MyWhoosh):</strong> doe je mee aan de SRC,
