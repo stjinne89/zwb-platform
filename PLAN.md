@@ -19,8 +19,9 @@ gaat stabiliteit voor nieuwe features.
 0. **Gebouwd — Clubkampioenschap: voorlopige startlijst (2026-12-08), geen
    migratie.** Eigenaar: "Ik zou het Beheer, voorlopige startlijst noemen en
    een gelijkaardige lijst als de teamsindeling van de zrl". Lokaal gecommit,
-   niet gepusht; de browsercheck ingelogd staat nog open. Zie de ronde met
-   dezelfde naam.
+   niet gepusht; ingelogd nagekeken. 23 van de 58 leden hebben geen geslacht
+   in hun profiel en staan dus op hun categorie in een open pen. Zie de ronde
+   met dezelfde naam.
 
 0. **Gebouwd — Clubkampioenschap ronde 2 en 3: Belofte, live
    stand en tussensprints (2026-12-08), migratie `0389`.** Eigenaar: "start
@@ -13613,7 +13614,14 @@ aanmerking komt, al voordat er een datum en een startlijst zijn.
 - **Getest:** `tests/unit/omnium-provisional-startlist.test.ts` (4), volledige
   suite groen (5420), lint schoon. `tsc` meldt alleen `uqr` in
   `src/app/tv/_actions.ts`: dat pakket ontbreekt in de `node_modules` van deze
-  worktree, niet door deze ronde. Ingelogd in de browser nog niet bekeken.
+  worktree, niet door deze ronde. Op 2026-12-08 ingelogd nagekeken: de pagina
+  en de tegel onder Beheer laden. De eerste keer gaf de dev-server een 500 op
+  een verouderde module na de wijziging in `nav-config.ts`; na herladen weg.
+  Na één bezoek stond er al een renner meer in een pen (de refresh na het
+  antwoord werkt). Stand toen: A 10, B 22, C 13, Dames 8, 14 Dev.
+- **Let op:** 23 van de 58 leden hebben geen geslacht in hun profiel. Zij
+  staan op hun Zwift-categorie in een open pen, ook als ze in Dames horen. Met
+  de echte startlijst telt de inschrijving.
 
 ### Gebouwd — Clubkampioenschap ronde 2 en 3: Belofte, live stand en tussensprints
 
