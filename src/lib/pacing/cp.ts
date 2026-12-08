@@ -84,6 +84,26 @@ function finite(value: unknown): number | null {
 }
 
 /**
+ * De FTP waarmee het pacingplan rekent: eerst die uit het profiel, dan die van
+ * het vermogensprofiel (test of intervals.icu, zie lib/training/ftp-source.ts),
+ * dan 95 % van het 20-minutenvermogen. Het profiel gaat voor, net als in het
+ * schema (besluit eigenaar 2026-12-08): wie daar zelf een getal invult, wil dat
+ * de app daarmee rekent, ook als een oudere test lager uitkwam.
+ */
+export function pacingFtpWatts(input: {
+  profileFtpWatts?: number | null;
+  powerProfileFtpWatts?: number | null;
+  watts20m?: number | null;
+}): number | null {
+  const watts20m = finite(input.watts20m);
+  return (
+    finite(input.profileFtpWatts) ??
+    finite(input.powerProfileFtpWatts) ??
+    (watts20m ? Math.round(watts20m * 0.95) : null)
+  );
+}
+
+/**
  * Lineaire regressie van P op 1/t: P = W′·(1/t) + CP. De helling is W′, het
  * snijpunt CP. Geeft null als de punten te weinig spreiding hebben of als het
  * resultaat buiten de fysiologische grenzen valt — dan is een lagere bron beter

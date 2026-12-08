@@ -11,6 +11,7 @@ import { isIntervalsRideId } from "@/lib/intervals/ride-id";
 import { buildIntervalsLoad } from "@/lib/training/draft";
 import { classifyRider, type RiderType } from "@/lib/teams/power-profile";
 import {
+  pacingFtpWatts,
   resolveCpWPrime,
   type CpModel,
   type CurvePoint,
@@ -97,10 +98,11 @@ export async function loadRiderContext(
 
   const weightKg = num(power.weight_kg) ?? num(profile.weight_kg);
   const watts20m = num(power.watts_20m);
-  const ftpWatts =
-    num(power.ftp_watts) ??
-    num(profile.ftp_watts) ??
-    (watts20m ? Math.round(watts20m * 0.95) : null);
+  const ftpWatts = pacingFtpWatts({
+    profileFtpWatts: num(profile.ftp_watts),
+    powerProfileFtpWatts: num(power.ftp_watts),
+    watts20m,
+  });
 
   const curve = Array.isArray(power.curve_points)
     ? (power.curve_points as CurvePoint[])

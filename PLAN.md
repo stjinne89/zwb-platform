@@ -7,6 +7,12 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Bijgesteld — Pacingplan rekent met de profiel-FTP (2026-12-08), geen
+   migratie.** Eigenaar na de vraag welke FTP de pacecalculator bij een lid
+   gebruikte: "Ik dacht dat we hadden afgesproken dat profiel altijd voor
+   ging?", daarna "Profiel altijd voor". Lokaal gecommit, nog niet gepusht.
+   Zie de ronde met dezelfde naam.
+
 0. **Hersteld — ZRL verwachte uitslag telt FAL en FTS (2026-12-08), geen
    migratie.** Eigenaar bij de Race of Truth van vanavond: "Het aantal punten
    lijkt in de verwachte uitslag niet correct?", daarna "Ook puntenraces".
@@ -13556,6 +13562,50 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Bijgesteld — Pacingplan rekent met de profiel-FTP
+
+**2026-12-08.** Geen migratie. Lokaal gecommit op branch
+`claude/pacecalculator-ftp-settings-fb0ddb`, nog niet gepusht.
+
+**Aanleiding.** De eigenaar vroeg welke FTP de pacecalculator bij een lid
+gebruikte. Dat bleek 243 W: zijn FTP-test van 16 oktober, via
+`rider_power_profiles.ftp_watts`. Zijn profiel stond sinds 31 oktober op 270 W,
+zelf ingevuld na de test (`auto_sync_physique` uit), en intervals.icu op 250 W.
+Omdat de curvefit bij hem afviel (W′ 4,2 kJ, onder de grens van 5 kJ), rekende
+het plan van de Race of Truth van die avond met CP = FTP: 243 W, met de opslag
+van de doeldag 250 W. Zijn beste 20 minuten in 90 dagen was 272 W. Het schema
+rekende intussen met 270 W. Eigenaar: "Ik dacht dat we hadden afgesproken dat
+profiel altijd voor ging?" Dat besluit (2026-09-21, bevestigd 2026-10-22) gold
+alleen voor het schema; voor het vermogensprofiel was op 2026-10-22 "test →
+ingestelde FTP → eFTP → profiel" gekozen, en de pacecalculator las dat
+vermogensprofiel eerst. Eigenaar koos daarop "Profiel altijd voor".
+
+**Wat.** `pacingFtpWatts()` in `src/lib/pacing/cp.ts`: `profiles.ftp_watts`,
+dan `rider_power_profiles.ftp_watts` (test of intervals.icu volgens
+`pickFtp()`), dan 0,95 × 20 minuten. `loadRiderContext()` in
+`src/lib/pacing/draft.ts` gebruikt die; het is de enige plek waar het
+pacingplan, de racedagsessie en de doelvoorspelling (`goal-forecast.ts`) hun
+FTP vandaan halen. De FTP telt alleen voor CP als er geen CP/W′ uit
+intervals.icu is en de curvefit afvalt; verder voor het rennerstype, de
+AI-invoer en de verouderingscheck.
+
+**Gevolg.** Bestaande plannen die met CP uit FTP rekenden en waarvan de
+profiel-FTP meer dan 5 W afwijkt, krijgen de melding dat het plan verouderd is
+("Je FTP staat nu op …"). Bij het lid van de aanleiding gaat de CP van een
+nieuw plan van 243 naar 270 W (278 W met de doeldag).
+
+**Bewust niet.** (1) De volgorde van `pickFtp()` en dus
+`rider_power_profiles.ftp_watts` blijft gelijk: teamindeling, Club Ladder en de
+tegel op `/zwbeter-worden/vermogen` lezen die en vallen buiten deze vraag. (2)
+"De nieuwste van test, intervals.icu en profiel wint" (met de datum uit
+`profile_ftp_history`) is voorgelegd en niet gekozen. (3) De grens van 5 kJ
+voor een gefitte W′ blijft; dat de fit bij dit lid afvalt, is los daarvan.
+
+**Getest.** 4 nieuwe tests in `tests/unit/pacing-cp.test.ts`, de volledige
+suite (5.433 tests), ESLint op de gewijzigde bestanden. `tsc` meldt alleen
+`uqr`, dat in de gedeelde `node_modules` ontbreekt (staat los hiervan).
+**Niet getest:** een nieuw plan in de browser met productiedata.
 
 ### Hersteld — ZRL verwachte uitslag telt FAL en FTS
 
@@ -38611,6 +38661,8 @@ rekent en waarmee de FIT-export %FTP omzet naar watt.
 
 **Besluit eigenaar:** overal test → ingestelde FTP (`sportSettings[Ride].ftp`) → eFTP →
 profiel.
+*(Niet meer waar voor het pacingplan: dat neemt sinds 2026-12-08 eerst de profiel-FTP.
+Zie "Bijgesteld — Pacingplan rekent met de profiel-FTP".)*
 
 - `athletePhysique()` (`src/lib/intervals/client.ts`) geeft nu `ftpWatts` (ingesteld:
   `ftp`, dan `indoor_ftp`, dan de athlete-`ftp`) en apart `eftpWatts` (`mmp_model.ftp`).

@@ -3,6 +3,7 @@ import {
   CP_FTP_FRACTION,
   DEFAULT_W_PRIME_J,
   fitCpWPrime,
+  pacingFtpWatts,
   resolveCpWPrime,
 } from "@/lib/pacing/cp";
 
@@ -130,5 +131,23 @@ describe("resolveCpWPrime", () => {
     expect(model.weightKg).toBe(75);
     expect(model.cpWatts).toBeGreaterThan(150);
     expect(model.cpWatts).toBeLessThan(350);
+  });
+});
+
+describe("pacingFtpWatts", () => {
+  it("neemt de profiel-FTP, ook als een oudere test lager uitkwam", () => {
+    expect(pacingFtpWatts({ profileFtpWatts: 270, powerProfileFtpWatts: 243, watts20m: 272 })).toBe(270);
+  });
+
+  it("valt zonder profiel-FTP terug op het vermogensprofiel", () => {
+    expect(pacingFtpWatts({ profileFtpWatts: null, powerProfileFtpWatts: 243, watts20m: 272 })).toBe(243);
+  });
+
+  it("valt daarna terug op 95 % van het 20-minutenvermogen", () => {
+    expect(pacingFtpWatts({ profileFtpWatts: 0, powerProfileFtpWatts: null, watts20m: 272 })).toBe(258);
+  });
+
+  it("geeft null zonder enige bron", () => {
+    expect(pacingFtpWatts({})).toBeNull();
   });
 });
