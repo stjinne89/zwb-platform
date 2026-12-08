@@ -335,8 +335,10 @@ export default async function ZwbeterWordenTodayPage({ searchParams }: SearchPar
         subtitle={
           <FreshnessLine
             sources={[
+              // Zonder bronnaam: ritten komen via Strava, intervals.icu of een
+              // import binnen, en belanden allemaal in strava_activities.
               {
-                label: "Strava",
+                label: "ritten",
                 at: lastStravaSync?.synced_at ?? null,
                 href: "/dashboard#strava-sync",
               },

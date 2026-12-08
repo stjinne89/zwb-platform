@@ -14146,7 +14146,7 @@ intervals.icu.
 **Wat.** Het blok "Laatst opgehaald" (Strava-ritten en hersteldata, elk met een
 eigen link) stond bovenaan `/zwbeter-worden/belasting`. Het is nu één klein
 regeltje onder de kop "Hoe je ervoor staat" op Vandaag:
-"Laatst bijgewerkt: Strava vandaag 14:32 · herstel gisteren". Op Belasting is
+"Laatst bijgewerkt: ritten vandaag 14:32 · herstel gisteren". Op Belasting is
 het weg, met de query op `strava_activities.synced_at` die er alleen voor was;
 Vandaag doet die query nu (één rij, in de bestaande `Promise.all`).
 
@@ -14166,6 +14166,19 @@ gekoppeld. `DataFreshness` is vervangen door `FreshnessLine` in
 
 **Niet lokaal nagekeken.** Typecheck, lint en de unittest zijn groen; de pagina
 zelf is niet in een browser bekeken.
+
+**Bijgesteld 2026-12-08: "ritten" in plaats van "Strava".** Het eerste label
+heette "Strava", maar een lid met alleen intervals.icu zag daar "Strava
+gisteren" staan. De tijd zelf klopte: het is de `synced_at` van de nieuwste
+rij in `strava_activities`, en daar komen ritten via Strava, intervals.icu en
+de import allemaal terecht. Het label noemt daarom geen bron meer (eigenaar:
+"zonder dat hij de bron benoemt maar wel wanneer de laatste rit is
+opgehaald"). Het blijft het moment dat de laatste *rit* binnenkwam, niet de
+laatste controle: wie een dag niet fietst, ziet "gisteren". De link bij een
+verouderde stand blijft `/dashboard#strava-sync`; dat blok toont voor
+intervals-leden al hun eigen sync. Niet gebouwd: de bron per lid tonen of de
+laatste controle in plaats van de laatste rit, omdat de eigenaar precies die
+laatste rit wil zien.
 
 ### Gebouwd — OBS vanzelf starten en Engelse thumbnails en overlays
 
