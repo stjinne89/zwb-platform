@@ -20,6 +20,9 @@ import { saveRaceBriefing } from "./_actions";
 import { RaceSheet } from "./_components/race-sheet";
 import { ShareableSheet } from "./_components/share-sheet";
 import { SheetEditor } from "./_components/sheet-editor";
+import { PacingSheetPaper } from "./_components/pacing-sheet";
+import { hasOwnPlan, loadPacingSheet } from "@/lib/pacing/session";
+import { buildPacingSheet } from "@/lib/pacing/sheet";
 import type { ClubEventRow } from "@/lib/training/events";
 import { EventRidePlan } from "../../../zwbeter-worden/_components/ride-plan-view";
 import {
@@ -29,7 +32,7 @@ import {
   type EventRidePlan as EventRidePlanData,
 } from "../../../zwbeter-worden/voeding/_data";
 
-type PageProps = { params: Promise<{ id: string }> };
+type PageProps = { params: Promise<{ id: string }>; searchParams: Promise<{ briefje?: string }> };
 
 export const dynamic = "force-dynamic";
 // Na het antwoord ververst de pagina de ZRS van de groep bij Zwift (één profiel
@@ -197,6 +200,36 @@ function sheetFileName(view: BriefingView): string {
   return `racebriefje-${team}-${day}.png`;
 }
 
+/** Ploeg of Mijn plan; alleen wie een pacingplan voor deze race heeft, ziet de keuze. */
+function SheetTabs({ eventId, mine }: { eventId: string; mine: boolean }) {
+  const chip = "rounded-full border px-3 py-1 text-xs";
+  return (
+    <nav aria-label="Racebriefje" className="flex gap-2">
+      <Link
+        href={`/events/${eventId}/briefing`}
+        aria-current={mine ? undefined : "page"}
+        className={cn(chip, mine ? "hover:bg-secondary" : "bg-foreground text-background")}
+      >
+        Ploeg
+      </Link>
+      <Link
+        href={`/events/${eventId}/briefing?briefje=plan`}
+        aria-current={mine ? "page" : undefined}
+        className={cn(chip, mine ? "bg-foreground text-background" : "hover:bg-secondary")}
+      >
+        Mijn plan
+      </Link>
+    </nav>
+  );
+}
+
+/** "racebriefje-stijn-2026-12-08.png" */
+function ownSheetFileName(view: BriefingView, name: string): string {
+  const who = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "mijn";
+  const day = new Date(view.event.startAt).toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" });
+  return `racebriefje-${who}-${day}.png`;
+}
+
 /** Wat je voor deze race klaarzet (ritvoeding, stap 2b); onder een uur niets. */
 async function loadBriefingRidePlan(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -216,8 +249,9 @@ async function loadBriefingRidePlan(
   }
 }
 
-export default async function RaceBriefingPage({ params }: PageProps) {
+export default async function RaceBriefingPage({ params, searchParams }: PageProps) {
   const { id } = await params;
+  const wantsOwn = (await searchParams).briefje === "plan";
   const user = await getRequestUser();
   if (!user) redirect("/login");
   const [access, supabase] = await Promise.all([getRequestAccess(), createClient()]);
@@ -228,6 +262,20 @@ export default async function RaceBriefingPage({ params }: PageProps) {
       : await loadRaceBriefing(id, user, access, supabase);
   if (outcome.status === "not-found") notFound();
   const { view } = outcome;
+  // Het eigen pacingplan als briefje: de keuze alleen met een plan, het plan zelf
+  // pas als de tab openstaat.
+  const ownPlan = await hasOwnPlan(view.event.id, user.id);
+  const showOwn = ownPlan && wantsOwn;
+  const [ownSheet, viewer] = showOwn
+    ? await Promise.all([
+        loadPacingSheet(view.event.id),
+        supabase.from("profiles").select("display_name, zwift_id").eq("id", user.id).maybeSingle(),
+      ])
+    : [null, null];
+  const ownActive = showOwn && ownSheet !== null;
+  const viewerRow = (viewer?.data ?? null) as { display_name?: string | null; zwift_id?: string | null } | null;
+  const viewerName = viewerRow?.display_name ?? "Ik";
+  const me = view.own.find((rider) => viewerRow?.zwift_id && rider.zwiftId === Number(viewerRow.zwift_id)) ?? null;
   // Wat je voor deze race klaarzet (ritvoeding, stap 2b); onder een uur niets.
   const eventRidePlan = await loadBriefingRidePlan(supabase, view.event.id);
   const loaded = view.route?.loaded ?? null;
@@ -265,11 +313,30 @@ export default async function RaceBriefingPage({ params }: PageProps) {
         </div>
       </div>
 
-      <ShareableSheet fileName={sheetFileName(view)} title={`Racebriefje ${view.event.teamName ?? ""}`.trim()}>
-        <RaceSheet view={view} />
-      </ShareableSheet>
+      {ownPlan && <SheetTabs eventId={view.event.id} mine={ownActive} />}
 
-      {view.canEdit && (
+      {ownActive && ownSheet ? (
+        <div className="space-y-2">
+          <ShareableSheet fileName={ownSheetFileName(view, viewerName)} title="Mijn racebriefje">
+            <PacingSheetPaper
+              view={view}
+              sheet={buildPacingSheet(ownSheet.plan, ownSheet.weightKg)}
+              riderName={viewerName}
+              me={me}
+              stale={ownSheet.staleness.stale ? ownSheet.staleness.messages : []}
+            />
+          </ShareableSheet>
+          <Link href={`/events/${view.event.id}/pacing`} className="text-sm underline underline-offset-2">
+            {ownSheet.staleness.stale ? "Plan bijwerken" : "Pacingplan"}
+          </Link>
+        </div>
+      ) : (
+        <ShareableSheet fileName={sheetFileName(view)} title={`Racebriefje ${view.event.teamName ?? ""}`.trim()}>
+          <RaceSheet view={view} />
+        </ShareableSheet>
+      )}
+
+      {!ownActive && view.canEdit && (
         <SheetEditor
           eventId={view.event.id}
           defaults={view.sheetDefaults}

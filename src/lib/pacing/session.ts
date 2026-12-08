@@ -56,7 +56,7 @@ import { loadZwiftKit, type ZwiftGarage } from "@/lib/pacing/zwift-garage";
 import { defaultSetup, type RideSetup } from "@/lib/pacing/zwift-setup";
 
 const EVENT_COLUMNS =
-  "id, title, type, start_at, gpx_path, distance_km, elevation_m, zwift_event_id, zwift_route_id, laps, parent_event_id";
+  "id, title, type, start_at, gpx_path, distance_km, elevation_m, zwift_event_id, zwift_route_id, laps, parent_event_id, team_id";
 
 /** Hoogstens vijf generaties per lid per uur; een AI-call kost geld. */
 const GENERATION_LIMIT = 5;
@@ -203,6 +203,32 @@ export type PacingPageData = {
   userId: string;
 };
 
+/** Of het opgeslagen plan nog klopt met het lid, de route en de opzet van nu. */
+function planStaleness(ctx: Loaded, plan: StoredPlan, ride: RideContext | null): Staleness {
+  return withTargetDayStaleness(
+    withDurabilityStaleness(
+    withRideStaleness(
+      withLayoutStaleness(
+        checkStaleness(plan.assumptions, {
+          cpWatts: ctx.rider.targetDay?.baseCpWatts ?? ctx.rider.model.cpWatts,
+          wPrimeJoules: ctx.rider.targetDay?.baseWPrimeJoules ?? ctx.rider.model.wPrimeJoules,
+          ftpWatts: ctx.rider.ftpWatts,
+          weightKg: ctx.rider.model.weightKg,
+          routeSyncedAt: ctx.loaded.routeSyncedAt,
+        }),
+        planLayoutMatchesRoute(plan.route_snapshot, plan.segments, ctx.loaded.route),
+      ),
+      plan.assumptions,
+      ride?.key ?? null,
+    ),
+    plan.assumptions,
+    ctx.rider.durability ? DURABILITY_VERSION : null,
+    ),
+    plan.assumptions,
+    ctx.rider.targetDay?.pct ?? 0,
+  );
+}
+
 /**
  * Alles wat de pacingpagina nodig heeft. Bestaat er nog geen plan, dan wordt het
  * deterministische voorstel meteen gemaakt en bewaard — een lid dat de pagina
@@ -241,28 +267,7 @@ export async function loadPacingPage(
   }
 
   const ride = rideFor(ctx, plan.assumptions?.setup);
-  const staleness = withTargetDayStaleness(
-    withDurabilityStaleness(
-    withRideStaleness(
-      withLayoutStaleness(
-        checkStaleness(plan.assumptions, {
-          cpWatts: ctx.rider.targetDay?.baseCpWatts ?? ctx.rider.model.cpWatts,
-          wPrimeJoules: ctx.rider.targetDay?.baseWPrimeJoules ?? ctx.rider.model.wPrimeJoules,
-          ftpWatts: ctx.rider.ftpWatts,
-          weightKg: ctx.rider.model.weightKg,
-          routeSyncedAt: ctx.loaded.routeSyncedAt,
-        }),
-        planLayoutMatchesRoute(plan.route_snapshot, plan.segments, ctx.loaded.route),
-      ),
-      plan.assumptions,
-      ride?.key ?? null,
-    ),
-    plan.assumptions,
-    ctx.rider.durability ? DURABILITY_VERSION : null,
-    ),
-    plan.assumptions,
-    ctx.rider.targetDay?.pct ?? 0,
-  );
+  const staleness = planStaleness(ctx, plan, ride);
 
   const [sharedPlans, similarRides] = await Promise.all([
     loadSharedPlans(ctx.admin, eventId, ctx.userId),
@@ -464,3 +469,38 @@ export async function readOwnPlan(
 }
 
 export { loadForUser };
+
+/** Heeft dit lid een pacingplan voor dit event? Goedkoop: alleen de tabelrij. */
+export async function hasOwnPlan(eventId: string, userId: string): Promise<boolean> {
+  try {
+    const { data } = await createAdminClient()
+      .from("event_pacing_plans")
+      .select("id")
+      .eq("event_id", eventId)
+      .eq("profile_id", userId)
+      .maybeSingle();
+    return Boolean(data);
+  } catch {
+    return false;
+  }
+}
+
+export type PacingSheetData = {
+  plan: StoredPlan;
+  weightKg: number;
+  staleness: Staleness;
+};
+
+/**
+ * Het eigen plan voor het racebriefje (tab "Mijn plan" op de racebriefing). Maakt
+ * anders dan loadPacingPage nooit een plan aan: zonder plan null.
+ */
+export async function loadPacingSheet(eventId: string): Promise<PacingSheetData | null> {
+  const result = await loadForUser(eventId);
+  if (!result.ok) return null;
+  const { ctx } = result;
+  const plan = await readPlan(ctx.admin, eventId, ctx.userId);
+  if (!plan) return null;
+  const ride = rideFor(ctx, plan.assumptions?.setup);
+  return { plan, weightKg: ctx.rider.model.weightKg, staleness: planStaleness(ctx, plan, ride) };
+}

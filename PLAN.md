@@ -7,6 +7,13 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd — Pacingplan als persoonlijk racebriefje (2026-12-08), geen
+   migratie.** Eigenaar: "Kun je voor de de RoT het pacingplan in een
+   persoonlijke racebriefing gieten?", koos een tab per renner op de
+   racebriefing, daarna "Niet per kilometer maar neem de segmenten over van de
+   planner" en "Ja, bouw het". Lokaal gecommit, nog niet gepusht. Zie de ronde
+   met dezelfde naam.
+
 0. **Bijgesteld — Tijdrit tot een uur niet onder de FTP (2026-12-08), geen
    migratie.** Eigenaar bij het nieuwe plan van een lid voor de Race of Truth:
    "Waarom zet ie m niet gewoon op mn ftp?", daarna "Ja, werk uit". Op
@@ -13575,6 +13582,61 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ---
 
 ## Chronologisch werkplan vanaf 2026-06-23
+
+### Gebouwd — Pacingplan als persoonlijk racebriefje
+
+**2026-12-08, lokaal gecommit, nog niet gepusht.** Geen migratie.
+
+**Aanleiding.** Eigenaar voor de Race of Truth: "Kun je voor de de RoT het
+pacingplan in een persoonlijke racebriefing gieten?" Gekozen: op de
+racebriefing per renner een eigen briefje, als die een pacingplan voor de race
+heeft. Daarna: "Niet per kilometer maar neem de segmenten over van de
+planner."
+
+**Wat.**
+- Op de racebriefing (ZRL en ladder) staan boven het briefje de tabs **Ploeg**
+  en **Mijn plan** (`?briefje=plan`), alleen als het lid een eigen plan voor
+  dit event heeft (`hasOwnPlan`). Ploeg blijft standaard; onder Mijn plan
+  vallen de bewerkknoppen van de captain weg.
+- `src/lib/pacing/sheet.ts` (`buildPacingSheet`, puur) zet het opgeslagen plan
+  om zonder opnieuw te rekenen. Per stuk uit de planner, in dezelfde volgorde
+  en met dezelfde naam: wattage op het gewicht van het plan, W/kg, inspanning
+  (`effortFor`, zoals de planner), bij een klim of sprint duur en doorkomst uit
+  `summary.accents`, in de groep of alleen (alleen bij een wedstrijd), powerup
+  en toelichting. Op het profiel staat elk stuk met zijn wattage; een klim
+  gemarkeerd, een sprint groen, een afdaling met doel 0 als "rol".
+- `PacingSheetPaper` (`briefing/_components/pacing-sheet.tsx`) gebruikt het
+  papier van het ploegbriefje en de profieltekening (`RouteSketch`, nu
+  geëxporteerd). Rechts: het plan, de aandachtspunten en Onthouden
+  (gemiddelde, bij een tijdrit de startgrens van 5 % boven het gemiddelde
+  zoals in `prompt.ts`, rol en divisiegrens uit de opstelling, fiets). Deel als
+  plaatje werkt hetzelfde, met de naam van het lid in de bestandsnaam.
+- Een verouderd plan staat er toch, met in rood bovenaan waarom (dezelfde
+  controle als op de pacingpagina, uit `loadPacingPage` gehaald naar
+  `planStaleness`). Onder het briefje een link naar het pacingplan.
+- `loadPacingSheet` leest alleen; het maakt, anders dan `loadPacingPage`, geen
+  basisplan aan.
+- Op het pacingplan van een ZRL- of ladderrace met een team de link **Racebriefje**
+  (`team_id` nu in de eventkolommen van de pacingsessie).
+- `EFFORT_LABELS` verhuisd van de editor naar `sheet.ts`; /hulp kreeg een
+  alinea over Mijn plan.
+
+**Bewust niet.**
+- Per kilometer indelen: de eigenaar wilde de stukken van de planner.
+- De plannen van ploeggenoten op dit briefje of op het ploegbriefje: het
+  briefje is persoonlijk; delen loopt via Deel als plaatje.
+- Een eigen notitieveld of migratie: het briefje is een weergave van het plan.
+- Bij een niet-teamevent (tijdrit of groepsrit zonder team): daar is geen
+  racebriefing.
+
+**Getest.** 9 tests in `tests/unit/pacing-sheet.test.ts` (stukken één op één,
+duur en doorkomst, profielmarkeringen, positie alleen bij een wedstrijd,
+startgrens bij een tijdrit, plan en fiets, oud plan zonder doorrekening,
+geneutraliseerd stuk, opmaak), `tsc` (alleen `uqr`), ESLint op de gewijzigde
+bestanden en de volledige suite (5.461).
+**Niet getest:** de pagina in de browser. De worktree en de hoofdmap hebben
+geen `.env.local`, dus het briefje is niet met een echt plan bekeken, en het
+plaatje is niet gedeeld.
 
 ### Bijgesteld — Tijdrit tot een uur niet onder de FTP
 

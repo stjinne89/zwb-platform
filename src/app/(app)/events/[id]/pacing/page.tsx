@@ -94,6 +94,14 @@ export default async function PacingPage({
 
       <section className="rounded-lg border bg-card p-4">
         <h2 className="font-semibold">{event.title}</h2>
+        {(event.type === "zrl" || event.type === "ladder") && event.team_id && (
+          <Link
+            href={`/events/${id}/briefing?briefje=plan`}
+            className="float-right text-sm underline underline-offset-2"
+          >
+            Racebriefje
+          </Link>
+        )}
         <p className="text-sm text-muted-foreground">
           {loaded.routeName ?? "Eigen route"}
           {loaded.world ? ` · ${loaded.world}` : ""}

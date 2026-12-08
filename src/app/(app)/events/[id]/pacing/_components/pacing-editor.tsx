@@ -17,6 +17,7 @@ import { linearScale } from "@/lib/charts/scale";
 import { linePath } from "@/lib/charts/paths";
 import { evaluatePlan, NEUTRAL_SPEED_KMH, type PlanSegment } from "@/lib/pacing/plan";
 import { effortFor } from "@/lib/pacing/baseline";
+import { EFFORT_LABELS } from "@/lib/pacing/sheet";
 import type { DurabilityModel } from "@/lib/pacing/durability";
 import {
   applyMerge,
@@ -36,14 +37,6 @@ import {
 } from "@/lib/pacing/zwift-setup";
 import { SURFACE_LABELS } from "@/lib/zwift/surfaces/crr";
 import { savePacingPlan } from "../_actions";
-
-const EFFORT_LABELS: Record<string, string> = {
-  rustig: "Rustig",
-  duur: "Duur",
-  tempo: "Tempo",
-  drempel: "Drempel",
-  vol: "Vol",
-};
 
 /** Hoogteverloop uit de gradiënten; buiten de component omdat de React-compiler
  *  geen accumulator in een useMemo toestaat. */

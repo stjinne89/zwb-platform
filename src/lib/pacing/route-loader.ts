@@ -55,6 +55,8 @@ export type PacingEventRow = {
   zwift_event_id: number | string | null;
   zwift_route_id: number | string | null;
   laps: number | string | null;
+  /** Teamrace (ZRL, ladder): dan is er ook een racebriefing. */
+  team_id?: string | null;
 };
 
 export type LoadedRoute = {

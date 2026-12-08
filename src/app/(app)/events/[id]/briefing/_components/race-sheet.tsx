@@ -71,14 +71,14 @@ function sketchPoints(segments: PacingSegment[]): Point[] {
 }
 
 /** Hoogtemeters van de route, zonder tunnelsprongen; op 10 m. */
-function ascentM(segments: PacingSegment[]): number {
+export function ascentM(segments: PacingSegment[]): number {
   const pts = profilePoints(segments);
   let up = 0;
   for (let i = 1; i < pts.length; i++) up += Math.max(0, pts[i].m - pts[i - 1].m);
   return Math.round(up / 10) * 10;
 }
 
-function RouteSketch({ segments, marks }: { segments: PacingSegment[]; marks: SketchMark[] }) {
+export function RouteSketch({ segments, marks }: { segments: PacingSegment[]; marks: SketchMark[] }) {
   const pts = sketchPoints(segments);
   if (pts.length < 3) return null;
   const totalKm = pts.at(-1)!.km;
