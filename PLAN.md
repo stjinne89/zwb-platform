@@ -7,11 +7,12 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
-0. **Gebouwd, niet gepusht — Clubkampioenschap ronde 2 en 3: Belofte, live
+0. **Gebouwd — Clubkampioenschap ronde 2 en 3: Belofte, live
    stand en tussensprints (2026-12-08), migratie `0389`.** Eigenaar: "start
    ronde 2 en 3", na het voorstel "Ja, bouwen". 0389 staat sinds 2026-12-08 op
    productie (versie `20261208000835`, eigenaar: "Ja, toepassen").
-   **Open:** pushen, een testrit met een paar leden voor de live stand en de
+   Op 2026-12-08 gepusht naar `main` (t/m `0c91d512`, eigenaar: "push").
+   **Open:** een testrit met een paar leden voor de live stand en de
    tussensprints. Zie de ronde met dezelfde naam.
 
 0. **Gebouwd — Clubkampioenschap ronde 1: klassen en
@@ -46,10 +47,11 @@ gaat stabiliteit voor nieuwe features.
    voorprogramma in de stream-overlay (thumbnail, loting, renners met W/kg
    over 15 s tot 20 min, verwachte uitslag, in een lus tot een minuut voor de
    start; eigenaar: "Ja bouwen"), en dezelfde dag ook bij de ZRL (ons team,
-   verwachte top 5 en verwachte uitslag; eigenaar: "Ja, bouwen"); lokaal
-   gecommit, nog niet gepusht.
-   **Open:** het voorprogramma pushen,
-   Nicks zMAP invullen, vlak voor de race nog eens ophalen, de loting trekken,
+   verwachte top 5 en verwachte uitslag; eigenaar: "Ja, bouwen"); op
+   2026-12-08 gepusht naar `main` (`fb6db520`, `ff683554`, cherry-picks van
+   `8cfc4f79` en `9ba7ae3b` op branch `claude/zwift-event-wednesday-7a3830`;
+   eigenaar: "push en 8cfc4f79 voor de ladder en 9ba7ae3b ook").
+   **Open:** Nicks zMAP invullen, vlak voor de race nog eens ophalen, de loting trekken,
    het voorprogramma met `?t=300` in OBS bekijken,
    en woensdag de live stand, de overlay en de mod nakijken. Zie de ronde met
    dezelfde naam.
@@ -13521,7 +13523,8 @@ link naar `/live/[eventId]`, zie de update hierboven).
 ### Gebouwd — Clubkampioenschap ronde 2 en 3: Belofte, live stand en tussensprints
 
 **2026-12-08, migratie `0389_club_championship_belofte.sql`.** Commit: zie
-`git log -- src/lib/omnium/development.ts`. Niet gepusht. **0389 staat op
+`git log -- src/lib/omnium/development.ts`. Op 2026-12-08 gepusht naar `main`.
+**0389 staat op
 productie** sinds 2026-12-08 (versie `20261208000835`, via de connector;
 eigenaar: "Ja, toepassen"). Nagekeken met SQL: RLS aan op
 `omnium_development` met één policy, `omnium_belofte_eligible` bestaat en is
