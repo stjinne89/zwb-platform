@@ -5,6 +5,7 @@ import {
   NOT_ENTERED,
   provisionalPen,
   provisionalStartlist,
+  sortStartlist,
   type ProvisionalMember,
 } from "@/lib/omnium/provisional-startlist";
 import { CLUB_CHAMPIONSHIP_LEAGUES } from "@/lib/omnium/kinds";
@@ -57,12 +58,12 @@ describe("voorlopige startlijst", () => {
       [NO_CATEGORY, ["6"]],
     ]);
     const b = blocks[1].riders;
-    expect(b.map((r) => [r.zwiftId, r.devStatus, r.devSource])).toEqual([
-      ["2", "over", "estimate"],
-      ["1", "ok", "estimate"],
+    expect(b.map((r) => [r.zwiftId, r.dev, r.devSource])).toEqual([
+      ["2", false, "estimate"],
+      ["1", true, "estimate"],
     ]);
-    expect(blocks[2].riders[0].devStatus).toBeNull();
-    expect(blocks[3].riders.map((r) => r.devStatus)).toEqual(["ok", "over"]);
+    expect(blocks[2].riders[0].dev).toBeNull();
+    expect(blocks[3].riders.map((r) => r.dev)).toEqual([true, false]);
   });
 
   it("neemt de hoogste van Zwift en WTRL", () => {
@@ -87,8 +88,8 @@ describe("voorlopige startlijst", () => {
     );
     const pen = (name: string) => blocks.find((b) => b.name === name)!.riders;
     expect(pen("Dames").map((r) => [r.zwiftId, r.autoPen, r.override])).toEqual([["1", "B", "Dames"]]);
-    expect(pen("B").map((r) => [r.zwiftId, r.override, r.devStatus])).toEqual([
-      ["3", "B", "ok"],
+    expect(pen("B").map((r) => [r.zwiftId, r.override, r.dev])).toEqual([
+      ["3", "B", true],
       ["2", null, null],
     ]);
   });
@@ -103,7 +104,7 @@ describe("voorlopige startlijst", () => {
       CLUB_CHAMPIONSHIP_LEAGUES,
       null,
     );
-    expect(b.riders[0]).toEqual(expect.objectContaining({ devStatus: "ok", devSource: "board" }));
+    expect(b.riders[0]).toEqual(expect.objectContaining({ dev: true, devSource: "board" }));
   });
 
   it("volgt na de inschrijving de startlijst", () => {
@@ -119,5 +120,42 @@ describe("voorlopige startlijst", () => {
     ).toBeNull();
     expect(blocks.find((b) => b.name === "A")?.riders.map((r) => r.zwiftId)).toEqual(["1"]);
     expect(blocks.find((b) => b.name === NOT_ENTERED)?.riders.map((r) => r.zwiftId)).toEqual(["2"]);
+  });
+
+  it("kent geen twijfelgevallen: net onder het plafond is Dev, erop niet", () => {
+    // B Dev: zFTP < 3,74 en zMAP < 4,53. Vroeger "krap" binnen de foutmarge.
+    const [, b] = provisionalStartlist(
+      [
+        member("1", { zwiftCategory: "B", wtrl: { zftpWkg: 3.73, zmapWkg: 4.52 } }),
+        member("2", { zwiftCategory: "B", wtrl: { zftpWkg: 3.74, zmapWkg: 4.0 } }),
+        member("3", { zwiftCategory: "B", wtrl: { zftpWkg: 3.5, zmapWkg: null } }),
+      ],
+      CLUB_CHAMPIONSHIP_LEAGUES,
+      null,
+    );
+    const devOf = Object.fromEntries(b.riders.map((r) => [r.zwiftId, r.dev]));
+    expect(devOf).toEqual({ "1": true, "2": false, "3": null });
+  });
+
+  it("sorteert op elke kolom, zonder waarde onderaan", () => {
+    const [a] = provisionalStartlist(
+      [
+        member("1", { name: "Cor", zwiftCategory: "A", wtrlCategory: "A", zrs: 700, wtrl: { zftpWkg: 4.6, zmapWkg: 5.5 } }),
+        member("2", { name: "Ada", zwiftCategory: "A+", zrs: 900, wtrl: { zftpWkg: 4.3, zmapWkg: 5.2 } }),
+        member("3", { name: "Bob", zwiftCategory: "A", wtrlCategory: "B", zrs: null }),
+      ],
+      CLUB_CHAMPIONSHIP_LEAGUES,
+      null,
+    );
+    const ids = (key: Parameters<typeof sortStartlist>[1], reverse = false) =>
+      sortStartlist(a.riders, key, reverse).map((r) => r.zwiftId);
+    expect(ids("zftp")).toEqual(["1", "2", "3"]);
+    expect(ids("name")).toEqual(["2", "3", "1"]);
+    expect(ids("name", true)).toEqual(["1", "3", "2"]);
+    expect(ids("zrs")).toEqual(["2", "1", "3"]);
+    expect(ids("zrs", true)).toEqual(["1", "2", "3"]);
+    expect(ids("zwift")).toEqual(["2", "1", "3"]);
+    expect(ids("wtrl")).toEqual(["1", "3", "2"]);
+    expect(ids("dev")).toEqual(["2", "1", "3"]);
   });
 });

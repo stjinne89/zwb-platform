@@ -19,7 +19,8 @@ gaat stabiliteit voor nieuwe features.
 0. **Gebouwd — Clubkampioenschap: voorlopige startlijst (2026-12-08),
    migratie `0390`.** Eigenaar: "Ik zou het Beheer, voorlopige startlijst
    noemen en een gelijkaardige lijst als de teamsindeling van de zrl", daarna
-   "Ik wil renners kunnen aanpassen in pen". Lokaal gecommit, niet gepusht;
+   "Ik wil renners kunnen aanpassen in pen", en "harde dev grenzen" en
+   "sorteren op kolom". Lokaal gecommit, niet gepusht;
    ingelogd nagekeken. 0390 staat sinds 2026-12-08 op productie (versie
    `20261208091736`, eigenaar: "Ja, toepassen"); het keuzevakje werkt. Zie de
    ronde met dezelfde naam.
@@ -13623,17 +13624,24 @@ aanmerking komt, al voordat er een datum en een startlijst zijn.
   Ladder; de rest volgt bij het volgende bezoek.
 - **Dev:** een oordeel in `omnium_development` (WTRL, eigen opgave, beheer) gaat
   voor als de pen klopt; anders de schatting tegen het WTRL Dev-plafond van de
-  pen, met "krap" binnen de foutmarge van de schatting (zoals de ZRL-lijst).
-  Dames: Zwift-categorie C of lager. Let op: de cache kent alleen de open
+  pen. Een harde grens: zFTP én zMAP onder het plafond is Dev, anders niet;
+  ontbreekt een van beide, dan onbekend (-). Eerst stond er, zoals in de
+  ZRL-lijst, "krap" (~) binnen de foutmarge van de schatting; de eigenaar wilde
+  "geen twijfelgevallen, wel of geen dev renner". Daarmee kwamen er 6 Dev bij
+  (15 → 21). Dames: Zwift-categorie C of lager. Let op: de cache kent alleen de open
   categorie, niet `categoryWomen`; de echte Belofte-check blijft
   `/beheer/omnium/development` na de inschrijving.
-- **Niet gebouwd:** sorteren op een andere kolom (de ZRL-lijst kan dat; hier
-  vast op zFTP, het is een overzicht). Geslacht in het profiel zetten vanuit
+- **Sorteren** (eigenaar: "sorteren op kolom"): elke kolomkop is een knop,
+  zoals bij de ZRL-lijst, binnen elke pen; nog eens tikken draait om. Naam van
+  A naar Z, de rest sterkste (of Dev) boven, zonder waarde onderaan; standaard
+  zFTP. De tabel is daarvoor een clientcomponent (`startlist-table.tsx`),
+  `sortStartlist` is puur.
+- **Niet gebouwd:** geslacht in het profiel zetten vanuit
   beheer: dat is een gegeven van het lid zelf; wie in Dames hoort, zet beheer
   met het keuzevakje in die pen. Geen eigen ophaalknop of lus per lid bij Zwift:
   de bestaande cache had 52 van de 58 categorieën al.
-- **Getest:** `tests/unit/omnium-provisional-startlist.test.ts` (6) en een
-  PGlite-test voor 0390, volledige suite groen (5423), lint schoon. `tsc` meldt alleen `uqr` in
+- **Getest:** `tests/unit/omnium-provisional-startlist.test.ts` (8) en een
+  PGlite-test voor 0390, volledige suite groen (5425), lint schoon. `tsc` meldt alleen `uqr` in
   `src/app/tv/_actions.ts`: dat pakket ontbreekt in de `node_modules` van deze
   worktree, niet door deze ronde. Op 2026-12-08 ingelogd nagekeken: de pagina
   en de tegel onder Beheer laden. De eerste keer gaf de dev-server een 500 op
@@ -13644,6 +13652,8 @@ aanmerking komt, al voordat er een datum en een startlijst zijn.
   C 16, Dames 8, 15 Dev; Bart in A. Na 0390 het keuzevakje geprobeerd op de
   eigen regel van de eigenaar: naar A (A 12, B 22, rij in de tabel) en terug
   naar Auto (rij weg, A 11, B 23). Er staan dus nog geen handmatige pennen.
+  Met de harde grens: 21 Dev (A 2, B 10, C 5, Dames 4), geen ~ meer;
+  sorteren op ZRS en omgekeerd in de browser geprobeerd.
 - **Let op:** 23 van de 58 leden hebben geen geslacht in hun profiel. Zij
   staan op hun Zwift-categorie in een open pen, ook als ze in Dames horen. Met
   de echte startlijst telt de inschrijving.

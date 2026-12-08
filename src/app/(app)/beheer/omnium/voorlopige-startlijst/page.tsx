@@ -2,23 +2,17 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { BackLink, PageHeader } from "@/components/app-ui";
-import { MemberLink } from "@/components/member-link";
 import { ModuleName } from "@/components/club-texts-provider";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getRequestAccess } from "@/lib/auth/request";
 import { CLUB_CHAMPIONSHIP_LEAGUES, seasonLeagues } from "@/lib/omnium/kinds";
 import { loadDevelopment, seasonEntrants, wtrlValues } from "@/lib/omnium/development-data";
-import { DEV_SOURCE_LABEL, type DevRow } from "@/lib/omnium/development";
-import {
-  provisionalStartlist,
-  type ProvisionalMember,
-  type ProvisionalRider,
-} from "@/lib/omnium/provisional-startlist";
+import type { DevRow } from "@/lib/omnium/development";
+import { provisionalStartlist, type ProvisionalMember } from "@/lib/omnium/provisional-startlist";
 import { loadRiderMetrics, refreshRiderMetrics } from "@/lib/race-briefing/metrics";
-import { bestPower, zValueSourceLabel, type LimitStatus, type ZValue } from "@/lib/teams/zrl-ranking";
+import { bestPower } from "@/lib/teams/zrl-ranking";
 import { wtrlCategory } from "@/lib/teams/wtrl-roster";
-import { cn } from "@/lib/utils";
-import { PenSelect } from "./pen-select";
+import { StartlistTable } from "./startlist-table";
 
 // Voorlopige startlijst van het clubkampioenschap (2026-12-08): alle leden met
 // een Zwift-ID over de pens, met wie voor Belofte in aanmerking komt. Opgezet
@@ -35,22 +29,6 @@ const numberOrNull = (value: number | string | null | undefined) => {
   const n = Number(value ?? NaN);
   return Number.isFinite(n) && n > 0 ? n : null;
 };
-
-function wkg(value: number | null | undefined) {
-  return value == null ? "-" : value.toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-const DEV_TEXT: Record<LimitStatus, { mark: string; className: string; title: string }> = {
-  ok: { mark: "✓", className: "text-emerald-600 dark:text-emerald-400", title: "Dev" },
-  near: { mark: "~", className: "text-amber-700 dark:text-amber-400", title: "Krap" },
-  over: { mark: "✗", className: "text-muted-foreground", title: "Geen Dev" },
-};
-
-function devTitle(rider: ProvisionalRider) {
-  if (!rider.devStatus) return "Onbekend";
-  const source = rider.devSource === "estimate" ? "geschat" : rider.devSource ? DEV_SOURCE_LABEL[rider.devSource] : "";
-  return source ? `${DEV_TEXT[rider.devStatus].title} · ${source}` : DEV_TEXT[rider.devStatus].title;
-}
 
 export default async function VoorlopigeStartlijstPage({ searchParams }: { searchParams: Promise<{ seizoen?: string }> }) {
   const access = await getRequestAccess();
@@ -141,7 +119,7 @@ export default async function VoorlopigeStartlijstPage({ searchParams }: { searc
   const inPens = blocks.filter((block) => block.pen);
   const total = inPens.reduce((sum, block) => sum + block.riders.length, 0);
   const editable = season != null && startlist == null;
-  const devTotal = inPens.reduce((sum, block) => sum + block.riders.filter((r) => r.devStatus === "ok").length, 0);
+  const devTotal = inPens.reduce((sum, block) => sum + block.riders.filter((r) => r.dev === true).length, 0);
 
   return (
     <div className="space-y-6">
@@ -177,104 +155,8 @@ export default async function VoorlopigeStartlijstPage({ searchParams }: { searc
           ))}
         </ul>
 
-        <table className="w-full text-xs tabular-nums sm:text-sm">
-          <thead className="text-muted-foreground">
-            <tr className="border-b">
-              <th className="py-1 pr-2 text-left font-medium">Renner</th>
-              <th className="px-[3px] py-1 text-center font-medium sm:px-2">Zwift</th>
-              <th className="px-[3px] py-1 text-center font-medium sm:px-2">WTRL</th>
-              <th className="px-[3px] py-1 text-right font-medium sm:px-2">ZRS</th>
-              <th className="px-[3px] py-1 text-right font-medium sm:px-2">zFTP</th>
-              <th className="px-[3px] py-1 text-right font-medium sm:px-2">zMAP</th>
-              <th className="py-1 pl-1 text-center font-medium sm:pl-2">Dev</th>
-            </tr>
-          </thead>
-          {blocks.map((block) => {
-            const dev = block.riders.filter((rider) => rider.devStatus === "ok").length;
-            return (
-              <tbody key={block.name}>
-                <tr className="border-t-2 border-foreground/40">
-                  <th colSpan={7} className="py-1.5 text-left">
-                    <span className="font-semibold">{block.pen ? `Pen ${block.name}` : block.name}</span>
-                    <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">{block.riders.length}</span>
-                    {block.pen && dev > 0 && (
-                      <span className="ml-2 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                        {dev} Dev
-                      </span>
-                    )}
-                  </th>
-                </tr>
-                {block.riders.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="py-1 text-muted-foreground">
-                      -
-                    </td>
-                  </tr>
-                )}
-                {block.riders.map((rider, index) => (
-                  <tr key={rider.key} className={cn("border-b last:border-0", !block.pen && "text-muted-foreground")}>
-                    <td className="w-full max-w-0 truncate py-1 pr-2">
-                      {block.pen && (
-                        <span className="mr-1 inline-block w-4 text-right text-muted-foreground sm:mr-1.5 sm:w-5">{index + 1}</span>
-                      )}
-                      {editable && season && rider.profileId && (
-                        <PenSelect
-                          seasonId={season.id as string}
-                          profileId={rider.profileId}
-                          name={rider.name}
-                          leagues={leagues}
-                          autoPen={rider.autoPen}
-                          override={rider.override}
-                        />
-                      )}
-                      <MemberLink id={rider.profileId} className="font-medium">
-                        {rider.name}
-                      </MemberLink>
-                    </td>
-                    <td className="px-[3px] py-1 text-center sm:px-2">{rider.zwiftCategory ?? "-"}</td>
-                    <td
-                      className={cn(
-                        "px-[3px] py-1 text-center italic sm:px-2",
-                        rider.wtrlCategory && rider.zwiftCategory && rider.wtrlCategory !== rider.zwiftCategory.replace("+", "")
-                          ? "font-semibold text-amber-700 dark:text-amber-400"
-                          : "text-muted-foreground",
-                      )}
-                    >
-                      {rider.wtrlCategory ?? "-"}
-                    </td>
-                    <td className="px-[3px] py-1 text-right sm:px-2">{rider.zrs != null ? Math.round(rider.zrs) : "-"}</td>
-                    <ZCell value={rider.zftp} />
-                    <ZCell value={rider.zmap} />
-                    <td className="py-1 pl-1 text-center sm:pl-2">
-                      {rider.devStatus ? (
-                        <span className={DEV_TEXT[rider.devStatus].className} title={devTitle(rider)}>
-                          {DEV_TEXT[rider.devStatus].mark}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground">-</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            );
-          })}
-        </table>
+        <StartlistTable blocks={blocks} editable={editable} seasonId={(season?.id as string | undefined) ?? null} leagues={leagues} />
       </section>
     </div>
-  );
-}
-
-function ZCell({ value }: { value: ZValue | null }) {
-  return (
-    <td className="px-[3px] py-1 text-right sm:px-2">
-      {value ? (
-        <span className={cn(value.source === "wtrl" && "italic text-muted-foreground")} title={zValueSourceLabel(value)}>
-          {wkg(value.value)}
-        </span>
-      ) : (
-        "-"
-      )}
-    </td>
   );
 }
