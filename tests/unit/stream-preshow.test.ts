@@ -91,6 +91,19 @@ describe("preshowForecast", () => {
     expect(forecast?.winner).toBe("b");
   });
 
+  it("rekent vóór de loting de volgorde zonder teams", () => {
+    const ratings = new Map<string, number | null>([
+      ["1", 1.2],
+      ["2", 1.1],
+    ]);
+    const forecast = preshowForecast(riders.slice(0, 2).map((r) => ({ ...r, team: null })), ratings, [2, 1]);
+    expect(forecast?.rows.map((r) => [r.name, r.team, r.points])).toEqual([
+      ["Gonda", null, 2],
+      ["Harmen", null, 1],
+    ]);
+    expect(forecast?.points).toEqual({ a: 0, b: 0 });
+  });
+
   it("geeft niets zonder genoeg vermogen", () => {
     expect(preshowForecast(riders, new Map([["1", 1]]), [4, 3, 2, 1])).toBeNull();
   });

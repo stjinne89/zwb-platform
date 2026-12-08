@@ -1,5 +1,5 @@
 import { drawTeams, friendlyPoints, type DrawCandidate, type DrawPower } from "@/lib/team-draw/draw";
-import { preshowForecast, type Preshow, type PreshowRider, type ZrlPreshow } from "@/lib/youtube-live/preshow";
+import { preshowForecast, type LadderPreshow, type PreshowRider, type ZrlPreshow } from "@/lib/youtube-live/preshow";
 
 // Voorbeeldloting voor /ontwerp-voorbeeld?scherm=loting; verzonnen namen.
 const NAMES: Array<[string, number | null]> = [
@@ -45,7 +45,7 @@ export const LOTING_VOORBEELD = {
 };
 
 /** Het voorprogramma van de stream met dezelfde loting (?scherm=voorprogramma&t=300). */
-export function voorprogrammaVoorbeeld(startAt: number): Preshow {
+export function voorprogrammaVoorbeeld(startAt: number): LadderPreshow {
   const riders: PreshowRider[] = LOTING_VOORBEELD.riders
     .filter((rider) => rider.team)
     .map((rider) => ({

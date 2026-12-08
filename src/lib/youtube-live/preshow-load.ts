@@ -15,7 +15,7 @@ import { zwiftRouteDemand } from "@/lib/club-ladder/routes";
 import { friendlyPoints, type DrawPower, type TeamDraw } from "@/lib/team-draw/draw";
 import { loadDrawAvatars, loadRiderPower } from "@/lib/team-draw/load";
 import { loadZrlExpectedResult } from "@/lib/race-briefing/load";
-import { preshowForecast, preshowTeamRows, type LadderPreshow, type PreshowRider, type ZrlPreshow } from "./preshow";
+import { preshowForecast, preshowTeamRows, type LadderPreshow, type PreshowForecast, type PreshowRider, type ZrlPreshow } from "./preshow";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -30,6 +30,35 @@ function ratingsFor(riders: Array<{ key: string; zwiftId: string; power: DrawPow
     weights,
   );
   return new Map(riders.map((rider) => [rider.key, byZwiftId.get(Number(rider.zwiftId)) ?? null]));
+}
+
+/**
+ * De verwachte uitslag van een onderlinge wedstrijd voor de racepagina, ook
+ * vóór de loting (team null): dezelfde rekensom als het voorprogramma. Na de
+ * loting laat de stand per team zien of de loting eerlijk uitpakt (eigenaar
+ * 2026-12-08: "check daarmee of een loting fair is").
+ */
+export async function loadDrawForecast(
+  admin: Admin,
+  draw: TeamDraw,
+  routeId: number | null,
+  laps: number | null,
+): Promise<PreshowForecast | null> {
+  if (draw.riders.length < 2) return null;
+  const power = await loadRiderPower(
+    admin,
+    draw.riders.map((rider) => ({ key: rider.profileId, zwiftId: rider.zwiftId, profileId: rider.profileId })),
+  );
+  const ratings = ratingsFor(
+    draw.riders.map((rider) => ({ key: rider.profileId, zwiftId: rider.zwiftId, power: power[rider.profileId] ?? null })),
+    routeId,
+    laps,
+  );
+  return preshowForecast(
+    draw.riders.map((rider) => ({ key: rider.profileId, name: rider.name, team: draw.drawnAt ? rider.team : null })),
+    ratings,
+    friendlyPoints(draw.riders.length),
+  );
 }
 
 export async function loadPreshow(

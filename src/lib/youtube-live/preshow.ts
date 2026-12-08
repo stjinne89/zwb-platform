@@ -25,7 +25,8 @@ export type PreshowRider = {
   pot: number | null;
 };
 
-export type PreshowForecastRow = { key: string; name: string; team: DrawTeam; place: number; points: number };
+/** team null: nog niet geloot (de verwachting van de selectie op de racepagina). */
+export type PreshowForecastRow = { key: string; name: string; team: DrawTeam | null; place: number; points: number };
 
 export type PreshowForecast = {
   rows: PreshowForecastRow[];
@@ -204,7 +205,7 @@ export function drawFrame(at: number, firstToB: boolean[]): DrawFrame {
  * sterkte achteraan en zonder punten, zoals in het racebriefje van de ladder.
  */
 export function preshowForecast(
-  riders: Array<Pick<PreshowRider, "key" | "name" | "team">>,
+  riders: Array<{ key: string; name: string; team: DrawTeam | null }>,
   ratings: Map<string, number | null>,
   points: readonly number[],
 ): PreshowForecast | null {
@@ -221,7 +222,7 @@ export function preshowForecast(
   const total: Record<DrawTeam, number> = { a: 0, b: 0 };
   const rows = sorted.map((rider, index) => {
     const value = ratings.get(rider.key) == null ? 0 : (points[index] ?? 0);
-    total[rider.team] += value;
+    if (rider.team) total[rider.team] += value;
     return { key: rider.key, name: rider.name, team: rider.team, place: index + 1, points: value };
   });
   return { rows, points: total, winner: total.a === total.b ? null : total.a > total.b ? "a" : "b" };

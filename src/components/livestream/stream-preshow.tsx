@@ -405,8 +405,8 @@ function ForecastPart({ preshow }: { preshow: LadderPreshow }) {
                   <span className="w-12 text-right font-light tabular-nums" style={{ color: `${INK}99` }}>
                     {row.place}
                   </span>
-                  <span className="h-12 w-2" style={{ background: TEAM_COLOR[row.team] }} />
-                  {rider && <Face rider={rider} size={56} ring={TEAM_COLOR[row.team]} />}
+                  <span className="h-12 w-2" style={{ background: TEAM_COLOR[row.team ?? "a"] }} />
+                  {rider && <Face rider={rider} size={56} ring={TEAM_COLOR[row.team ?? "a"]} />}
                   <span className="min-w-0 flex-1 truncate">{row.name}</span>
                   <span className="font-semibold tabular-nums">{row.points > 0 ? row.points : "–"}</span>
                 </li>

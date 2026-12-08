@@ -81,8 +81,14 @@ gaat stabiliteit voor nieuwe features.
    verwachte top 5 en verwachte uitslag; eigenaar: "Ja, bouwen"); op
    2026-12-08 gepusht naar `main` (`fb6db520`, `ff683554`, cherry-picks van
    `8cfc4f79` en `9ba7ae3b` op branch `claude/zwift-event-wednesday-7a3830`;
-   eigenaar: "push en 8cfc4f79 voor de ladder en 9ba7ae3b ook").
-   **Open:** Nicks zMAP invullen, vlak voor de race nog eens ophalen, de loting trekken,
+   eigenaar: "push en 8cfc4f79 voor de ladder en 9ba7ae3b ook"). Daarna
+   een verwachte uitslag op de racepagina, ook vóór de loting en na de loting
+   met de stand per team om te zien of de loting eerlijk uitpakt (eigenaar:
+   "ja bouwen en laat vooralsnog dan de uitslag zien zonder teams en check
+   daarmee of een loting fair is"); lokaal gecommit, nog niet gepusht.
+   Stand op 2026-12-08: tien renners in de selectie, allemaal met zMAP, nog
+   niet geloot.
+   **Open:** de verwachte uitslag pushen, vlak voor de race nog eens ophalen, de loting trekken,
    het voorprogramma met `?t=300` in OBS bekijken,
    en woensdag de live stand, de overlay en de mod nakijken. Zie de ronde met
    dezelfde naam.
@@ -14099,6 +14105,22 @@ in"), potten op zMAP, en "Iedereen scoort".
   van een dag ervoor: twee eigen renners) en in de voorbeeldpagina
   (`?scherm=voorprogramma&soort=zrl`); niet in OBS en niet tijdens een
   echte race.
+- **Verwachte uitslag op de racepagina (2026-12-08), geen migratie.** Eerst
+  bewust niet gebouwd: alleen het voorprogramma rekende hem uit, en de
+  racepagina toont een verwachte uitslag alleen bij een ladderrace (uit de
+  matchup). Eigenaar: "ja bouwen en laat vooralsnog dan de uitslag zien
+  zonder teams en check daarmee of een loting fair is". Nu onder "Teams" een
+  blok "Verwachte uitslag" (`draw-forecast-card.tsx`, `loadDrawForecast`):
+  dezelfde rekensom als het voorprogramma (beste vermogen gewogen naar het
+  parcours, N..1 punten). Vóór de loting de volgorde van de selectie; na de
+  loting per renner een streep in de teamkleur en in de kop de stand per
+  team. Wie geen vermogen heeft, staat achteraan zonder punten (Nick op
+  2026-12-08: geen bron). Tegen de echte selectie gedraaid (lokaal script,
+  alleen lezen): vijf proeflotingen op zMAP gaven verwacht 25–29 tot 29–25
+  van 54 punten. **Bewust niet:** de loting zelf op verwachte punten laten
+  sturen; die blijft op het gemiddelde zMAP, de stand is een controle.
+  In de voorbeeldpagina (`?scherm=loting`) op desktop en telefoon bekeken;
+  de echte racepagina achter de login niet.
   **Bewust niet:** een schakelaar per stream; vELO in de verwachting (die
   wordt in het racebriefje vóór de start vastgelegd, hier is hij niet nodig
   om de volgorde te tonen); de uitdagersregel bij gelijke stand.

@@ -25,6 +25,7 @@ import { DS_VOORBEELD } from "./ds-voorbeeld";
 import { LADDER_LIVE_VOORBEELD } from "./ladder-live-voorbeeld";
 import { LOTING_VOORBEELD, voorprogrammaVoorbeeld, zrlVoorprogrammaVoorbeeld } from "./loting-voorbeeld";
 import { StreamPreshow } from "@/components/livestream/stream-preshow";
+import { DrawForecastCard } from "../(app)/events/[id]/_components/draw-forecast-card";
 import { DrawShow } from "../(app)/events/[id]/loting/_components/draw-show";
 import { DrawSetup } from "../(app)/events/[id]/loting/_components/draw-setup";
 import { LadderLiveBoard } from "../(app)/events/[id]/live/_components/ladder-live-board";
@@ -177,6 +178,12 @@ export default async function OntwerpVoorbeeldPage({
           <div className="mx-auto max-w-5xl space-y-4">
             <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Loting · Beautiful Bandits vs A Band of Beauty&apos;s</h1>
             <DrawShow eventId="voorbeeld" teamA={LOTING_VOORBEELD.teamA} teamB={LOTING_VOORBEELD.teamB} riders={LOTING_VOORBEELD.riders} avatars={LOTING_VOORBEELD.avatars} power={LOTING_VOORBEELD.power} startHidden canReset />
+            <DrawForecastCard
+              forecast={voorprogrammaVoorbeeld(0).forecast!}
+              teamA={LOTING_VOORBEELD.teamA}
+              teamB={LOTING_VOORBEELD.teamB}
+              drawn
+            />
           </div>
         ) : scherm === "loting-kiezen" ? (
           <div className="mx-auto max-w-5xl space-y-4">

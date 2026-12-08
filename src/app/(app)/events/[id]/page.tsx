@@ -53,6 +53,8 @@ import { ladderChallengerFromTitle } from "@/lib/club-ladder/fixture-events";
 import { inLadderLiveWindow } from "@/lib/club-ladder/live";
 import { loadTeamDraw } from "@/lib/team-draw/load";
 import { DrawTeamsCard } from "./_components/draw-teams-card";
+import { DrawForecastCard } from "./_components/draw-forecast-card";
+import { loadDrawForecast } from "@/lib/youtube-live/preshow-load";
 import { ZwiftRacingSignups } from "./_components/zwiftracing-signups";
 import { loadZwiftRacingSignups, startsWithinSignupWindow } from "@/lib/zwiftracing/event-signups";
 import { loadLadderEventRouteAdvice } from "@/lib/club-ladder/route-advice";
@@ -620,6 +622,16 @@ export default async function EventDetailPage({
       ? await loadTeamDraw(createAdminClient(), event.id).catch(() => null)
       : null;
   const drawnTeams = teamDraw?.drawnAt ? teamDraw : null;
+  // De verwachte uitslag, ook vóór de loting; na de loting de stand per team (2026-12-08).
+  const drawForecast =
+    teamDraw && teamDraw.riders.length >= 2
+      ? await loadDrawForecast(
+          createAdminClient(),
+          teamDraw,
+          event.zwift_route_id != null ? Number(event.zwift_route_id) : null,
+          event.laps != null ? Number(event.laps) : null,
+        ).catch(() => null)
+      : null;
 
   const ladderRouteAdvice =
     event.type === "ladder" && event.team_id && user && !isParentEvent && !ladderResult
@@ -1920,6 +1932,9 @@ export default async function EventDetailPage({
       )}
 
       {drawnTeams && <DrawTeamsCard eventId={event.id} draw={drawnTeams} />}
+      {teamDraw && drawForecast && (
+        <DrawForecastCard forecast={drawForecast} teamA={teamDraw.teamA} teamB={teamDraw.teamB} drawn={Boolean(drawnTeams)} />
+      )}
 
       {ladderResult ? (
         <LadderResultView result={ladderResult} />
