@@ -14167,7 +14167,8 @@ gekoppeld. `DataFreshness` is vervangen door `FreshnessLine` in
 **Niet lokaal nagekeken.** Typecheck, lint en de unittest zijn groen; de pagina
 zelf is niet in een browser bekeken.
 
-**Bijgesteld 2026-12-08: "ritten" in plaats van "Strava".** Het eerste label
+**Bijgesteld 2026-12-08: "ritten" in plaats van "Strava"** (commit
+`4f588f3d`, dezelfde dag gepusht naar `main`; eigenaar: "Ja, push"). Het eerste label
 heette "Strava", maar een lid met alleen intervals.icu zag daar "Strava
 gisteren" staan. De tijd zelf klopte: het is de `synced_at` van de nieuwste
 rij in `strava_activities`, en daar komen ritten via Strava, intervals.icu en
