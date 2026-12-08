@@ -11,6 +11,9 @@ import {
   resultKeyResolver,
 } from "@/lib/omnium/result-input";
 import { fetchOmniumResults } from "@/lib/omnium/zwift-results";
+import { loadZwiftRaceData } from "@/lib/zrl-live/snapshot";
+import { loadPart, raceGroups } from "@/lib/omnium/championship-live";
+import { numberRows, sprintRows } from "@/lib/omnium/championship-race";
 import { leagueMapSchemaFor } from "@/lib/omnium/zwift-mapping";
 import { seasonOfEdition, subgroupOptions, type SeasonShape } from "@/lib/omnium/season-of";
 import { nameKeyOf, scoreParsedRows, zwiftModeFor } from "@/lib/omnium/import";
@@ -69,6 +72,8 @@ export type PreviewRow = {
   matchedVia: "zwift_id" | "name" | null;
   knownName: string | null;
   guest: boolean;
+  /** Puntenrace: "finish" of "sprint N". */
+  block: string | null;
 };
 
 export type PreviewOutcome =
@@ -233,6 +238,7 @@ export async function previewOmniumResults(
       matchedVia: known?.via ?? null,
       knownName: known?.rider.display_name ?? null,
       guest: guestLines.has(row.lineNumber),
+      block: row.block,
     };
   });
 
@@ -454,8 +460,29 @@ export async function fetchZwiftResultsAction(partId: string) {
       leagueMapSchemaFor(options.leagues).parse(part.subgroup_leagues),
       options,
     );
-    return { ok: true as const, ...result };
+    if (part.discipline !== "crit") return { ok: true as const, ...result };
+    return { ok: true as const, ...(await withSprints(guard.admin, partId, result)) };
   } catch (e) { return { ok: false as const, error: e instanceof Error ? e.message : "Zwift ophalen mislukt." }; }
+}
+
+/**
+ * Puntenrace: de tussensprints uit de segmentpassages (0389), met dezelfde
+ * telling als de live stand. Lukt dat niet, dan blijft plakken mogelijk.
+ */
+async function withSprints(admin: Admin, partId: string, result: { rows: ParsedResultRow[]; warnings: string[] }) {
+  const part = await loadPart(admin, partId);
+  if (!part?.zwift_event_id) return result;
+  const data = await loadZwiftRaceData(part.zwift_event_id);
+  if (!data) return { ...result, warnings: [...result.warnings, "Segmentpassages niet opgehaald: plak de tussensprints."] };
+  const groups = await raceGroups(admin, part, data);
+  if (!groups.some((group) => group.route)) {
+    return { ...result, warnings: [...result.warnings, "Route onbekend: plak de tussensprints."] };
+  }
+  const sprints = sprintRows(groups, data.passages, part.sprint_excluded ?? []);
+  const warnings = [...result.warnings];
+  if (!data.segmentsOk) warnings.push("Niet alle segmenten kwamen terug van Zwift; controleer de tussensprints.");
+  if (!sprints.length) warnings.push("Geen tussensprints gevonden.");
+  return { rows: numberRows([...result.rows, ...sprints]), warnings };
 }
 
 /**

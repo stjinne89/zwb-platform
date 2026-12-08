@@ -182,7 +182,7 @@ export const MODULES: readonly ModuleDef[] = [
     key: "clubkampioenschap",
     label: "Clubkampioenschap",
     group: "zwift",
-    paths: ["/clubkampioenschap"],
+    paths: ["/clubkampioenschap", "/api/clubkampioenschap"],
     requires: ["omnium"],
   },
   {

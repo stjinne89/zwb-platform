@@ -99,7 +99,13 @@ export default async function OmniumBeheerPage({
         <EmptyState>Maak eerst een seizoen aan.</EmptyState>
       ) : (
         <>
-          <div className="flex gap-4"><Link href="/beheer/omnium/prijzen" className="underline">Prijzen</Link><Link href="/beheer/omnium/renners" className="underline">Renners samenvoegen</Link></div>
+          <div className="flex gap-4">
+            <Link href={`/beheer/omnium/prijzen?seizoen=${active.slug}`} className="underline">Prijzen</Link>
+            {active.kind === "clubkampioenschap" && (
+              <Link href={`/beheer/omnium/development?seizoen=${active.slug}`} className="underline">Development</Link>
+            )}
+            <Link href="/beheer/omnium/renners" className="underline">Renners samenvoegen</Link>
+          </div>
           <SeasonRules key={active.id} seasonId={active.id} initial={active.rules_md ?? ""} />
           <section className="space-y-3 rounded-lg border bg-card p-4">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">

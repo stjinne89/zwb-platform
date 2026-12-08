@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { beloftePerPen, WOMEN_PEN } from "@/lib/omnium/development";
+import { frozenDevelopment, loadDevelopment } from "@/lib/omnium/development-data";
+import { OwnPowerForm } from "./_components/own-power-form";
+import { LiveStandings } from "./_components/live-standings";
 import { getRequestAccess } from "@/lib/auth/request";
 import { moduleName } from "@/lib/club";
 import { EmptyState, PageHeader, SectionHeader } from "@/components/app-ui";
@@ -176,6 +181,22 @@ export default async function ClubkampioenschapPage() {
   const profileOf = (zwiftId: string | null) => (zwiftId ? profileByZwift.get(zwiftId) ?? null : null);
 
   const pens = championshipPens({ leagues: seasonLeagues(season), parts, entrants, results, standings });
+
+  // Development (0389): leden zien alleen het vastgezette oordeel, niet de
+  // wattages; die leest de server met de service-role.
+  const admin = createAdminClient();
+  const [developmentRows, development, ownProfile] = await Promise.all([
+    loadDevelopment(admin, season.id as string),
+    frozenDevelopment(admin, season.id as string),
+    supabase.from("profiles").select("zwift_id").eq("id", access.user.id).maybeSingle(),
+  ]);
+  const developmentFrozen = developmentRows.some((row) => row.frozenAt);
+  const isDev = (zwiftId: string | null) => (zwiftId ? development.has(zwiftId) : false);
+  const belofte = beloftePerPen(standings, (zwiftId) => development.has(zwiftId));
+  const ownZwiftId = (ownProfile.data?.zwift_id as string | null)?.trim() ?? null;
+  const ownRow = ownZwiftId ? developmentRows.find((row) => row.zwiftId === ownZwiftId) ?? null : null;
+  const ownLeague = ownRow?.league ?? entrants.find((row) => row.zwiftId === ownZwiftId)?.league ?? null;
+  const canReport = !!ownZwiftId && !developmentFrozen && ownLeague !== WOMEN_PEN;
   const provisional = standings.some((row) => row.provisional) || partRows.some((part) => part.results_state !== "final");
   const hasStandings = standings.length > 0;
 
@@ -208,6 +229,13 @@ export default async function ClubkampioenschapPage() {
         </ol>
       </section>
 
+      <LiveStandings
+        parts={partRows
+          .filter((part) => part.discipline === "scratch" || part.discipline === "crit")
+          .map((part) => ({ id: part.id, startsAt: part.starts_at, durationMinutes: part.duration_minutes }))}
+        leagues={seasonLeagues(season)}
+      />
+
       <section>
         <SectionHeader title={hasStandings ? (provisional ? "Tussenstand" : "Eindstand") : "Startlijst"} />
         {pens.length === 0 ? (
@@ -215,7 +243,15 @@ export default async function ClubkampioenschapPage() {
         ) : (
           <div className="grid gap-4 lg:grid-cols-2">
             {pens.map((pen) => (
-              <PenCard key={pen.league} pen={pen} parts={parts} showStandings={hasStandings} profileOf={profileOf} />
+              <PenCard
+                key={pen.league}
+                pen={pen}
+                parts={parts}
+                showStandings={hasStandings}
+                profileOf={profileOf}
+                isDev={isDev}
+                belofteId={belofte.get(pen.league)?.riderId ?? null}
+              />
             ))}
           </div>
         )}
@@ -261,6 +297,15 @@ export default async function ClubkampioenschapPage() {
         </section>
       )}
 
+      {canReport && (
+        <section>
+          <SectionHeader title="Jouw zFTP en zMAP" />
+          <div className="rounded-lg border bg-card p-4">
+            <OwnPowerForm seasonId={season.id as string} zftp={ownRow?.selfZftpWkg ?? null} zmap={ownRow?.selfZmapWkg ?? null} />
+          </div>
+        </section>
+      )}
+
       {season.rules_md && (
         <section id="reglement">
           <SectionHeader title="Reglement" />
@@ -276,11 +321,15 @@ function PenCard({
   parts,
   showStandings,
   profileOf,
+  isDev,
+  belofteId,
 }: {
   pen: PenView;
   parts: ChampionshipPart[];
   showStandings: boolean;
   profileOf: (zwiftId: string | null) => string | null;
+  isDev: (zwiftId: string | null) => boolean;
+  belofteId: string | null;
 }) {
   return (
     <div className="overflow-hidden rounded-lg border bg-card">
@@ -317,6 +366,11 @@ function PenCard({
                     </td>
                     <td className="px-3 py-1.5">
                       <MemberLink id={profileOf(row.zwiftId)}>{row.name}</MemberLink>
+                      {row.riderId === belofteId ? (
+                        <span className="ml-2 rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">Belofte</span>
+                      ) : (
+                        isDev(row.zwiftId) && <span className="ml-2 text-xs text-muted-foreground">Dev</span>
+                      )}
                     </td>
                     {parts.map((part) => (
                       <td key={part.id} className="px-3 py-1.5 text-right tabular-nums">

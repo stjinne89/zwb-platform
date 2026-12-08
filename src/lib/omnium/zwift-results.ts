@@ -12,7 +12,7 @@ const entriesSchema = z.array(z.object({
   qualified: z.boolean().optional(), lateJoin: z.boolean().optional(),
 }));
 
-function formatRaceTime(seconds: number): string {
+export function formatRaceTime(seconds: number): string {
   const wholeSeconds = Math.floor(seconds);
   const milliseconds = Math.round((seconds - wholeSeconds) * 1000);
   const minutes = Math.floor(wholeSeconds / 60);

@@ -4,6 +4,9 @@ import { standingLabel } from "@/lib/zrl-live/scoring";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { loadLadderLive } from "@/lib/club-ladder/live-load";
 import { ladderSauceJson } from "@/lib/club-ladder/live-sauce";
+import { loadChampionshipLive } from "@/lib/omnium/championship-live";
+import { leagueMapSchemaFor } from "@/lib/omnium/zwift-mapping";
+import { seasonLeagues } from "@/lib/omnium/kinds";
 
 // Live ZRL-stand als JSON voor de Sauce for Zwift-mod (sauce-mod/zwb-zrl-live).
 // De mod kent het Zwift-event en de subgroep van de renner in beeld. Dezelfde
@@ -24,6 +27,9 @@ export async function GET(
   if (outcome.status === "not-found") {
     const ladder = await ladderForZwift(zwiftEventId);
     if (ladder) return NextResponse.json(ladder, { headers: CORS });
+    // Of een onderdeel van het clubkampioenschap (0389).
+    const championship = await championshipForZwift(zwiftEventId, subgroupId);
+    if (championship) return NextResponse.json(championship, { headers: CORS });
   }
   if (outcome.status !== "ok") {
     return NextResponse.json(
@@ -158,4 +164,66 @@ async function ladderForZwift(zwiftEventId: string) {
     });
   }
   return null;
+}
+
+/**
+ * De live stand van het clubkampioenschap voor de mod, in de vorm van de
+ * ZRL-stand zonder teams: alleen de pen van de renner in beeld. Null als dit
+ * Zwift-event geen gepubliceerd onderdeel van het kampioenschap is.
+ */
+async function championshipForZwift(zwiftEventId: string, subgroupId: string) {
+  if (!/^\d+$/.test(zwiftEventId)) return null;
+  const admin = createAdminClient();
+  const { data: part } = await admin
+    .from("omnium_edition_events")
+    .select("id, subgroup_leagues, omnium_editions!inner(published_at, omnium_seasons!inner(kind, leagues))")
+    .eq("zwift_event_id", zwiftEventId)
+    .eq("omnium_editions.omnium_seasons.kind", "clubkampioenschap")
+    .not("omnium_editions.published_at", "is", null)
+    .in("discipline", ["scratch", "crit"])
+    .limit(1)
+    .maybeSingle();
+  if (!part) return null;
+  type Season = { kind: string; leagues: string[] | null };
+  type Edition = { omnium_seasons: Season | Season[] };
+  const edition = (part as unknown as { omnium_editions: Edition | Edition[] }).omnium_editions;
+  const seasonRow = (Array.isArray(edition) ? edition[0] : edition)?.omnium_seasons;
+  const season = Array.isArray(seasonRow) ? seasonRow[0] : seasonRow;
+  const map = leagueMapSchemaFor(seasonLeagues(season ?? { kind: "clubkampioenschap" })).safeParse(part.subgroup_leagues);
+  const league = map.success ? map.data[subgroupId] : undefined;
+  if (!league) return null;
+  const live = await loadChampionshipLive(admin, part.id as string).catch(() => null);
+  if (!live || live.status !== "ok") return null;
+  const pen = live.pens.find((row) => row.league === league);
+  const riders = pen?.rows ?? [];
+  return {
+    status: "ok",
+    title: `${live.part.title} · pen ${league}`,
+    liveUrl: "/clubkampioenschap",
+    subgroup: league,
+    startAt: null,
+    fetchedAt: live.fetchedAt,
+    format: live.part.discipline === "crit" ? "points" : "scratch",
+    final: false,
+    standing: null,
+    starters: riders.length,
+    ownTeam: null,
+    teams: [],
+    riders: riders.map((rider) => {
+      const sprintPoints = rider.sprints.reduce((sum, points) => sum + points, 0);
+      return {
+        id: Number(rider.zwiftId),
+        name: rider.name,
+        team: null,
+        fal: sprintPoints,
+        fts: 0,
+        fin: rider.finishPoints,
+        total: rider.points,
+        time: null,
+        void: false,
+      };
+    }),
+    splits: [],
+    lastPass: null,
+  };
 }

@@ -25,10 +25,15 @@ export function prepareResultInput(input: { raw: string; mode: ParseMode; defaul
     return { rows: parsedRowsSchema.parse(rows), issues: sheet.issues };
   }
   if (input.parsedRows) {
-    const rows = parsedRowsSchema.parse(input.parsedRows).map((r) => ({ ...r, block: discipline === "crit" ? "finish" : null }));
+    // Puntenrace: de tussensprints kunnen al uit Zwift komen (0389).
+    const rows = parsedRowsSchema.parse(input.parsedRows).map((r) => ({
+      ...r,
+      block: discipline === "crit" ? (r.block && /^sprint \d+$/.test(r.block) ? r.block : "finish") : null,
+    }));
     if (discipline === "sprint" && rows.some((r) => !r.segmentSeconds)) throw new Error("Sprint Quali vereist segmenttijden.");
     const extra = discipline === "crit" && input.raw.trim() ? parseOmniumResults(input.raw, { mode: "crit_detailed", defaultLeague: input.defaultLeague, leagues }) : { rows: [], issues: [] };
     if (extra.rows.some((r) => !r.block || !/^sprint\s*\d*$/i.test(r.block))) throw new Error("Plak alleen sprintblokken bij een Zwift-finishuitslag.");
+    if (extra.rows.length && rows.some((r) => r.block !== "finish" && r.block !== null)) throw new Error("De tussensprints komen al uit Zwift.");
     return { rows: [...rows, ...extra.rows.map((r, i) => ({ ...r, lineNumber: rows.length + i + 1 }))], issues: extra.issues };
   }
   const allowed = discipline === "crit" ? ["crit_points", "crit_detailed"] : discipline === "sprint" ? ["segment", "finish"] : ["finish"];

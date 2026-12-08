@@ -132,7 +132,7 @@ export function zrlFormatOf(event: unknown): ZrlScoringFormat {
   return format === "ttt" || format === "scratch" ? format : "points";
 }
 
-type RaceSubgroup = RaceData["subgroups"][number];
+export type RaceSubgroup = RaceData["subgroups"][number];
 
 /** Finishmoment per renner (Unix-ms): doorfietsen na de finish telt niet. */
 function finishMoments(subgroup: RaceSubgroup): Map<number, number> {

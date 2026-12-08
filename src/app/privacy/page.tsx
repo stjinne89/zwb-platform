@@ -173,6 +173,14 @@ export default function PrivacyPage() {
             invult, gaat voor.
           </li>
           <li>
+            <strong>Belofte van het clubkampioenschap:</strong> voor de
+            Belofte-prijs gebruiken we je zFTP en zMAP uit WTRL of je eigen
+            opgave, en bij de damespen je Zwift-categorie, die we via je
+            Zwift-ID uit je Zwift-profiel lezen. Alleen het bestuur ziet de
+            waarden; andere leden zien alleen of je development bent. De waarden
+            liggen vast op de peildatum en horen bij dat seizoen.
+          </li>
+          <li>
             <strong>TTT-plannen:</strong> een ploegleider kan een plan delen met
             de TTT-bot in Discord via een geheime link. Wie die link heeft, ziet de
             plannaam en per renner naam, Zwift-ID, kopbeurtvermogen en -duur. De

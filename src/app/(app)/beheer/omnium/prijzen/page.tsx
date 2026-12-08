@@ -2,19 +2,28 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BackLink, EmptyState, PageHeader } from "@/components/app-ui";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { seasonLeagues } from "@/lib/omnium/kinds";
+import { seasonKind, seasonLeagues } from "@/lib/omnium/kinds";
+import { beloftePerPen } from "@/lib/omnium/development";
+import { frozenDevelopment } from "@/lib/omnium/development-data";
 import { PrizeForm } from "./prize-form";
 import { getRequestAccess } from "@/lib/auth/request";
 import { ModuleName } from "@/components/club-texts-provider";
 
 export const dynamic = "force-dynamic";
 
-type JoinedRider = { display_name: string } | Array<{ display_name: string }> | null;
+type JoinedRider = { display_name: string; zwift_id?: string | null } | Array<{ display_name: string; zwift_id?: string | null }> | null;
 type Winner = {
   riderId: string;
   riderName: string;
   league: string;
 };
+
+function riderZwiftId(join: JoinedRider): string | null {
+  const row = Array.isArray(join) ? join[0] : join;
+  return row?.zwift_id ?? null;
+}
+
+type Placed = Winner & { rank: number; zwiftId: string | null };
 
 function riderName(join: JoinedRider): string {
   if (Array.isArray(join)) return join[0]?.display_name ?? "Onbekende renner";
@@ -56,29 +65,30 @@ export default async function OmniumPrizesPage({
 
   const prizesResult = await admin
     .from("omnium_prizes")
-    .select("id, title, scope, league, kind, sort_index")
+    .select("id, title, scope, league, kind, criterion, sort_index")
     .eq("season_id", season.id)
     .order("scope")
     .order("sort_index");
   const prizes = prizesResult.data ?? [];
 
-  const [editionsResult, editionWinnersResult, seasonWinnersResult, awardsResult, codesResult] =
+  const editionsResult = await admin
+    .from("omnium_editions")
+    .select("id, number, title")
+    .eq("season_id", season.id)
+    .order("number");
+  const editionIdList = (editionsResult.data ?? []).map((edition) => edition.id as string);
+  const isChampionship = seasonKind(season.kind) === "clubkampioenschap";
+  const [editionWinnersResult, seasonWinnersResult, awardsResult, codesResult, development] =
     await Promise.all([
       admin
-        .from("omnium_editions")
-        .select("id, number, title")
-        .eq("season_id", season.id)
-        .order("number"),
-      admin
         .from("omnium_edition_standings")
-        .select("edition_id, rider_id, league, rank, is_provisional, omnium_riders(display_name)")
-        .eq("rank", 1)
+        .select("edition_id, rider_id, league, rank, is_provisional, omnium_riders(display_name, zwift_id)")
+        .in("edition_id", editionIdList.length ? editionIdList : ["00000000-0000-0000-0000-000000000000"])
         .eq("is_provisional", false),
       admin
         .from("omnium_season_standings")
-        .select("rider_id, league, rank, omnium_riders(display_name)")
-        .eq("season_id", season.id)
-        .eq("rank", 1),
+        .select("rider_id, league, rank, omnium_riders(display_name, zwift_id)")
+        .eq("season_id", season.id),
       admin
         .from("omnium_prize_awards")
         .select("id, prize_id, edition_id, league, rider_id, status, omnium_riders(display_name)")
@@ -94,26 +104,31 @@ export default async function OmniumPrizesPage({
         .select("id, code, award_id, issued_at")
         .eq("season_id", season.id)
         .order("created_at"),
+      isChampionship ? frozenDevelopment(admin, season.id as string) : Promise.resolve(new Set<string>()),
     ]);
 
   const editions = editionsResult.data ?? [];
   const editionIds = new Set(editions.map((edition) => edition.id as string));
-  const editionWinners = new Map<string, Winner[]>();
-  for (const row of editionWinnersResult.data ?? []) {
-    if (!editionIds.has(row.edition_id as string)) continue;
-    const list = editionWinners.get(row.edition_id as string) ?? [];
-    list.push({
-      riderId: row.rider_id as string,
-      riderName: riderName(row.omnium_riders as JoinedRider),
-      league: row.league as string,
-    });
-    editionWinners.set(row.edition_id as string, list);
-  }
-  const seasonWinners: Winner[] = (seasonWinnersResult.data ?? []).map((row) => ({
+  const placed = (row: { rider_id: unknown; league: unknown; rank: unknown; omnium_riders: unknown }): Placed => ({
     riderId: row.rider_id as string,
     riderName: riderName(row.omnium_riders as JoinedRider),
     league: row.league as string,
-  }));
+    rank: row.rank as number,
+    zwiftId: riderZwiftId(row.omnium_riders as JoinedRider),
+  });
+  const editionStandings = new Map<string, Placed[]>();
+  for (const row of editionWinnersResult.data ?? []) {
+    if (!editionIds.has(row.edition_id as string)) continue;
+    const list = editionStandings.get(row.edition_id as string) ?? [];
+    list.push(placed(row));
+    editionStandings.set(row.edition_id as string, list);
+  }
+  const seasonStandings: Placed[] = (seasonWinnersResult.data ?? []).map(placed);
+  // Winnaar: de nummer 1. Belofte: de best geklasseerde development-renner (0389).
+  const candidatesOf = (rows: Placed[], criterion: string): Winner[] =>
+    criterion === "belofte"
+      ? [...beloftePerPen(rows, (zwiftId) => development.has(zwiftId)).values()]
+      : rows.filter((row) => row.rank === 1);
   const awards = prizes.length ? (awardsResult.data ?? []) : [];
   const awardKeys = new Set(
     awards.map((award) => `${award.prize_id}|${award.edition_id ?? "season"}`),
@@ -157,6 +172,12 @@ export default async function OmniumPrizesPage({
               <option value="">Alle leagues</option>
               {seasonLeagues(season).map((league) => <option key={league}>{league}</option>)}
             </select>
+            {isChampionship && (
+              <select name="criterion" className={field} defaultValue="winner" aria-label="Voor wie">
+                <option value="winner">Winnaar</option>
+                <option value="belofte">Belofte</option>
+              </select>
+            )}
             <select name="kind" className={field} defaultValue="zwift_kit">
               <option value="zwift_kit">Zwift-kit</option>
               <option value="other">Andere prijs</option>
@@ -182,12 +203,15 @@ export default async function OmniumPrizesPage({
             ? editions.map((edition) => ({
                 id: edition.id as string,
                 label: `Editie ${edition.number as number} · ${edition.title as string}`,
-                winners: editionWinners.get(edition.id as string) ?? [],
+                winners: candidatesOf(editionStandings.get(edition.id as string) ?? [], prize.criterion as string),
               }))
-            : [{ id: "", label: "Seizoen", winners: seasonWinners }];
+            : [{ id: "", label: "Seizoen", winners: candidatesOf(seasonStandings, prize.criterion as string) }];
           return (
             <article key={prize.id as string} className="space-y-3 rounded-lg border bg-card p-4">
-              <h3 className="font-medium">{prize.title as string} · {(prize.league as string | null) ?? "alle leagues"}</h3>
+              <h3 className="font-medium">
+                {prize.title as string} · {(prize.league as string | null) ?? "alle leagues"}
+                {prize.criterion === "belofte" && " · Belofte"}
+              </h3>
               {targets.map((target) => {
                 const candidates = target.winners.filter(
                   (winner) => !prize.league || winner.league === prize.league,

@@ -7,15 +7,21 @@ dingen" geven de details. Het bestuur overweegt een featurepauze (zie de
 [gebruiksanalyse](docs/gebruiksanalyse-2026-09-17.md)); tot dat besluit er is,
 gaat stabiliteit voor nieuwe features.
 
+0. **Gebouwd, niet gepusht — Clubkampioenschap ronde 2 en 3: Belofte, live
+   stand en tussensprints (2026-12-08), migratie `0389`.** Eigenaar: "start
+   ronde 2 en 3", na het voorstel "Ja, bouwen". 0389 is nog **niet** op
+   productie toegepast; dat moet vóór de push. **Open:** 0389 toepassen (na
+   akkoord), in de browser nakijken, pushen, een testrit met een paar leden
+   voor de live stand en de tussensprints. Zie de ronde met dezelfde naam.
+
 0. **Gebouwd — Clubkampioenschap ronde 1: klassen en
    ledenpagina (2026-12-08), migratie `0388`.** Eigenaar: "Ja start met ronde
    1". 0388 staat sinds 2026-12-08 op productie (versie `20261207233128`,
    eigenaar: "Ja, toepassen"). `/beheer/omnium` ingelogd nagekeken.
    Module `clubkampioenschap` op 2026-12-08 op productie aangezet (eigenaar:
    "Module aanzetten"). Op 2026-12-08 gepusht naar `main` (`05db1c8f`,
-   eigenaar: "Ja, push"). **Open:** ronde 2 (development en Belofte) en ronde 3
-   (live stand en automatische tussensprints). Ronde 2 (development) en ronde 3 (live stand en automatische
-   tussensprints) volgen. Zie de ronde met dezelfde naam.
+   eigenaar: "Ja, push"). Ronde 2 en 3 staan hieronder. Zie de ronde met
+   dezelfde naam.
 
 0. **Gebouwd — Teamloting voor een onderlinge ladderwedstrijd (2026-12-07),
    migratie `0387`.** Op 2026-12-07 gepusht naar `main` (eigenaar: "Ja,
@@ -13505,6 +13511,104 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Gebouwd — Clubkampioenschap ronde 2 en 3: Belofte, live stand en tussensprints
+
+**2026-12-08, migratie `0389_club_championship_belofte.sql`.** Commit: zie
+`git log -- src/lib/omnium/development.ts`. Niet gepusht. **0389 is nog niet op
+productie toegepast** en niet tegen Supabase getest (geen Docker of
+`config.toml`); `tests/unit/omnium-club-championship-migration.test.ts` speelt
+hem af op PGlite. Niet in de browser bekeken: de app draait tegen productie, en
+daar ontbreken tabel en kolommen tot 0389 er staat. De live stand en de
+automatische tussensprints zijn alleen met nagemaakte Zwift-data getest; of ze
+kloppen, blijkt pas op een echt event (testrit met een paar leden).
+
+**Vraag.** "start ronde 2 en 3". Na het voorstel vroeg de eigenaar: "Ik wil
+verschillende segmenten zoals ZRL kan dat?" Ja: elke doorkomst van een segment
+op de route is een tussensprint, zoals in de ZRL-telling. Daarna "Ja, bouwen".
+
+**Ronde 2: development en Belofte.**
+- **`omnium_development`** (per seizoen en Zwift-ID): zFTP, zMAP, Zwift-categorie,
+  bron (`wtrl`, `self`, `zwift`, `board`), eigen opgave apart, het oordeel en
+  `frozen_at`. Alleen beheer leest de tabel; leden zien via de server alleen
+  het vastgezette oordeel.
+- **Het oordeel** (`developmentVerdict`, `src/lib/omnium/development.ts`): A, B
+  en C onder het WTRL Dev-plafond van de pen op zFTP én zMAP (`fitsDevelopment`,
+  dezelfde grenzen als de ZRL). Dames: Zwift-vrouwencategorie C, D of E
+  (eigenaar: "de beste C renster"; D en E zijn lager, dus tellen mee). Geen
+  waarde: onbekend, telt niet mee.
+- **Bronnen** (`resolveDevelopment`): een correctie van beheer gaat voor, dan
+  de laatste WTRL-import (`wtrl_team_riders`, alleen met zFTP én zMAP), dan de
+  eigen opgave. De damespen leest `competitionMetrics.categoryWomen` uit het
+  Zwift-profiel (`fetchZwiftCategories`), één verzoek per 600 ms.
+- **Beheer** `/beheer/omnium/development`: "Bijwerken", "Vastzetten" (peildatum
+  = `frozen_at`), "Vrijgeven", en per renner een correctie. Link op
+  `/beheer/omnium` bij een kampioenschapsseizoen.
+- **Eigen opgave** op `/clubkampioenschap` zolang niets vastligt, niet in de
+  damespen.
+- **Prijs van de soort Belofte** (`omnium_prizes.criterion`), alleen met een pen.
+  `omnium_award_prize` controleert via `omnium_belofte_eligible` dat de renner de
+  best geklasseerde, vastgezette development-renner van de pen is. De
+  prijzenpagina biedt die renner als kandidaat aan.
+- **Ledenpagina**: in de stand "Belofte" bij de beste development-renner per
+  pen, "Dev" bij de anderen; pas na het vastzetten.
+- **Privacyverklaring**: een alinea "Belofte van het clubkampioenschap" (tekst
+  stond in het voorstel). Geen nieuwe versie: het gaat om WTRL-gegevens die al
+  in de verklaring stonden, plus eigen opgave.
+
+**Ronde 3: tussensprints en live stand.**
+- **Eén telling** (`src/lib/omnium/championship-race.ts`): `sprintRows` maakt uit
+  de segmentpassages per actieve doorkomst een blok "sprint N" (met
+  `racePassages` en `routePasses` uit de ZRL-telling: na de start, vóór de eigen
+  finish, alleen renners van de startlijst). De uitslagimport kende die blokken
+  al (`crit_detailed`), dus de definitieve telling is dezelfde Crit Royale.
+- **Segmentkeuze**: bij de puntenrace toont "leagues instellen" alle
+  doorkomsten op de route (`eventRoute`, alle ronden), standaard aan.
+  Uitgevinkt staat in `omnium_edition_events.sprint_excluded`; `sprint_count`
+  volgt mee.
+- **Na de race**: "Ophalen uit Zwift" geeft bij de puntenrace de finish én de
+  tussensprints (`loadZwiftRaceData`, bevriest de data na de race). Het
+  voorbeeld toont per regel het blok. Plakken kan nog; zijn de sprints al uit
+  Zwift gekomen, dan weigert de import geplakte sprints.
+- **Live**: `/api/clubkampioenschap/live/[partId]` (alleen goedgekeurde leden;
+  een concepteditie alleen voor beheer) op `loadLiveRaceData`, dezelfde cache
+  van 15 s als ZRL en Ladder. Op `/clubkampioenschap` een blok "Live" van 15 min
+  vóór tot 45 min na een onderdeel, met per pen de punten per sprint, de finish
+  en het totaal. De crit-nulregel geldt live niet, pas in de uitslag.
+- **Sauce-mod**: `/api/live/zrl/[zwiftEventId]/[subgroupId]` valt na ZRL en
+  Ladder terug op een gepubliceerd onderdeel van het kampioenschap, in de vorm
+  van de ZRL-stand zonder teams, alleen de pen van de renner in beeld. De mod
+  zelf is niet aangepast. Dit adres is zonder inloggen (CORS voor de mod): wie
+  het Zwift-event-ID en de subgroep kent, ziet namen en punten van die pen, net
+  als in Zwift zelf.
+- Bijvangst: de Crit Royale van het Omnium haalt de tussensprints nu ook uit
+  Zwift.
+
+**Bewust niet.**
+- De Club Ladder als bron: die geeft alleen zMAP, dus nooit een oordeel.
+- De OBS-overlay: die is per team opgezet, ombouwen kost veel en zonder stream
+  heeft niemand er iets aan.
+- Prijzen automatisch toekennen: het bestuur blijft dat doen.
+- Punten voor de snelste tijd over een segment (FTS, zoals de ZRL): in een
+  puntenrace telt wie eerst boven is.
+- Een D-pen.
+
+**Grenzen.** De segmenten per route komen uit de export van september
+(`route-segments.json`, 313 routes); een nieuwe route heeft geen lijst, dan
+blijft plakken. Rijden de subgroepen verschillende routes, dan volgt de
+keuzelijst de eerste (melding in beheer). Of Zwift `categoryWomen` zo noemt, is
+niet gemeten; ontbreekt hij, dan staat de renster op "onbekend" en kan beheer
+de categorie invullen.
+
+**Getest.** `tsc` schoon (op de bekende `uqr` na), ESLint schoon op de
+gewijzigde bestanden. Nieuw: `omnium-club-championship-belofte.test.ts` (14:
+oordeel per pen, bronvolgorde, Belofte per pen, sprintblokken met gasten en
+passages na de finish, live punten, import houdt sprintblokken), en zes
+PGlite-tests in de migratietest (Belofte alleen voor de beste vastgezette
+development-renner, pen verplicht, leden lezen geen wattages,
+`sprint_excluded`). Volledige suite met vier workers: 5402 groen, twee
+time-outs in `zwift-club-calendar.test.ts` die los slagen. Met alle workers
+vielen er onder belasting workers om (de dev-server draaide mee).
+
 ### Gebouwd — Clubkampioenschap ronde 1: klassen en ledenpagina
 
 **2026-12-08, migratie `0388_club_championship.sql`.** Commit: zie
@@ -13542,11 +13646,11 @@ de dames is de belofte **de beste C-renster** (niet het Dev-plafond). Daarna
 "Ja start met ronde 1".
 
 **Opzet in drie rondes.** (1) klassen en ledenpagina, deze ronde; (2) wie
-development is: zFTP en zMAP uit WTRL, de Ladder of eigen opgave, vastgezet op
-een peildatum, en de Belofte per pen; (3) één telfunctie voor de live stand
-(op `loadLiveRaceData`, zoals ZRL en Ladder, met de Sauce-mod als derde
-terugval) en voor de definitieve uitslag, met de tussensprints uit de
-segmentpassages (`routePasses`). Die rondes zijn afgesproken, niet gebouwd.
+development is, vastgezet op een peildatum, en de Belofte per pen; (3) één
+telfunctie voor de live stand en de definitieve uitslag, met de tussensprints
+uit de segmentpassages. *Bijgewerkt 2026-12-08:* ronde 2 en 3 zijn gebouwd,
+zie "Clubkampioenschap ronde 2 en 3"; de Club Ladder viel als bron af (alleen
+zMAP).
 
 **Wat.**
 - **Op de Omnium-motor, niet als eigen module met eigen tabellen.** Een
@@ -13559,7 +13663,8 @@ segmentpassages (`routePasses`). Die rondes zijn afgesproken, niet gebouwd.
   (`normalizeLeague(raw, leagues)`, `leagueMapSchemaFor`, `season-of.ts`).
 - **Onderdelen per soort** (`editionPartsFor`): het kampioenschap heeft een
   scratch (20 min, 10 min pauze) en een puntenrace (40 min, 4 tussensprints),
-  allebei aan te passen. De puntenrace telt als de Crit Royale: punten per
+  allebei aan te passen. *Bijgewerkt 2026-12-08 (0389):* het aantal
+  tussensprints volgt nu uit de doorkomsten die beheer aan laat staan. De puntenrace telt als de Crit Royale: punten per
   tussensprint plus de finish, en de crit-nulregel (alleen de puntenrace
   gereden = geen punten) geldt ook hier.
 - **Pennen kiest beheer zelf.** Bij het Omnium raadt de koppeling de league uit
@@ -13594,8 +13699,9 @@ segmentpassages (`routePasses`). Die rondes zijn afgesproken, niet gebouwd.
 **Bewust niet.**
 - Geen eigen tabellen of eigen beheerscherm: dan moest de hele import opnieuw.
 - Geen publieke kampioenschapspagina en geen overlay; komt eventueel met ronde 3.
-- De Belofte-prijs kan nog niet worden toegekend: `omnium_award_prize` geeft
-  alleen een prijs aan nummer 1 van de stand. Dat hoort bij ronde 2.
+- De Belofte-prijs kon nog niet worden toegekend: `omnium_award_prize` gaf
+  alleen een prijs aan nummer 1 van de stand. *Bijgewerkt 2026-12-08:* kan nu
+  wel, sinds 0389 (`criterion = 'belofte'`).
 
 **Getest.** `tsc` schoon (op de bekende `uqr` in `src/app/tv` na), ESLint
 schoon, volledige unit-suite groen (twee bekende time-outs onder belasting,

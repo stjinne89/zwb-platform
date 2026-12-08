@@ -106,7 +106,7 @@ export function bestSegmentTimes(input: SegmentQualiInput): {
   return { rows, warnings };
 }
 
-type EventSubgroup = { routeId?: unknown; eventSubgroupStart?: unknown };
+type EventSubgroup = { routeId?: unknown; laps?: unknown; eventSubgroupStart?: unknown };
 
 function subgroupsOf(event: unknown): EventSubgroup[] {
   const rows = (event as { eventSubgroups?: unknown } | null)?.eventSubgroups;
@@ -126,6 +126,21 @@ export function sprintSegmentOptions(event: unknown): Array<{ segmentId: string;
     }
   }
   return [...options].map(([segmentId, name]) => ({ segmentId, name }));
+}
+
+/**
+ * De route van een Zwift-event met alle ronden, voor de tussensprints van de
+ * puntenrace (0389). Rijden de subgroepen verschillende routes of aantallen
+ * ronden, dan geldt de eerste en meldt `mixed` dat.
+ */
+export function eventRoute(event: unknown): { route: Array<{ segmentId: string; name: string }> | null; mixed: boolean } {
+  const keys = subgroupsOf(event)
+    .filter((s) => s.routeId != null && s.routeId !== "")
+    .map((s) => ({ routeId: String(s.routeId), laps: Number(s.laps) || 1 }));
+  if (!keys.length) return { route: null, mixed: false };
+  const mixed = keys.some((k) => k.routeId !== keys[0].routeId || k.laps !== keys[0].laps);
+  const refs = routeSegments(keys[0].routeId, keys[0].laps);
+  return { route: refs ? refs.map(({ segmentId, name }) => ({ segmentId, name })) : null, mixed };
 }
 
 /** Vroegste subgroepstart volgens Zwift (Unix-ms), of null. */

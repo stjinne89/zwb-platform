@@ -320,7 +320,11 @@ export const GUIDES = [
       "Alleen leden tellen mee. Zet je Zwift-ID in je profiel, anders kom je niet op de startlijst. Gasten mogen meerijden; ze vallen uit de uitslag voordat de punten verdeeld worden, dus ze schuiven niemand op.",
       "Scratch: de winnaar van je pen krijgt 40 punten, daarna telkens 2 minder; elke finisher krijgt minstens 1 punt. Puntenrace: per tussensprint 10 tot 1 punt voor de eerste tien, op de finish 20 tot 1 voor de eerste twintig. Rijd je alleen de puntenrace, dan tellen die punten niet.",
       "Je eindstand is de som van beide races. Bij een gelijke stand beslist de puntenrace, daarna wie vaker won en dan de beste klasseringen.",
-      "Beheer zet het kampioenschap op onder Beheer → {m:omnium}: een seizoen van de soort {m:clubkampioenschap}, een editie met de Zwift-event-ID's, per Zwift-subgroep de pen, en dan de startlijst en de uitslag ophalen. Een pen kiest beheer altijd zelf, omdat de damespen in Zwift ook A kan heten.",
+      "Tussensprints: net als bij de ZRL telt elke doorkomst van een segment op de route, sprint of KOM, ook bij elke ronde opnieuw. Beheer kan doorkomsten uitzetten. Wie eerst over de streep komt in jouw pen, krijgt de punten; na je eigen finish telt niets meer.",
+      "Tijdens de races staat bovenaan de pagina een live stand per pen, elke 15 seconden bijgewerkt. Met de Sauce-mod zie je je pen ook in Zwift. Na de race zet beheer de uitslag uit Zwift erin; die telt dezelfde tussensprints.",
+      "Belofte: per pen een prijs voor de best geklasseerde development-renner. In A, B en C ben je dat als je zFTP én zMAP onder het WTRL Dev-plafond van je pen blijven. In de damespen is het de beste renster met Zwift-categorie C of lager.",
+      "Je zFTP en zMAP komen uit WTRL als je ZRL rijdt. Anders vul je ze zelf in op de kampioenschapspagina (W/kg, zoals Zwift ze in je profiel toont). Vóór de race zet beheer alle waarden vast; wat daarna verandert, telt niet meer. Andere leden zien alleen of je development bent, niet je waarden.",
+      "Beheer zet het kampioenschap op onder Beheer → {m:omnium}: een seizoen van de soort {m:clubkampioenschap}, een editie met de Zwift-event-ID's, per Zwift-subgroep de pen, en dan de startlijst en de uitslag ophalen. Een pen kiest beheer altijd zelf, omdat de damespen in Zwift ook A kan heten. Onder Development haal je de waarden op en zet je ze vast; onder Prijzen maak je per pen een prijs van de soort Belofte.",
     ],
   },
   {

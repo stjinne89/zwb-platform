@@ -9,10 +9,11 @@ export async function managePrize(form: FormData) {
     const { admin, userId } = await requireOmniumAccess();
     const command = form.get("command");
     if (command === "create") {
-      const input = z.object({ season_id: z.uuid(), title: z.string().trim().min(1).max(200), scope: z.enum(["edition", "season"]), kind: z.enum(["zwift_kit", "other"]), league: z.string().max(100) }).parse(Object.fromEntries(form));
+      const input = z.object({ season_id: z.uuid(), title: z.string().trim().min(1).max(200), scope: z.enum(["edition", "season"]), kind: z.enum(["zwift_kit", "other"]), league: z.string().max(100), criterion: z.enum(["winner", "belofte"]).default("winner") }).parse(Object.fromEntries(form));
       const season = await seasonOfSeason(admin, input.season_id);
       if (!season) throw new Error("Seizoen niet gevonden.");
       if (input.league && !season.leagues.includes(input.league)) throw new Error("Kies een league van dit seizoen.");
+      if (input.criterion === "belofte" && (season.kind !== "clubkampioenschap" || !input.league)) throw new Error("Een Belofte hoort bij één pen van het clubkampioenschap.");
       const { error } = await admin.from("omnium_prizes").insert({ ...input, league: input.league || null });
       if (error) throw new Error(error.message);
     } else if (command === "codes") {
@@ -35,7 +36,7 @@ export async function managePrize(form: FormData) {
       const { error, data } = await admin.from("omnium_prize_awards").update({ status }).eq("id", id).eq("status", status === "sent" ? "pending" : "sent").select("id").maybeSingle();
       if (error || !data) throw new Error("Status gewijzigd; ververs de pagina.");
     } else throw new Error("Onbekende actie.");
-    revalidatePath("/beheer/omnium/prijzen"); revalidatePath("/omnium", "layout");
+    revalidatePath("/beheer/omnium/prijzen"); revalidatePath("/omnium", "layout"); revalidatePath("/clubkampioenschap");
     return { ok: true as const };
   } catch (e) { return { ok: false as const, error: e instanceof z.ZodError ? "Controleer de ingevulde velden." : e instanceof Error ? e.message : "Opslaan mislukt." }; }
 }

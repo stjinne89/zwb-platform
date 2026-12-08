@@ -41,6 +41,7 @@ beforeAll(async () => {
     "0158_omnium_award_kit.sql",
     "0174_omnium_manage_read_drafts.sql",
     "0388_club_championship.sql",
+    "0389_club_championship_belofte.sql",
   ]) {
     await db.exec(await readFile(`supabase/migrations/${migration}`, "utf8"));
   }
@@ -62,7 +63,7 @@ async function count(sql: string): Promise<number> {
 }
 
 beforeEach(async () => {
-  await db.exec("reset role; truncate omnium_kit_codes,omnium_prize_awards,omnium_prizes,omnium_season_standings,omnium_edition_standings,omnium_results,omnium_entrants,omnium_rider_links,omnium_riders,omnium_edition_events,omnium_editions,omnium_seasons,events,profiles cascade;");
+  await db.exec("reset role; truncate omnium_development,omnium_kit_codes,omnium_prize_awards,omnium_prizes,omnium_season_standings,omnium_edition_standings,omnium_results,omnium_entrants,omnium_rider_links,omnium_riders,omnium_edition_events,omnium_editions,omnium_seasons,events,profiles cascade;");
   await db.query("select set_config('request.jwt.claim.sub', '', false)");
   await db.query("insert into profiles(id,is_approved) values($1,true),($2,false)", [member, pending]);
   await db.query(
@@ -81,6 +82,8 @@ beforeEach(async () => {
     "insert into omnium_riders(id,name_key,display_name) values($1,'ada','Ada'),($2,'grace','Grace'),($3,'linus','Linus')",
     [omniumRider, clubRider, bothRider],
   );
+  await db.query("update omnium_riders set zwift_id = '100' where id = $1", [clubRider]);
+  await db.query("update omnium_riders set zwift_id = '200' where id = $1", [bothRider]);
   await db.query(
     "insert into omnium_results(edition_id,edition_event_id,rider_id,league,position) values($1,$2,$3,'DIAMOND-RUBY',1),($1,$2,$4,'DIAMOND-RUBY',2),($5,$6,$7,'A',1),($5,$6,$4,'A',2)",
     [omniumEdition, omniumPart, omniumRider, bothRider, clubEdition, clubScratch, clubRider],
@@ -155,5 +158,65 @@ describe("migratie 0388 clubkampioenschap", () => {
   it("zet de module standaard uit", async () => {
     const { rows } = await db.query<{ enabled: boolean }>("select enabled from club_modules where module_key = 'clubkampioenschap'");
     expect(rows).toEqual([{ enabled: false }]);
+  });
+
+  describe("Belofte (0389)", () => {
+    const prize = "50000000-0000-0000-0000-000000000002";
+
+    async function seasonDone() {
+      await db.query("update omnium_edition_events set results_state = 'final' where edition_id = $1", [clubEdition]);
+      await db.query(
+        "insert into omnium_season_standings(season_id,rider_id,league,rank) values($1,$2,'A',1),($1,$3,'A',2)",
+        [clubSeason, clubRider, bothRider],
+      );
+      await db.query(
+        "insert into omnium_prizes(id,season_id,scope,league,title,kind,criterion) values($1,$2,'season','A','Belofte A','other','belofte')",
+        [prize, clubSeason],
+      );
+    }
+
+    it("gaat naar de best geklasseerde development-renner", async () => {
+      await seasonDone();
+      await db.query(
+        "insert into omnium_development(season_id,zwift_id,league,development,frozen_at) values($1,'100','A',false,now()),($1,'200','A',true,now())",
+        [clubSeason],
+      );
+      await expect(db.query("select omnium_award_prize($1,null,$2,$3)", [prize, clubRider, member])).rejects.toThrow(/development/);
+      await db.query("select omnium_award_prize($1,null,$2,$3)", [prize, bothRider, member]);
+      expect(await count("select count(*) as n from omnium_prize_awards")).toBe(1);
+    });
+
+    it("telt alleen een vastgezet oordeel", async () => {
+      await seasonDone();
+      await db.query("insert into omnium_development(season_id,zwift_id,league,development) values($1,'200','A',true)", [clubSeason]);
+      await expect(db.query("select omnium_award_prize($1,null,$2,$3)", [prize, bothRider, member])).rejects.toThrow(/development/);
+    });
+
+    it("slaat een betere development-renner niet over", async () => {
+      await seasonDone();
+      await db.query(
+        "insert into omnium_development(season_id,zwift_id,league,development,frozen_at) values($1,'100','A',true,now()),($1,'200','A',true,now())",
+        [clubSeason],
+      );
+      await expect(db.query("select omnium_award_prize($1,null,$2,$3)", [prize, bothRider, member])).rejects.toThrow(/development/);
+    });
+
+    it("vraagt een pen bij een Belofte", async () => {
+      await expect(
+        db.query("insert into omnium_prizes(season_id,scope,title,kind,criterion) values($1,'season','Belofte','other','belofte')", [clubSeason]),
+      ).rejects.toThrow();
+    });
+
+    it("laat leden de wattages niet lezen", async () => {
+      await db.query("insert into omnium_development(season_id,zwift_id,league,zftp_wkg,zmap_wkg) values($1,'100','A',4.1,5.0)", [clubSeason]);
+      await as("authenticated", member);
+      expect(await count("select count(*) as n from omnium_development")).toBe(0);
+    });
+
+    it("bewaart uitgezette tussensprints per onderdeel", async () => {
+      await db.query("update omnium_edition_events set sprint_excluded = '{1,3}' where id = $1", [clubPoints]);
+      const { rows } = await db.query<{ sprint_excluded: number[] }>("select sprint_excluded from omnium_edition_events where id = $1", [clubPoints]);
+      expect(rows[0].sprint_excluded).toEqual([1, 3]);
+    });
   });
 });

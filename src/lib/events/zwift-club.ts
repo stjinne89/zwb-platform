@@ -800,6 +800,21 @@ export async function fetchRacingScore(zwiftId: string): Promise<RacingScore> {
   };
 }
 
+export type ZwiftCategories = { category: string | null; categoryWomen: string | null };
+
+/**
+ * De pacing category van één renner, open en bij de vrouwen, voor de Belofte
+ * van het clubkampioenschap (0389). Zwift zet die in `competitionMetrics`; de
+ * vrouwencategorie heet daar `categoryWomen`. Niets anders uit het profiel.
+ */
+export async function fetchZwiftCategories(zwiftId: string): Promise<ZwiftCategories> {
+  if (!/^\d+$/.test(zwiftId)) throw new Error("Ongeldig Zwift-ID.");
+  const profile = (await authedJson(`${apiBase()}/profiles/${zwiftId}`)) as { competitionMetrics?: unknown } | null;
+  const metrics = (profile?.competitionMetrics ?? null) as Record<string, unknown> | null;
+  const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim().toUpperCase() : null);
+  return { category: text(metrics?.category), categoryWomen: text(metrics?.categoryWomen) };
+}
+
 /**
  * Het gewicht dat een renner in Zwift opgaf, in kg (Zwift geeft grammen), alleen
  * om in ZWBriljant watts naar W/kg om te rekenen als ZWB en intervals.icu geen
