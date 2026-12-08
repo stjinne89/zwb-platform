@@ -20,13 +20,13 @@ gaat stabiliteit voor nieuwe features.
    (2026-12-08), migraties `0390` en `0391`.** Eigenaar: "Ik zou het Beheer,
    voorlopige startlijst noemen en een gelijkaardige lijst als de teamsindeling
    van de zrl", daarna "Ik wil renners kunnen aanpassen in pen", "harde dev
-   grenzen", "sorteren op kolom" en "Ook rosternamen". Lokaal gecommit, niet
-   gepusht; ingelogd nagekeken. 0390 staat sinds 2026-12-08 op productie
+   grenzen", "sorteren op kolom" en "Ook rosternamen". Op 2026-12-08 gepusht
+   naar `main` (t/m `22baa617`, eigenaar: "Ja, push"); ingelogd nagekeken. 0390 staat sinds 2026-12-08 op productie
    (versie `20261208091736`), 0391 sinds 2026-12-08 (versie `20261208092916`),
    allebei eigenaar: "Ja, toepassen"; het keuzevakje werkt, ook bij
    rosternamen.
-   Privacytekst aangepast (rosternamen bij de Belofte): voorgelegd, nog niet
-   live. Zie de ronde met dezelfde naam.
+   Privacytekst aangepast (rosternamen bij de Belofte): voorgelegd en met de
+   push live. Zie de ronde met dezelfde naam.
 
 0. **Gebouwd — Clubkampioenschap ronde 2 en 3: Belofte, live
    stand en tussensprints (2026-12-08), migratie `0389`.** Eigenaar: "start
@@ -13593,8 +13593,9 @@ connector; eigenaar: "Ja, toepassen"). Nagekeken met SQL: RLS aan, één
 leespolicy voor `authenticated` op `omnium.manage`. Lokaal niet tegen Supabase
 getest (geen Docker of `config.toml`), wel afgespeeld op PGlite in
 `tests/unit/omnium-club-championship-migration.test.ts`. Commit: zie
-`git log -- src/lib/omnium/provisional-startlist.ts`. Lokaal gecommit, niet
-gepusht. Eigenaar wilde "de gehele ledenlijst bij de deelnemers" zien: of alle
+`git log -- src/lib/omnium/provisional-startlist.ts`. Op 2026-12-08 gepusht
+naar `main` (t/m `22baa617`, eigenaar: "Ja, push"; met de PLAN-notitie over de
+concepteditie, `7a87b8dd`). Eigenaar wilde "de gehele ledenlijst bij de deelnemers" zien: of alle
 pens gevuld raken, hoeveel renners het worden en wie voor Belofte (Dev) in
 aanmerking komt, al voordat er een datum en een startlijst zijn.
 
