@@ -13,8 +13,9 @@ gaat stabiliteit voor nieuwe features.
    hetzelfde parcours", daarna "op de algemene event pagina van vanavond deze
    ranglijst met een sorteerfunctie op elke kolom" en "Ja, bouwen". Daarbij
    bijgesteld: een ZRL-groep zonder finisher houdt het bevriezen niet meer
-   open ("Ja, aanpassen"). Lokaal gecommit, nog niet gepusht. Zie de ronde met
-   dezelfde naam.
+   open ("Ja, aanpassen"). Op 2026-12-08 gepusht naar `main` (`69720d91`,
+   `5a235a5f`, `116b955c`; eigenaar: "Ja, push"). Zie de ronde met dezelfde
+   naam.
 
 0. **Gebouwd — Pacingplan als persoonlijk racebriefje (2026-12-08), geen
    migratie.** Eigenaar: "Kun je voor de de RoT het pacingplan in een
@@ -13594,7 +13595,9 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Gebouwd — Onderlinge tijden op de ZRL-raceweek
 
-**2026-12-08, lokaal gecommit, nog niet gepusht.** Geen migratie.
+**2026-12-08, commits `69720d91` (ranglijst), `5a235a5f` (eigen rij) en
+`116b955c` (bevriezen zonder finisher), gepusht naar `main` op 2026-12-08
+(eigenaar: "Ja, push").** Geen migratie.
 
 **Aanleiding.** Na de Race of Truth van ronde 2, week 4 (No Sleep Till
 Brooklyn, 32,6 km) wilde de eigenaar alle ZWB'ers van A, B en de ladies op één
@@ -13649,7 +13652,7 @@ uitslag telt niet mee als de race 90 minuten voorbij is en er al een kwartier
 geen passage van zijn renners kwam (of geen enkele). Tijdens de race verandert
 niets. Daarna Zwiftladies B vastgezet door de live stand te openen op de lokale
 dev-server (productiedatabase, nieuwe regel): frozen_at 21:07 UTC, 839
-passages. Op productie geldt de regel pas na een push. Test bijgewerkt in
+passages. Op productie geldt de regel sinds de push van `116b955c`. Test bijgewerkt in
 `tests/unit/zrl-race-snapshot.test.ts` (uitgestapt na de race: klaar; nog
 rijdend na 90 minuten: niet).
 
