@@ -35,7 +35,7 @@ export function DrawTeamsCard({ eventId, draw }: { eventId: string; draw: TeamDr
               <ul className="divide-y">
                 {summary.riders.map((rider) => (
                   <li key={rider.profileId} className="flex justify-between gap-2 px-3 py-2 text-sm">
-                    <MemberLink id={rider.profileId} className="truncate">
+                    <MemberLink id={rider.roster ? null : rider.profileId} className="truncate">
                       {rider.name}
                     </MemberLink>
                     <span className="tabular-nums text-muted-foreground">{fmt(rider.zmap)}</span>

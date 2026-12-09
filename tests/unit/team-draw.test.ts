@@ -147,4 +147,16 @@ describe("parseDrawRiders", () => {
       { profileId: "p3", zwiftId: "1003", name: "Cas", zmap: null, pot: 2, team: null },
     ]);
   });
+
+  it("houdt een rosterregel zonder account als rosterrenner", () => {
+    expect(
+      parseDrawRiders([
+        { profileId: "r1", zwiftId: "2001", name: "Roos", zmap: 3.9, pot: 1, team: "b", roster: true },
+        { profileId: "p1", zwiftId: "1001", name: "Anna", zmap: 4.1, pot: 1, team: "a", roster: "ja" },
+      ]),
+    ).toEqual([
+      { profileId: "r1", zwiftId: "2001", name: "Roos", zmap: 3.9, pot: 1, team: "b", roster: true },
+      { profileId: "p1", zwiftId: "1001", name: "Anna", zmap: 4.1, pot: 1, team: "a" },
+    ]);
+  });
 });

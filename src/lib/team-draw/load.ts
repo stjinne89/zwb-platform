@@ -35,41 +35,61 @@ export async function loadTeamDraw(admin: Admin, eventId: string): Promise<TeamD
 /**
  * Leden met een Zwift-ID, met zMAP: de Spread Value van de ladder (daar rekent
  * de ladder nu mee), anders de live-waarde, anders onze schatting zoals in de
- * Ladderpuzzel.
+ * Ladderpuzzel. Ook rosterregels die nog niemand claimde (lid zonder account,
+ * eigenaar 2026-12-09), zoals in de Ladderpuzzel; hun sleutel is het id van de
+ * rosterregel. `ids` mag beide soorten bevatten.
  */
-export async function loadDrawCandidates(admin: Admin, profileIds?: string[]): Promise<DrawCandidate[]> {
-  let query = admin
+export async function loadDrawCandidates(admin: Admin, ids?: string[]): Promise<DrawCandidate[]> {
+  const filter = ids ? (ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]) : null;
+  let profileQuery = admin
     .from("profiles")
     .select("id, display_name, zwift_id")
     .eq("is_approved", true)
     .eq("is_test", false)
     .not("zwift_id", "is", null);
-  if (profileIds) query = query.in("id", profileIds.length ? profileIds : ["00000000-0000-0000-0000-000000000000"]);
-  const { data } = await query.order("display_name");
-  const rows = ((data ?? []) as Array<{ id: string; display_name: string | null; zwift_id: string | null }>).filter(
-    (row) => row.zwift_id && /^\d+$/.test(row.zwift_id.trim()),
+  let rosterQuery = admin.from("roster_entries").select("id, name, zwift_id").is("claimed_by", null).not("zwift_id", "is", null);
+  if (filter) {
+    profileQuery = profileQuery.in("id", filter);
+    rosterQuery = rosterQuery.in("id", filter);
+  }
+  const [{ data }, { data: rosterData }] = await Promise.all([profileQuery.order("display_name"), rosterQuery]);
+  const validZwiftId = (id: string | null) => Boolean(id && /^\d+$/.test(id.trim()));
+  const rows = ((data ?? []) as Array<{ id: string; display_name: string | null; zwift_id: string | null }>).filter((row) =>
+    validZwiftId(row.zwift_id),
   );
-  const puzzle: LadderPuzzleRider[] = rows.map((row) => ({
-    key: `p:${row.id}`,
-    kind: "profile",
+  // Een rosterregel met het Zwift-ID van een lid is dat lid: het profiel gaat voor.
+  const memberZwiftIds = new Set(rows.map((row) => row.zwift_id!.trim()));
+  const rosterRows = ((rosterData ?? []) as Array<{ id: string; name: string | null; zwift_id: string | null }>).filter(
+    (row) => validZwiftId(row.zwift_id) && !memberZwiftIds.has(row.zwift_id!.trim()),
+  );
+  const puzzle: LadderPuzzleRider[] = [
+    ...rows.map((row) => ({ kind: "profile" as const, id: row.id, name: row.display_name, zwiftId: row.zwift_id! })),
+    ...rosterRows.map((row) => ({ kind: "roster" as const, id: row.id, name: row.name, zwiftId: row.zwift_id! })),
+  ].map((row) => ({
+    key: `${row.kind === "roster" ? "r" : "p"}:${row.id}`,
+    kind: row.kind,
     id: row.id,
-    name: row.display_name?.trim() || "Onbekend",
+    name: row.name?.trim() || "Onbekend",
     sex: null,
-    zwiftId: row.zwift_id!.trim(),
+    zwiftId: row.zwiftId.trim(),
     rank: null,
     velo: null,
     teamId: null,
   }));
   const withZmap = await withPuzzleZmap(puzzle, admin);
-  return withZmap.map((rider) => {
-    const value = rider.zmap ? (rider.zmap.spread ?? rider.zmap.value) : null;
-    return {
-      profileId: rider.id,
-      zwiftId: rider.zwiftId!,
-      name: rider.name,
-      zmap: value == null ? null : Math.round(value * 100) / 100,
-    };
-  });
+  return withZmap
+    .map((rider): DrawCandidate => {
+      const value = rider.zmap ? (rider.zmap.spread ?? rider.zmap.value) : null;
+      const candidate: DrawCandidate = {
+        profileId: rider.id,
+        zwiftId: rider.zwiftId!,
+        name: rider.name,
+        zmap: value == null ? null : Math.round(value * 100) / 100,
+      };
+      if (rider.kind === "roster") candidate.roster = true;
+      return candidate;
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "nl"));
 }
 
 /**
@@ -157,11 +177,11 @@ export async function loadRiderPower(
   return out;
 }
 
-/** De vermogens van de geloten renners, per profiel. */
+/** De vermogens van de geloten renners, per sleutel (profiel of rosterregel). */
 export async function loadDrawPower(admin: Admin, riders: DrawRider[]): Promise<Record<string, DrawPower | null>> {
   return loadRiderPower(
     admin,
-    riders.map((rider) => ({ key: rider.profileId, zwiftId: rider.zwiftId, profileId: rider.profileId })),
+    riders.map((rider) => ({ key: rider.profileId, zwiftId: rider.zwiftId, profileId: rider.roster ? null : rider.profileId })),
   );
 }
 
@@ -181,7 +201,7 @@ export async function canRunDraw(supabase: SupabaseClient, eventCreatedBy: strin
 }
 
 export type ZwiftSignups = {
-  /** Leden die zich bij Zwift hebben aangemeld. */
+  /** Leden die zich bij Zwift hebben aangemeld: profiel-id, of id van de rosterregel zonder account. */
   profileIds: string[];
   /** Aangemeld zonder ZWB-profiel met dat Zwift-ID. */
   unknown: string[];
@@ -195,15 +215,16 @@ export async function loadZwiftSignups(admin: Admin, zwiftEventId: string): Prom
     .filter((id) => /^\d+$/.test(id));
   const entrants = await fetchEntrants(subgroupIds, { strict: true });
   if (entrants.length === 0) return { profileIds: [], unknown: [] };
-  const { data } = await admin
-    .from("profiles")
-    .select("id, zwift_id")
-    .eq("is_approved", true)
-    .eq("is_test", false)
-    .in("zwift_id", entrants.map((entrant) => entrant.zwiftId));
-  const byZwiftId = new Map(
-    ((data ?? []) as Array<{ id: string; zwift_id: string | null }>).map((row) => [row.zwift_id?.trim() ?? "", row.id]),
-  );
+  const zwiftIds = entrants.map((entrant) => entrant.zwiftId);
+  const [{ data }, { data: rosterData }] = await Promise.all([
+    admin.from("profiles").select("id, zwift_id").eq("is_approved", true).eq("is_test", false).in("zwift_id", zwiftIds),
+    admin.from("roster_entries").select("id, zwift_id").is("claimed_by", null).in("zwift_id", zwiftIds),
+  ]);
+  const byZwiftId = new Map<string, string>();
+  // Eerst de rosterregels, dan de profielen: een profiel met hetzelfde Zwift-ID gaat voor.
+  for (const row of [...((rosterData ?? []) as Array<{ id: string; zwift_id: string | null }>), ...((data ?? []) as Array<{ id: string; zwift_id: string | null }>)]) {
+    if (row.zwift_id) byZwiftId.set(row.zwift_id.trim(), row.id);
+  }
   const profileIds: string[] = [];
   const unknown: string[] = [];
   for (const entrant of entrants) {

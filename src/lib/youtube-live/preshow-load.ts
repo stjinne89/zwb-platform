@@ -47,7 +47,7 @@ export async function loadDrawForecast(
   if (draw.riders.length < 2) return null;
   const power = await loadRiderPower(
     admin,
-    draw.riders.map((rider) => ({ key: rider.profileId, zwiftId: rider.zwiftId, profileId: rider.profileId })),
+    draw.riders.map((rider) => ({ key: rider.profileId, zwiftId: rider.zwiftId, profileId: rider.roster ? null : rider.profileId })),
   );
   const ratings = ratingsFor(
     draw.riders.map((rider) => ({ key: rider.profileId, zwiftId: rider.zwiftId, power: power[rider.profileId] ?? null })),
@@ -79,8 +79,8 @@ export async function loadPreshow(
     const drawn = draw.riders.filter((rider) => rider.team);
     if (drawn.length === 0) return null;
     const [avatars, power] = await Promise.all([
-      loadDrawAvatars(admin, drawn.map((rider) => rider.profileId)),
-      loadRiderPower(admin, drawn.map((rider) => ({ key: rider.profileId, zwiftId: rider.zwiftId, profileId: rider.profileId }))),
+      loadDrawAvatars(admin, drawn.filter((rider) => !rider.roster).map((rider) => rider.profileId)),
+      loadRiderPower(admin, drawn.map((rider) => ({ key: rider.profileId, zwiftId: rider.zwiftId, profileId: rider.roster ? null : rider.profileId }))),
     ]);
     const riders: PreshowRider[] = drawn.map((rider) => ({
       key: rider.profileId,

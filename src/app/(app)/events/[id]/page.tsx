@@ -1953,7 +1953,13 @@ export default async function EventDetailPage({
 
       {drawnTeams && <DrawTeamsCard eventId={event.id} draw={drawnTeams} />}
       {teamDraw && drawForecast && (
-        <DrawForecastCard forecast={drawForecast} teamA={teamDraw.teamA} teamB={teamDraw.teamB} drawn={Boolean(drawnTeams)} />
+        <DrawForecastCard
+          forecast={drawForecast}
+          teamA={teamDraw.teamA}
+          teamB={teamDraw.teamB}
+          drawn={Boolean(drawnTeams)}
+          noProfile={teamDraw.riders.filter((rider) => rider.roster).map((rider) => rider.profileId)}
+        />
       )}
 
       {ladderResult ? (

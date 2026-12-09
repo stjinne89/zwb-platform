@@ -47,7 +47,7 @@ export default async function DrawPage({ params, searchParams }: PageProps) {
           teamA={draw.teamA}
           teamB={draw.teamB}
           riders={draw.riders}
-          avatars={await loadDrawAvatars(admin, draw.riders.map((rider) => rider.profileId))}
+          avatars={await loadDrawAvatars(admin, draw.riders.filter((rider) => !rider.roster).map((rider) => rider.profileId))}
           power={await loadDrawPower(admin, draw.riders)}
           startHidden={show === "1"}
           canReset={canDraw}

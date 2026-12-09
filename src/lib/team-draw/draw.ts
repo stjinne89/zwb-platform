@@ -14,6 +14,10 @@
 export type DrawTeam = "a" | "b";
 
 export type DrawRider = {
+  /**
+   * Sleutel van de renner: het profiel-id, of bij `roster` het id van de
+   * rosterregel (lid zonder account, eigenaar 2026-12-09).
+   */
   profileId: string;
   zwiftId: string;
   name: string;
@@ -24,6 +28,8 @@ export type DrawRider = {
   team: DrawTeam | null;
   /** De zMAP is met de hand ingevuld: geen bron had hem. */
   manual?: boolean;
+  /** Rosterregel zonder account: geen profiel, foto of profiellink. */
+  roster?: boolean;
 };
 
 export type TeamDraw = {
@@ -176,6 +182,7 @@ export function parseDrawRiders(value: unknown): DrawRider[] {
     const team = r.team === "a" || r.team === "b" ? r.team : null;
     const rider: DrawRider = { profileId, zwiftId, name: typeof r.name === "string" ? r.name : "Onbekend", zmap, pot, team };
     if (r.manual === true && zmap != null) rider.manual = true;
+    if (r.roster === true) rider.roster = true;
     return [rider];
   });
 }

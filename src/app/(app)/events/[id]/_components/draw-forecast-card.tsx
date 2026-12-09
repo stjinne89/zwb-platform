@@ -13,11 +13,14 @@ export function DrawForecastCard({
   teamA,
   teamB,
   drawn,
+  noProfile = [],
 }: {
   forecast: PreshowForecast;
   teamA: string;
   teamB: string;
   drawn: boolean;
+  /** Sleutels van rosterregels zonder account: naam zonder profiellink. */
+  noProfile?: string[];
 }) {
   const name: Record<DrawTeam, string> = { a: teamA, b: teamB };
   return (
@@ -43,7 +46,7 @@ export function DrawForecastCard({
             style={row.team ? { boxShadow: `inset 3px 0 0 ${BAR[row.team]}` } : undefined}
           >
             <span className="w-5 text-right tabular-nums text-muted-foreground">{row.place}</span>
-            <MemberLink id={row.key} className="min-w-0 flex-1 truncate">
+            <MemberLink id={noProfile.includes(row.key) ? null : row.key} className="min-w-0 flex-1 truncate">
               {row.name}
             </MemberLink>
             {row.team && <span className="hidden truncate text-muted-foreground sm:inline">{name[row.team]}</span>}

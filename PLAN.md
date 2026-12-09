@@ -14373,7 +14373,8 @@ in"), potten op zMAP, en "Iedereen scoort".
 - Knop "Aanmeldingen van Zwift" op het keuzescherm (later dezelfde dag, op
   vraag van de eigenaar): haalt via het clubaccount de inschrijvingen van alle
   subgroepen op (`loadZwiftSignups`), vinkt de leden met dat Zwift-ID aan en
-  noemt wie zonder ZWB-profiel is aangemeld. Het vinkt alleen aan, haalt
+  noemt wie zonder ZWB-profiel is aangemeld (sinds 2026-12-09 vinkt hij ook
+  rosterregels zonder account aan, zie hieronder). Het vinkt alleen aan, haalt
   niemand weg, en opslaan blijft een eigen klik. Tegen het echte event
   gedraaid (lokaal script, alleen lezen): zes aangemeld, zes leden. De knop
   zelf is niet in de browser aangeklikt.
@@ -14464,6 +14465,27 @@ in"), potten op zMAP, en "Iedereen scoort".
   animaties zijn alleen met stilgezette CSS-animaties bekeken (het
   browservenster stond verborgen). **Niet** nagekeken: in OBS, en de
   loting-variant met de echte loting van 9 december (nog niet getrokken).
+- **Rosterregels zonder account in de loting (2026-12-09), geen migratie.**
+  Rosanne van Kerkhoven meldde zich in Zwift aan voor de friendly van
+  9 december, maar heeft geen ZWB-profiel; de loting kende alleen profielen,
+  dus "Aanmeldingen van Zwift" noemde haar alleen bij "zonder profiel" en ze
+  kon niet aangevinkt worden. Ze staat wel als rosterregel in het
+  ladderteam. Eigenaar: "ze is wel een rosternaam in het beauties team". Nu
+  zijn rosterregels die niemand claimde en een Zwift-ID hebben ook
+  kandidaat (`loadDrawCandidates`, zoals de Ladderpuzzel), en de knop vinkt
+  ze aan bij een aanmelding met dat Zwift-ID. Een profiel met hetzelfde
+  Zwift-ID gaat voor. In de opgeslagen renners (`event_team_draws.riders`)
+  staat dan het id van de rosterregel in `profileId`, met `roster: true`;
+  zo bleven de show, de stand, het voorprogramma en de verwachte uitslag
+  ongewijzigd. Voor een rosterrenner geen profiellink, geen foto (initialen)
+  en geen intervals.icu-vermogen; zMAP en W/kg wel, op Zwift-ID. In de
+  keuzelijst het label "geen account" (48 rosterregels erbij, 107
+  kandidaten). **Bewust niet:** aanmelders die nergens in ZWB staan als gast
+  opnemen; dat kwam als voorstel, maar Rosanne bleek op het roster te staan.
+  Tegen productie gedraaid (lokaal script, alleen lezen): uit Zwift dertien
+  aanmeldingen, Rosanne erbij met zMAP 3,87 en W/kg van ZwiftRacing. Het
+  keuzescherm zelf en de racepagina achter de login niet in de browser
+  bekeken. Op 2026-12-09 gepusht naar `main`.
 
 **Bewust niet gebouwd.** Geen live meekijken met de show op andere apparaten: de presentator deelt zijn
 scherm. Geen segmentpunten: de ladder telt alleen de finish.

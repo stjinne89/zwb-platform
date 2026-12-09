@@ -159,6 +159,7 @@ export function DrawSetup({
                 >
                   <input type="checkbox" checked={on} onChange={() => toggle(candidate.profileId)} className="size-4" />
                   <span className="min-w-0 flex-1 truncate">{candidate.name}</span>
+                  {candidate.roster && <span className="shrink-0 text-xs text-muted-foreground">geen account</span>}
                   <span className="tabular-nums text-muted-foreground">{fmt(candidate.zmap)}</span>
                 </label>
               </li>
