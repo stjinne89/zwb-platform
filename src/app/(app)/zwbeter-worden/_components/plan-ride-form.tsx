@@ -5,7 +5,9 @@
 // de bibliotheek zijn: eerst duur, dan intensiteit, dan een workout die erbij
 // past (extend-workout.ts vult een korte intervaltraining aan met duur).
 // Anders is het een vrij blok zonder structuur. Het schema plant er daarna
-// omheen.
+// omheen. Een eigen rit kan een geplakte Zwift-link krijgen: dan vult het
+// formulier naam, start, duur en zwaarte in (own-ride-zwift.ts), en blijft het
+// event in het eigen schema, buiten de clubkalender.
 
 import Link from "next/link";
 import { useCallback, useState } from "react";
@@ -21,7 +23,7 @@ import {
 import { TRAINING_FORMS } from "@/lib/training/training-forms";
 import { INTENSITY_LABELS, type WorkoutIntensity } from "@/lib/training/workouts";
 import type { OwnWorkoutOption } from "@/lib/training/own-workouts";
-import { planOwnRide } from "../_actions";
+import { lookupOwnRideZwift, planOwnRide } from "../_actions";
 import { AdjustTodayLink } from "./adjust-today-link";
 import { useAiDraftPoll } from "./use-ai-draft-poll";
 import { WorkoutBlocks } from "./workout-blocks";
@@ -77,6 +79,12 @@ export function PlanRideForm({
   const [formSlug, setFormSlug] = useState("duur");
   const [duration, setDuration] = useState(90);
   const [date, setDate] = useState(todayKey);
+  const [time, setTime] = useState("09:00");
+  const [zwiftLink, setZwiftLink] = useState("");
+  const [zwiftEvent, setZwiftEvent] = useState<{ title: string; url: string } | null>(null);
+  const [zwiftError, setZwiftError] = useState<string | null>(null);
+  const [zwiftLooking, setZwiftLooking] = useState(false);
+  const [lookedUp, setLookedUp] = useState("");
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   // Een rit voor vandaag: de rest van vandaag volgt pas na de herziening van
@@ -91,7 +99,35 @@ export function PlanRideForm({
     failureMessage: "Bijwerken van je schema is mislukt.",
   });
 
-  const busy = saving || poll.pending;
+  const busy = saving || poll.pending || zwiftLooking;
+  const withZwift = kind === "rit";
+
+  async function lookupZwift(link: string) {
+    const trimmed = link.trim();
+    if (trimmed === lookedUp) return;
+    setLookedUp(trimmed);
+    setZwiftError(null);
+    setZwiftEvent(null);
+    if (!trimmed) return;
+    setZwiftLooking(true);
+    try {
+      const outcome = await lookupOwnRideZwift(trimmed);
+      if (!outcome.ok) {
+        setZwiftError(outcome.error);
+        return;
+      }
+      const { prefill } = outcome;
+      setZwiftEvent({ title: prefill.title, url: prefill.externalUrl });
+      if (prefill.date) setDate(prefill.date);
+      if (prefill.time) setTime(prefill.time);
+      if (prefill.durationMinutes) setDuration(prefill.durationMinutes);
+      if (prefill.effort) setEffort(prefill.effort);
+    } catch {
+      setZwiftError("Zwift-event ophalen faalde.");
+    } finally {
+      setZwiftLooking(false);
+    }
+  }
   const formChoices = TRAINING_FORMS.filter((form) =>
     workouts.some((option) => option.form === form.slug),
   );
@@ -112,6 +148,10 @@ export function PlanRideForm({
     formData.set("effort", byForm ? effortFor(activeForm.intensity) : effort);
     formData.set("duration_minutes", String(duration));
     if (workout) formData.set("template_id", workout.id);
+    if (withZwift && zwiftLink.trim()) {
+      formData.set("zwift_link", zwiftLink.trim());
+      if (zwiftEvent) formData.set("title", zwiftEvent.title);
+    }
 
     setSaving(true);
     try {
@@ -121,6 +161,9 @@ export function PlanRideForm({
         return;
       }
       setOpen(false);
+      setZwiftLink("");
+      setZwiftEvent(null);
+      setLookedUp("");
       if (outcome.generationId) {
         setResult("Ingepland. Je schema wordt eromheen bijgewerkt…");
         poll.watch(outcome.generationId);
@@ -193,6 +236,41 @@ export function PlanRideForm({
           ))}
         </div>
       </div>
+
+      {withZwift ? (
+        <label className="block text-sm">
+          <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Zwift-link (optioneel)
+          </span>
+          <input
+            type="text"
+            inputMode="url"
+            value={zwiftLink}
+            placeholder="https://www.zwift.com/events/view/…"
+            onChange={(event) => setZwiftLink(event.target.value)}
+            onPaste={(event) => {
+              const pasted = event.clipboardData.getData("text");
+              if (pasted) void lookupZwift(pasted);
+            }}
+            onBlur={() => void lookupZwift(zwiftLink)}
+            className={FIELD}
+          />
+          {zwiftLooking ? (
+            <span className="mt-1 block text-xs text-muted-foreground">Ophalen…</span>
+          ) : zwiftError ? (
+            <span className="mt-1 block text-xs text-destructive">{zwiftError}</span>
+          ) : zwiftEvent ? (
+            <a
+              href={zwiftEvent.url}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-1 block truncate text-xs text-primary hover:underline"
+            >
+              {zwiftEvent.title}
+            </a>
+          ) : null}
+        </label>
+      ) : null}
 
       <div>
         <div className="mb-1 flex items-center justify-between">
@@ -340,7 +418,13 @@ export function PlanRideForm({
           <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Starttijd
           </span>
-          <input name="time" type="time" defaultValue="09:00" className={FIELD} />
+          <input
+            name="time"
+            type="time"
+            value={time}
+            onChange={(event) => setTime(event.target.value)}
+            className={FIELD}
+          />
         </label>
       </div>
 

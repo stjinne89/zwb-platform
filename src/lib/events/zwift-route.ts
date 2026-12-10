@@ -530,7 +530,7 @@ export async function refreshZwiftWorkouts(
 }
 
 export type ZwiftEventResult =
-  | { ok: true; event: ZwiftEventInfo }
+  | { ok: true; event: ZwiftEventInfo; /** De ruwe API-rij, voor de spiegel in zwift_events. */ raw?: ZwiftEventApiRow }
   | { ok: false; error: string };
 
 /**
@@ -555,9 +555,10 @@ export async function fetchZwiftPublicEvent(
       return { ok: false, error: `Zwift gaf status ${response.status}.` };
     }
 
-    const event = mapZwiftEvent((await response.json()) as ZwiftEventApiRow);
+    const raw = (await response.json()) as ZwiftEventApiRow;
+    const event = mapZwiftEvent(raw);
     if (!event) return { ok: false, error: "Zwift gaf geen bruikbaar event terug." };
-    return { ok: true, event };
+    return { ok: true, event, raw };
   } catch (err) {
     return {
       ok: false,

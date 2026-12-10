@@ -13594,6 +13594,52 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Gebouwd — Eigen rit met Zwift-link
+
+**2026-12-10, lokaal gecommit op `claude/ritschema-scroll-to-open-1c37fd`, niet
+gepusht.** Geen migratie (`training_workouts.zwift_event_id` bestaat sinds
+0172).
+
+**Aanleiding.** Een lid vroeg om een vinkje "privé" bij een event, zodat de rest
+het niet in de kalender ziet. Een eigen rit is al privé: hij staat alleen in het
+eigen schema (lezen kunnen alleen het lid, de eigen trainer en
+`training.manage_assignments`; `/kalender` en `/leden/[id]` tonen geen
+trainingen van anderen). Wat ontbrak: een Zwift-event in je eigen schema zetten
+zonder er een clubevent van te maken (dat ziet iedereen, met pushbericht en
+aanmelden). Eigenaar: "ik wil eigenlijk dat je een eigen rit kan toevoegen met
+een zwiftlink wanneer je dit alleen voor jezelf en je schema wil bijhouden";
+voorstel goedgekeurd met "Ja, bouwen".
+
+**Wat.**
+- "Rit inplannen" heeft bij **Eigen rit** een veld **Zwift-link**. Plakken (of
+  het veld verlaten) haalt het publieke event op (`lookupOwnRideZwift`) en vult
+  naam, datum, starttijd, duur en zwaarte in; alles blijft aan te passen.
+- `src/lib/training/own-ride-zwift.ts` (`ownRidePrefillFromZwift`, puur,
+  `tests/unit/own-ride-zwift.test.ts`): start in Amsterdamse tijd, de vroegste
+  subgroep; duur uit de opgegeven duur van het event, anders het racemodel
+  (race/tijdrit, zwaarte Zwaar), het groepsrittempo (groepsrit, Duur) of een uur
+  (groepstraining, Tempo), op 5 minuten en binnen 15–480. Bij een ander soort
+  (fondo e.d.) blijft de gekozen zwaarte staan.
+- `planOwnRide` slaat het event-id op in `zwift_event_id` en haalt het event
+  opnieuw op: een link die Zwift niet kent, wordt geweigerd. Het event gaat best
+  effort in de spiegel `zwift_events`, zodat Vandaag het als gekozen event toont.
+  `fetchZwiftPublicEvent` geeft daarvoor ook de ruwe API-rij terug (`raw`).
+- In het schema (detail van een geplande training) een knop **In Zwift** bij
+  elke training met `zwift_event_id`, dus ook bij een event dat via de
+  voorstellen gekozen is. Tot nu toe stond dat alleen op Vandaag.
+- `/hulp` (Schema, Rit inplannen): een alinea over de Zwift-link.
+
+**Bewust niet:** een privé-optie op clubevents (een event is juist voor de club,
+met aanmelden en "wie rijdt mee"); de eigen categorie van het lid kiezen voor
+de starttijd (ZWB kent die per lid niet; de vroegste start scheelt hooguit een
+paar minuten); besloten meetups met een geheime link (de publieke API geeft die
+niet; het lid krijgt de foutmelding en laat de link leeg); de workout van een
+groepstraining inlezen zoals bij een clubevent.
+
+**Niet geverifieerd:** vitest (alle tests), tsc (alleen de oude fout over het
+ontbrekende pakket `uqr` in `src/app/tv`) en ESLint gedraaid. Het formulier
+achter de login en een echte Zwift-link niet in de browser geprobeerd.
+
 ### Hersteld — Ritschema schuift naar de aangeklikte training
 
 **2026-12-10, lokaal gecommit op `claude/ritschema-scroll-to-open-1c37fd`, niet

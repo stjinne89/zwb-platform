@@ -726,6 +726,13 @@ export function SchemaHelp() {
               die komen uit de kalender, met{" "}
               <strong className="text-foreground">Ik doe mee</strong>.
             </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Rij je een Zwift-event dat niet in de clubkalender staat, plak dan
+              de link van het event bij een eigen rit. Naam, start, duur en
+              zwaarte worden dan ingevuld; je kunt ze nog aanpassen. De rit komt
+              alleen in je eigen schema, met een knop naar het event in Zwift.
+              Andere leden zien hem niet.
+            </p>
           </article>
           <article className="rounded-md border bg-background p-4">
             <h3 className="text-sm font-semibold">Een dag aanpassen</h3>

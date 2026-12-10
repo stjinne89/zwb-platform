@@ -76,6 +76,8 @@ export type MemberCalendarItem = {
     fitUrl: string | null;
     /** Bij een training uit een clubevent: de eventpagina op de kalender. */
     eventUrl?: string | null;
+    /** Het Zwift-event dat het lid bij deze training koos of bij een eigen rit plakte. */
+    zwiftUrl?: string | null;
     rpe: number | null;
     feel: string | null;
     report: string | null;
@@ -273,7 +275,7 @@ function WorkoutDetail({
               vult hij elk blok volledig; dan verdwijnt het verschil tussen een
               opener en een duurblok. */}
           <WorkoutBlocks blocks={detail.blocks} ftpWatts={ftpWatts} variant="preview" />
-          {detail.fitUrl || detail.intervalsUrl || detail.eventUrl ? (
+          {detail.fitUrl || detail.intervalsUrl || detail.eventUrl || detail.zwiftUrl ? (
             <div className="flex flex-wrap gap-2">
               {detail.eventUrl ? (
                 <Link
@@ -283,6 +285,17 @@ function WorkoutDetail({
                   <CalendarDays className="size-3" />
                   Naar het event
                 </Link>
+              ) : null}
+              {detail.zwiftUrl ? (
+                <a
+                  href={detail.zwiftUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-accent"
+                >
+                  <ExternalLink className="size-3" />
+                  In Zwift
+                </a>
               ) : null}
               {detail.fitUrl ? (
                 <>

@@ -90,6 +90,9 @@ import { methodLabelOf } from "@/lib/training/method-label";
 import { ownWorkoutTemplates } from "@/lib/training/own-workouts";
 import { extendWithEndurance, extraEnduranceMinutes } from "@/lib/training/extend-workout";
 import { replanResultMessage } from "@/lib/training/coach-chat";
+import { fetchZwiftPublicEvent, parseZwiftEventUrl } from "@/lib/events/zwift-route";
+import { mapZwiftEventToRow } from "@/lib/zwift/event-cache";
+import { ownRidePrefillFromZwift, type OwnRideZwiftPrefill } from "@/lib/training/own-ride-zwift";
 import {
   addPreference,
   canRemovePreference,
@@ -1653,6 +1656,46 @@ const RIDE_EFFORTS: Record<string, WorkoutIntensity> = {
 };
 
 /**
+ * Een geplakte Zwift-link bij een eigen rit: wat het formulier vooraf invult.
+ * Alleen lezen; het event komt niet in de clubkalender.
+ */
+export async function lookupOwnRideZwift(
+  link: string,
+): Promise<{ ok: true; prefill: OwnRideZwiftPrefill } | { ok: false; error: string }> {
+  try {
+    await currentUser();
+    const eventId = parseZwiftEventUrl(link);
+    if (!eventId) return { ok: false, error: "Geen Zwift-eventlink." };
+    const result = await fetchZwiftPublicEvent(eventId);
+    if (!result.ok) return { ok: false, error: result.error };
+    return { ok: true, prefill: ownRidePrefillFromZwift(result.event) };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Zwift-event ophalen faalde.",
+    };
+  }
+}
+
+/**
+ * Het gekozen event in de spiegel van de Zwift-kalender zetten, zodat Vandaag
+ * het als gekozen event toont (loadChosenZwiftEvents leest alleen de spiegel).
+ * Best effort: de sync vult hem ook, en zonder rij blijft de link in het schema.
+ * Een besloten event laat mapZwiftEventToRow bewust buiten de spiegel.
+ */
+async function mirrorZwiftEvent(
+  admin: ReturnType<typeof createAdminClient>,
+  raw: Parameters<typeof mapZwiftEventToRow>[0],
+) {
+  const row = mapZwiftEventToRow(raw);
+  if (!row) return;
+  const now = new Date().toISOString();
+  await admin
+    .from("zwift_events")
+    .upsert({ ...row, last_seen_at: now, updated_at: now }, { onConflict: "event_id" });
+}
+
+/**
  * Een eigen rit of eigen training in het eigen schema zetten: een vast moment
  * waar de planner omheen werkt. Zonder bibliotheekworkout is het een vrij blok
  * zonder structuur — een afspraak, geen voorgeschreven training. Met een
@@ -1676,6 +1719,13 @@ export async function planOwnRide(formData: FormData) {
     if (!kind) throw new Error("Ongeldig soort rit.");
     const note = optionalString(formData.get("note"));
     const templateId = optionalString(formData.get("template_id"));
+    // Een Zwift-link hoort alleen bij een eigen rit, niet bij een eigen training.
+    const zwiftLink = kind === RIDE_KINDS.rit ? optionalString(formData.get("zwift_link")) : null;
+    const zwiftEventId = zwiftLink ? parseZwiftEventUrl(zwiftLink) : null;
+    if (zwiftLink && !zwiftEventId) throw new Error("Geen Zwift-eventlink.");
+    // Alleen een event dat Zwift kent: anders wijst de link in het schema nergens heen.
+    const zwiftEvent = zwiftEventId ? await fetchZwiftPublicEvent(zwiftEventId) : null;
+    if (zwiftEvent && !zwiftEvent.ok) throw new Error(zwiftEvent.error);
     const durationMinutes = Math.round(optionalNumber(formData.get("duration_minutes")) ?? 0);
 
     const plan = await activeBasePlan(admin, user.id);
@@ -1725,7 +1775,7 @@ export async function planOwnRide(formData: FormData) {
         throw new Error("Kies een duur tussen 15 en 480 minuten.");
       }
       const effort = RIDE_EFFORTS[optionalString(formData.get("effort")) ?? ""] ?? kind.intensity;
-      const title = optionalString(formData.get("title")) ?? kind.title;
+      const title = optionalString(formData.get("title"))?.slice(0, 120) ?? kind.title;
       workout = {
         title,
         description: note,
@@ -1753,6 +1803,7 @@ export async function planOwnRide(formData: FormData) {
         origin: "member",
         publish_status: "pending",
         intervals_external_id: `zwb-${plan.id}-${date}-${slug}`,
+        zwift_event_id: zwiftEventId,
       })
       .select("id")
       .single();
@@ -1763,6 +1814,9 @@ export async function planOwnRide(formData: FormData) {
     // Zonder deze push blijft de rit op 'pending' en haalt hij intervals.icu
     // nooit.
     await pushWorkoutToIntervals(admin, created.id).catch(() => null);
+    if (zwiftEvent?.ok && zwiftEvent.raw) {
+      await mirrorZwiftEvent(admin, zwiftEvent.raw).catch(() => null);
+    }
 
     revalidatePath("/zwbeter-worden", "layout");
     const replan = await requestReplan(admin, user.id, `${title} ingepland op ${date}.`);

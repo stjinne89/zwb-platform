@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { zwiftEventUrl } from "@/lib/events/external-scan";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getRequestUser } from "@/lib/auth/request";
@@ -305,6 +306,7 @@ export default async function ZwbeterWordenSchemaPage({ searchParams }: SearchPa
             : null,
           fitUrl: published ? `/api/training/workouts/${workout.id}/fit` : null,
           eventUrl: workout.event_id ? `/events/${workout.event_id}` : null,
+          zwiftUrl: workout.zwift_event_id ? zwiftEventUrl(workout.zwift_event_id) : null,
           rpe: report?.athlete_rpe ?? null,
           feel: report?.athlete_feel ?? null,
           report: report?.athlete_report ?? null,
