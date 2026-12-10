@@ -27,6 +27,7 @@ import { WorkoutBlocks } from "./workout-blocks";
 import { MetricStat, WorkoutMetricsPanel } from "./workout-metrics-panel";
 import type { WeekStat } from "@/lib/training/week-stats";
 import { WorkoutCalendar, type CalendarMarker, type CalendarWorkout } from "./workout-calendar";
+import { useRevealOnSelect } from "./use-reveal-on-select";
 import { WorkoutReportForm } from "./workout-report-form";
 import { TrainerFeedbackText } from "./trainer-feedback-text";
 import { RemoveWorkoutButton } from "./remove-workout-button";
@@ -413,6 +414,7 @@ export function MemberWorkoutCalendar({
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = items.find((item) => item.id === selectedId) ?? null;
+  const detailRef = useRevealOnSelect<HTMLDivElement>(selected ? selectedId : null);
 
   const cells: CalendarWorkout[] = items.map((item) => ({
     id: item.id,
@@ -436,7 +438,7 @@ export function MemberWorkoutCalendar({
         markers={markers}
         weekStats={weekStats}
       />
-      <div className="border-t p-4">
+      <div ref={detailRef} tabIndex={-1} className="scroll-mt-20 border-t p-4 outline-none">
         {selected ? (
           <WorkoutDetail
             item={selected}

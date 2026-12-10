@@ -13594,6 +13594,30 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ## Chronologisch werkplan vanaf 2026-06-23
 
+### Hersteld — Ritschema schuift naar de aangeklikte training
+
+**2026-12-10, lokaal gecommit op `claude/ritschema-scroll-to-open-1c37fd`, niet
+gepusht.** Geen migratie.
+
+**Aanleiding.** Een lid wilde een eigen rit weer verwijderen, klikte het blokje
+in het schema aan en zag niets gebeuren. Het detailpaneel klapte wel open, maar
+onder de hele maand, buiten beeld; pas na scrollen bleek het er te staan.
+
+**Wat.** `useRevealOnSelect` (`zwbeter-worden/_components/use-reveal-on-select.ts`)
+schuift het detailpaneel in beeld zodra er een training of rit gekozen wordt,
+alleen als de bovenkant nog niet ruim zichtbaar is (dus geen sprong op een
+groot scherm waar het paneel al in beeld staat). Zachte scroll, behalve bij
+"verminder beweging"; `scroll-mt-20` houdt rekening met de kopbalk. Het paneel
+krijgt de focus, zodat ook toetsenbord en schermlezer meegaan. Toegepast in de
+kalender van het lid (`MemberWorkoutCalendar`) en van de trainer
+(`TrainerWorkoutCalendar`), die hetzelfde paneel-onder-de-maand hebben.
+
+**Bewust niet:** het detail als pop-up of zijpaneel tonen; dat is een
+indelingswijziging, de scroll lost de melding op.
+
+**Niet geverifieerd:** alleen ESLint gedraaid; het schema achter de login niet
+in de browser bekeken.
+
 ### Gebouwd — Onderlinge tijden op de ZRL-raceweek
 
 **2026-12-08, commits `69720d91` (ranglijst), `5a235a5f` (eigen rij) en

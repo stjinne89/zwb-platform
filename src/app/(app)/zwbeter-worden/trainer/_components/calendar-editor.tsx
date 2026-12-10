@@ -27,6 +27,7 @@ import {
   type CalendarWorkout,
 } from "../../_components/workout-calendar";
 import { OutcomePill, RideDetail, type MemberCalendarItem } from "../../_components/member-calendar";
+import { useRevealOnSelect } from "../../_components/use-reveal-on-select";
 import type { WorkoutOutcome } from "../../_components/completed-workouts";
 import { WorkoutBlocks } from "../../_components/workout-blocks";
 import { WorkoutMetricsPanel } from "../../_components/workout-metrics-panel";
@@ -287,6 +288,9 @@ export function TrainerWorkoutCalendar({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = workouts.find((workout) => workout.id === selectedId) ?? null;
   const selectedRide = rides.find((ride) => ride.id === selectedId) ?? null;
+  const detailRef = useRevealOnSelect<HTMLDivElement>(
+    selected || selectedRide ? selectedId : null,
+  );
 
   const planned = (workout: CalendarEditWorkout) =>
     plannedWorkoutIntensity(
@@ -328,7 +332,7 @@ export function TrainerWorkoutCalendar({
         onSelect={(id) => setSelectedId((current) => (current === id ? null : id))}
         selectedId={selectedId}
       />
-      <div className="px-4 pb-4">
+      <div ref={detailRef} tabIndex={-1} className="scroll-mt-20 px-4 pb-4 outline-none">
         {selectedRide ? (
           <div className="mt-4 rounded-md border bg-background/60 p-4">
             <RideDetail item={selectedRide} readOnly />
