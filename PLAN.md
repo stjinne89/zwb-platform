@@ -13596,8 +13596,8 @@ link naar `/live/[eventId]`, zie de update hierboven).
 
 ### Gebouwd — Eigen rit met Zwift-link
 
-**2026-12-10, lokaal gecommit op `claude/ritschema-scroll-to-open-1c37fd`, niet
-gepusht.** Geen migratie (`training_workouts.zwift_event_id` bestaat sinds
+**2026-12-10, commit `1056ee47`, gepusht naar `main` op 2026-12-10 (eigenaar:
+"Ja, push").** Geen migratie (`training_workouts.zwift_event_id` bestaat sinds
 0172).
 
 **Aanleiding.** Een lid vroeg om een vinkje "privé" bij een event, zodat de rest
@@ -13642,8 +13642,8 @@ achter de login en een echte Zwift-link niet in de browser geprobeerd.
 
 ### Hersteld — Ritschema schuift naar de aangeklikte training
 
-**2026-12-10, lokaal gecommit op `claude/ritschema-scroll-to-open-1c37fd`, niet
-gepusht.** Geen migratie.
+**2026-12-10, commit `a9adf86a`, gepusht naar `main` op 2026-12-10 (eigenaar:
+"Ja, push").** Geen migratie.
 
 **Aanleiding.** Een lid wilde een eigen rit weer verwijderen, klikte het blokje
 in het schema aan en zag niets gebeuren. Het detailpaneel klapte wel open, maar
